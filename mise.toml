@@ -1,6 +1,6 @@
 [tools]
 ruby = "4.0.10"
-trivy = "0.76.2"
+trivy = "0.77.0"
 
 # Local development defaults; override in mise.local.toml.
 [env]
