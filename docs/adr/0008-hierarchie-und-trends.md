@@ -17,3 +17,7 @@ Jedes Repo hat einen Default Branch: `main`, sonst `master`, sonst der erste hoc
 - Ein umbenannter Branch beginnt eine neue Historie; in Git gelöschte Branches bleiben erhalten, bis sie in Trivista gelöscht werden (ADR 0007).
 - Zwei verschiedene Images mit gleichem Namen ohne Tag gelten als dasselbe Artifact; unterschiedlich geschriebene Referenzen auf dasselbe Image (`app` vs. `registry.example.com/app`) als verschiedene.
 - Kein stabiler Trend bei Image-Tar-Inputs mit Version im Dateinamen und bei fs-Scans, deren Pfad Build-IDs enthält. Die README empfiehlt `trivy fs .`; ein optionales Upload-Feld `artifact`, das den Namen überschreibt, ist der Upgrade-Pfad. Solche verwaisten Artifacts fallen nach 30 Tagen aus den Zählern der Projektliste.
+
+## Geplant: ADR 0011
+
+ADR 0011 ordnet SBOMs über die Pflichtfelder `artifact_category` (`source` oder `container_image`) und `artifact` demselben Artifact zu wie Scans. Trends zeigen dann einen Punkt pro Branch, Artifact und Kalendertag in Europe/Zurich (letzter Stand des Tages): Vulnerabilities aus den SBOM-Auswertungen, sobald für das Paar eine aktive SBOM existiert, sonst aus den Scans; die übrigen Typen immer aus den Scans.

@@ -111,5 +111,25 @@ In Trivista angelegte, nicht anmeldefähige Identität eines Owners, die Upload 
 _Avoid_: Bot, Technical user, Service-User
 
 **Upload Token**:
-Einem Service Account zugeordnetes Geheimnis, das ausschließlich Scan-Uploads erlaubt.
+Einem Service Account zugeordnetes Geheimnis, das ausschließlich Scan-Uploads erlaubt. (Geplant nach ADR 0011: auch SBOM-Uploads.)
 _Avoid_: API key, PAT
+
+## Geplant: SBOM-Auswertung (ADR 0011)
+
+ADR 0011 plant die folgenden Begriffe. Sie sind noch nicht umgesetzt.
+
+**SBOM**:
+Eine hochgeladene CycloneDX-Stückliste der Pakete eines Artifacts auf einem Branch, gespeichert nur in kanonischer Form.
+_Avoid_: Inventar, Package-Liste
+
+**SBOM-Auswertung**:
+Das Ergebnis eines Laufs von `trivy sbom` auf einer SBOM gegen die aktuelle Trivy-DB, direkt nach dem Upload oder im nächtlichen Lauf.
+_Avoid_: Re-Scan, Neubewertung
+
+**KEV**:
+Eintrag im Katalog Known Exploited Vulnerabilities der CISA; ein Finding, dessen CVE dort steht, wird markiert.
+_Avoid_: Exploited-Flag
+
+**Alarm**:
+Gebündelte E-Mail pro Lauf und Project über neue CRITICAL- oder KEV-Findings; jedes Finding alarmiert pro Grund höchstens einmal.
+_Avoid_: Notification, Alert

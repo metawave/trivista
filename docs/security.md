@@ -101,6 +101,8 @@ Trivista needs a current browser (CSP nonces, `__Host-` cookies, import maps). O
 
 Trivista connects only to PostgreSQL and to the OIDC issuer (discovery, token, userinfo, JWKS). It never fetches URLs from reports; report links are shown as text unless they are absolute http(s) URLs.
 
+Planned with ADR 0011 (not implemented yet): Solid Queue runs inside Puma, so the app pod will also connect to the Trivy database registry (Trivy DB updates), to CISA for the KEV catalog and to the SMTP server for alert mails. These connections will verify TLS certificates strictly, and the SMTP credentials will come from a SOPS secret. The outbound NetworkPolicy of the app pod will have to allow these targets in addition to PostgreSQL and the OIDC issuer; the Kubernetes side is kept in `metawave/server`.
+
 ## Data
 
 | Data | Class | Kept |
@@ -108,6 +110,7 @@ Trivista connects only to PostgreSQL and to the OIDC issuer (discovery, token, u
 | Findings, occurrences, scans | Confidential: they show where systems are weak | Details 90 days (`RETENTION_DAYS`), counts as long as the project exists |
 | Upload token digests | Secret | Until the service account is deleted |
 | Users: issuer, subject, name, groups | Personal | Until deleted by an admin |
+| Planned (ADR 0011): users' email addresses from the OIDC `email` scope, and alert recipients per project | Personal | Until deleted by an admin, removed from a project, or the project is deleted |
 | Sessions: IP address, browser | Personal | Until they end; expired rows are removed nightly |
 
 Database backups (CNPG/barman) are kept 10 days in the object store; encrypted host backups (borg) up to 12 months. The database and the object store are not encrypted at rest; they live on the node's disk, and only the borg copies off the host are encrypted. Report content outside the allowlist never reaches the database and therefore no backup.
@@ -119,6 +122,7 @@ Database backups (CNPG/barman) are kept 10 days in the object store; encrypted h
 - Sign ID tokens with RS256.
 - Keep email one-time codes and admin login links disabled, so sign-in stays passkey-only.
 - Use group names that are never reused (ADR 0006).
+- Planned (ADR 0011): release the `email` scope to the Trivista client if alert mails go to users' addresses.
 
 ## Deployment checklist
 
@@ -130,3 +134,8 @@ Kept in the deployment repository (`apps/trivista` in `metawave/server`):
 - `PGSSLMODE=require` encrypts the connection to PostgreSQL.
 - The certificate uses an ECDSA P-256 key; the TLS option allows TLS 1.2 only with forward-secret AEAD suites.
 - Pods run with `seccompProfile: RuntimeDefault` and `automountServiceAccountToken: false`; the retention CronJob gets only the secrets it needs.
+- Planned (ADR 0011): the app pod runs `trivy sbom` and needs a volume for the Trivy DB cache (about 1.9 GB), memory for Puma and `trivy` together, and the SMTP secret.
+
+## Planned changes (ADR 0011)
+
+ADR 0011 plans SBOM uploads (`POST /api/sboms`), nightly and upload-time evaluation with `trivy sbom` in Solid Queue inside Puma, and alert mails. None of this is implemented yet. When it is, the affected ASVS chapters (V1, V2, V5, V12, V13, V16) are checked again, and this page is updated with the result and any new deviation.
