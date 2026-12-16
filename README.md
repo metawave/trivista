@@ -81,7 +81,7 @@ Trivista does not learn about offboarding in the identity provider. When someone
 - **Temporary files**: uploads are buffered unsanitized before the allowlist is applied. Mount an ephemeral volume (`emptyDir`, ideally `medium: Memory`) at `/tmp` and set an `ephemeral-storage` limit.
 - **Memory**: one import runs per process at a time. A 50 MB report peaks at roughly 450 MB; plan about 1 GB per pod.
 - **Health**: use `GET /up` for liveness and readiness probes. The image has no Docker `HEALTHCHECK`, Kubernetes ignores it anyway.
-- **Retention**: run `bin/rails trivista:retention` nightly with the app image and its environment (for example as a Kubernetes CronJob). Repeated scans of the same commit, such as nightly CI scans, store their findings again; retention keeps the occurrence quota from filling up.
+- **Retention**: run `bin/rails trivista:retention` nightly with the app image and its environment (for example as a Kubernetes CronJob). ADR 0011 plans to move retention to Solid Queue's `recurring.yml` in the app pod; until then the CronJob stays. Repeated scans of the same commit, such as nightly CI scans, store their findings again; retention keeps the occurrence quota from filling up.
 - **Database**: one database for app and cache. The database user needs `CREATEDB` only if the database does not exist yet.
 
 ## Uploading scans

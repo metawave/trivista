@@ -31,10 +31,10 @@ The last full verification ran on 2026-10-15: one reviewer per ASVS chapter grou
 | V13.3.1 | Kubernetes secrets are not encrypted at rest in k3s | On a single node the encryption key would sit on the same disk as the datastore; the manifests in Git are encrypted with SOPS |
 | V3.7.4 | No HSTS preload | A decision for the whole domain, not for this app |
 | V10.4.3 | Pocket ID keeps authorization codes valid for 15 minutes, not 10 | Not configurable in Pocket ID; codes are single use, bound to PKCE and redeemable only with the client secret |
-| V10.4.4, V10.4.6, V10.4.11 | Pocket ID gives every client all grant types and scopes and also accepts `plain` PKCE | Not configurable per client in Pocket ID; Trivista uses only the code flow with S256 and asks only for `openid profile groups`, and the other grants need the client secret |
+| V10.4.4, V10.4.6, V10.4.11 | Pocket ID gives every client all grant types and scopes and also accepts `plain` PKCE | Not configurable per client in Pocket ID; Trivista uses only the code flow with S256 and asks only for `openid profile groups`, and the other grants need the client secret. Planned (ADR 0011): Trivista will also ask for `email` to send alert mails, and still uses only the code flow |
 | V7.5.2 | Ending another session of one's own needs no fresh sign-in | Ending a session only reduces access; a stolen session can at most sign out the owner's other browsers |
 | V13.2.1 | The database role and the OIDC client use static secrets | Rotated yearly (see *Keys and secrets*); both stay in SOPS, and NetworkPolicies limit who can reach PostgreSQL |
-| V15.3.2 | OIDC discovery follows redirects | The issuer is fixed by configuration and served over verified TLS; NetworkPolicies allow no other outbound host |
+| V15.3.2 | OIDC discovery follows redirects | The issuer is fixed by configuration and served over verified TLS; NetworkPolicies allow no other outbound host. Planned (ADR 0011): outbound HTTP(S) for the Trivy DB and the CISA KEV catalog goes through the whitelisting proxy, so no other outbound host is reachable directly |
 | V12.3.1, V16.4.3 | Traffic from the log collector to VictoriaLogs is plain HTTP | Same as V12.3.3: single node, traffic stays on the node |
 | V2.4.1 | Read pages have no rate limit | Only signed-in members of the login group reach them; idle and absolute session limits bound a session |
 | V9.2.1 | The ID token's `nbf` is not checked | `omniauth_openid_connect` checks signature, issuer, audience, expiry and nonce but not `nbf`; Pocket ID does not set it, and a token is redeemed seconds after it is issued |
@@ -101,7 +101,7 @@ Trivista needs a current browser (CSP nonces, `__Host-` cookies, import maps). O
 
 Trivista connects only to PostgreSQL and to the OIDC issuer (discovery, token, userinfo, JWKS). It never fetches URLs from reports; report links are shown as text unless they are absolute http(s) URLs.
 
-Planned with ADR 0011 (not implemented yet): Solid Queue runs inside Puma, so the app pod will also connect to the Trivy database registry (Trivy DB updates), to CISA for the KEV catalog and to the SMTP server for alert mails. These connections will verify TLS certificates strictly, and the SMTP credentials will come from a SOPS secret. The outbound NetworkPolicy of the app pod will have to allow these targets in addition to PostgreSQL and the OIDC issuer; the Kubernetes side is kept in `metawave/server`.
+Planned with ADR 0011 (not implemented yet): Solid Queue runs inside Puma, so the app pod will download the Trivy database and the CISA KEV catalog. This outbound HTTP(S) goes through the existing whitelisting proxy (`services/tinyproxy`, `egress-tinyproxy`), and alert mails go through the mail service in the cluster (`services/mail`, `egress-mail`), so the app pod needs no internet egress. `https_proxy` (for Trivy) and `http_proxy` (for Ruby's `Net::HTTP`) point to the proxy; the OIDC issuer is listed in `no_proxy` or on the proxy whitelist. The whitelist holds the Trivy DB registry set by `--db-repository`, the host it redirects blob downloads to, and CISA. The init container that fills the DB cache uses the same proxy. These connections verify TLS certificates strictly, and the SMTP credentials come from a SOPS secret. The Kubernetes side is kept in `metawave/server`.
 
 ## Data
 
@@ -110,7 +110,7 @@ Planned with ADR 0011 (not implemented yet): Solid Queue runs inside Puma, so th
 | Findings, occurrences, scans | Confidential: they show where systems are weak | Details 90 days (`RETENTION_DAYS`), counts as long as the project exists |
 | Upload token digests | Secret | Until the service account is deleted |
 | Users: issuer, subject, name, groups | Personal | Until deleted by an admin |
-| Planned (ADR 0011): users' email addresses from the OIDC `email` scope, and alert recipients per project | Personal | Until deleted by an admin, removed from a project, or the project is deleted |
+| Planned (ADR 0011): users' email addresses and `email_verified` from the OIDC `email` scope, and `last_login_at` | Personal | Until deleted by an admin |
 | Sessions: IP address, browser | Personal | Until they end; expired rows are removed nightly |
 
 Database backups (CNPG/barman) are kept 10 days in the object store; encrypted host backups (borg) up to 12 months. The database and the object store are not encrypted at rest; they live on the node's disk, and only the borg copies off the host are encrypted. Report content outside the allowlist never reaches the database and therefore no backup.
@@ -122,7 +122,7 @@ Database backups (CNPG/barman) are kept 10 days in the object store; encrypted h
 - Sign ID tokens with RS256.
 - Keep email one-time codes and admin login links disabled, so sign-in stays passkey-only.
 - Use group names that are never reused (ADR 0006).
-- Planned (ADR 0011): release the `email` scope to the Trivista client if alert mails go to users' addresses.
+- Planned (ADR 0011): release the `email` scope to the Trivista client and include `email_verified`, so alert mails go only to verified addresses.
 
 ## Deployment checklist
 
@@ -134,8 +134,8 @@ Kept in the deployment repository (`apps/trivista` in `metawave/server`):
 - `PGSSLMODE=require` encrypts the connection to PostgreSQL.
 - The certificate uses an ECDSA P-256 key; the TLS option allows TLS 1.2 only with forward-secret AEAD suites.
 - Pods run with `seccompProfile: RuntimeDefault` and `automountServiceAccountToken: false`; the retention CronJob gets only the secrets it needs.
-- Planned (ADR 0011): the app pod runs `trivy sbom` and needs a volume for the Trivy DB cache (about 1.9 GB), memory for Puma and `trivy` together, and the SMTP secret.
+- Planned (ADR 0011): the app pod runs `trivy sbom`; an init container fills an `emptyDir` with the Trivy DB cache (about 1.9 GB) before the app starts. The pod needs memory for Puma and `trivy` together, proxy settings, and the SMTP secret. Retention moves to Solid Queue's `recurring.yml`, and the retention CronJob is removed.
 
 ## Planned changes (ADR 0011)
 
-ADR 0011 plans SBOM uploads (`POST /api/sboms`), nightly and upload-time evaluation with `trivy sbom` in Solid Queue inside Puma, and alert mails. None of this is implemented yet. When it is, the affected ASVS chapters (V1, V2, V5, V12, V13, V16) are checked again, and this page is updated with the result and any new deviation.
+ADR 0011 plans SBOM uploads (`POST /api/sboms`, only SBOMs created by Trivy), evaluation with `trivy sbom` in Solid Queue inside Puma right after upload and nightly, and alert mails to users who may manage the project. None of this is implemented yet. Alert mails contain finding identifiers, severities and project, branch and artifact, and go only to non-deactivated users with a verified address who may manage the project; for group projects, only to users who signed in within the last 30 days (V8, V14). When it is implemented, the affected ASVS chapters (V1, V2, V5, V8, V10, V12, V13, V14, V15, V16) are checked again, and this page is updated with the result and any new deviation.

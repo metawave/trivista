@@ -16,6 +16,6 @@ Gemessen wird gegen die Anforderungen von ASVS 5.0.0 mit ihren IDs. Was der Iden
 - Für Standardanliegen wie Sessions, CSP oder Rate-Limiting gelten die Rails-Bordmittel (AGENTS.md).
 - Eine vollständige Verifikation gegen ASVS wird wiederholt, wenn sich Authentisierung, Upload-Pfad oder Deployment wesentlich ändern.
 
-## Geplant: ADR 0011
+## SBOM-Auswertung (ADR 0011)
 
-[ADR 0011](0011-sbom-zentrierte-vulnerability-auswertung.md) plant einen neuen Upload-Pfad (`POST /api/sboms`), das Ausführen von `trivy` als Subprozess, Hintergrundjobs mit Solid Queue, neue ausgehende Verbindungen und E-Mail-Versand. Die Umsetzung prüft die betroffenen ASVS-Kapitel (V1, V2, V5, V12, V13, V16), weil sich Upload-Pfad und Deployment wesentlich ändern.
+ADR 0011 bringt einen neuen Upload-Pfad, `trivy` als Subprozess, Hintergrundjobs, ausgehende Verbindungen über Proxy und Mail-Dienst und E-Mail-Versand. Die Umsetzung prüft deshalb V1, V2, V5, V8, V10, V12, V13, V14, V15 und V16.

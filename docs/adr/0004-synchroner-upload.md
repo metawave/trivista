@@ -1,6 +1,8 @@
-# Upload und Import synchron in einem Request
+# Upload, Prüfung und Speicherung synchron in einem Request
 
 Der teure Teil eines Uploads, das Parsen des Trivy-Reports und das Lesen der Allowlist-Felder (ADR 0003), muss ohnehin synchron im Request laufen, damit unbereinigte Daten nie gespeichert werden. Danach bleiben nur Inserts der reduzierten Findings. Deshalb importiert der Request auch: Scan, Findings, Occurrences und Zähler werden in einer Transaktion geschrieben (`insert_all`/`upsert_all`). Die CI erhält Erfolg oder Fehler direkt in der Antwort.
+
+Dasselbe gilt für SBOM-Uploads (`POST /api/sboms`, ADR 0011): Prüfung, Kanonisierung und Speicherung laufen synchron im Request. Nur die Bewertung mit `trivy sbom` läuft danach asynchron über Solid Queue, und die Antwort ist `202 Accepted` statt `201`.
 
 ## Request
 
@@ -26,6 +28,6 @@ Der teure Teil eines Uploads, das Parsen des Trivy-Reports und das Lesen der All
 - Ingress bzw. Gateway vor Trivista müssen Request-Bodies bis zum Upload-Limit und die Request-Dauer zulassen, sollen das Limit zusätzlich selbst durchsetzen und Uploads pro IP rate- und connection-limitieren, weil Puma auch unauthentifizierte Bodies vor der Token-Prüfung puffert.
 - Der Pod braucht ein `ephemeral-storage`-Limit für die Tempfiles.
 
-## Geplant: ADR 0011
+## SBOM-Uploads (ADR 0011)
 
-Der Scan-Import bleibt synchron. Für `POST /api/sboms` (ADR 0011) gilt die Request-Prüfung dieses ADR ebenso (Body-Limit, Token vor dem Parsen, Rate-Limit, Multipart, Feldvalidierung); die Kanonisierung und das Speichern der SBOM laufen ebenfalls im Request. Nur die Bewertung mit `trivy sbom` läuft danach asynchron über Solid Queue, und die Antwort ist `202 Accepted` statt `201`. Das Rate-Limit dieses ADR gilt auch für SBOM-Uploads.
+Für `POST /api/sboms` gelten die Schritte 1 bis 4 ebenso: Body-Limit, Token-Prüfung vor dem Parsen, Rate-Limit und `multipart/form-data`. Statt des Reports kommt die SBOM als Dateipart. Danach prüft der Request die Upload-Felder, den Erzeuger, die Eingabelimits der SBOM und die Quote, erzeugt die kanonische SBOM (ADR 0011) und speichert sie bzw. aktualisiert bei bekanntem Hash `last_seen_at`. Das Rate-Limit gilt auch für SBOM-Uploads. Die Quote zählt neben Occurrences auch die Komponenten gespeicherter SBOM-Payloads.

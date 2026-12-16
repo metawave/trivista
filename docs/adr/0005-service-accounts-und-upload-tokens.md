@@ -20,6 +20,6 @@ Ein Project wird über Owner und Name identifiziert, der Name ist pro Owner eind
 - Trivista erfährt ein Offboarding im Identity Provider nicht. Beim Austritt ist eine Deaktivierung durch einen Admin nötig; die README dokumentiert das.
 - Die Token-Liste zeigt, wer ein Token angelegt hat und wann es zuletzt benutzt wurde, damit verwaiste Tokens erkennbar sind.
 
-## Geplant: ADR 0011
+## SBOM-Auswertung (ADR 0011)
 
-Mit ADR 0011 erlauben Upload Tokens neben Scan-Uploads auch SBOM-Uploads (`POST /api/sboms`). Weiterhin erlauben sie keinen Lesezugriff; Owner-Namensraum, Ablauf, Widerruf und Speicherung als Hash bleiben unverändert.
+Mit ADR 0011 erlauben Upload Tokens neben Scan-Uploads auch SBOM-Uploads (`POST /api/sboms`), weiterhin ohne Lesezugriff.

@@ -18,6 +18,6 @@ Jedes Repo hat einen Default Branch: `main`, sonst `master`, sonst der erste hoc
 - Zwei verschiedene Images mit gleichem Namen ohne Tag gelten als dasselbe Artifact; unterschiedlich geschriebene Referenzen auf dasselbe Image (`app` vs. `registry.example.com/app`) als verschiedene.
 - Kein stabiler Trend bei Image-Tar-Inputs mit Version im Dateinamen und bei fs-Scans, deren Pfad Build-IDs enthält. Die README empfiehlt `trivy fs .`; ein optionales Upload-Feld `artifact`, das den Namen überschreibt, ist der Upgrade-Pfad. Solche verwaisten Artifacts fallen nach 30 Tagen aus den Zählern der Projektliste.
 
-## Geplant: ADR 0011
+## SBOM-Auswertung (ADR 0011)
 
-ADR 0011 ordnet SBOMs über die Pflichtfelder `artifact_category` (`source` oder `container_image`) und `artifact` demselben Artifact zu wie Scans. Trends zeigen dann einen Punkt pro Branch, Artifact und Kalendertag in Europe/Zurich (letzter Stand des Tages): Vulnerabilities aus den SBOM-Auswertungen, sobald für das Paar eine aktive SBOM existiert, sonst aus den Scans; die übrigen Typen immer aus den Scans.
+Mit ADR 0011 leitet der Server Artifact und Kategorie einer SBOM aus `metadata.component` ab, wie `TrivyReport` aus dem Report. Trends zeigen einen Punkt pro Branch, Artifact und UTC-Tag: Vulnerabilities aus den SBOM-Auswertungen, die übrigen Typen aus den Scans. Aktiv ist pro Branch und Artifact die SBOM mit dem höchsten `last_seen_at`; auf dem Default Branch ohne Frist, sonst für `ARTIFACT_ACTIVITY_DAYS`. Ein Artifact mit aktiver SBOM auf dem Default Branch zählt in der 30-Tage-Regel weiter (ADR 0011).

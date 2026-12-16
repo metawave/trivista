@@ -38,6 +38,6 @@ Vor der Projektion liegt der unbereinigte Report kurzzeitig im Speicher von Trae
 - Alte Scans lassen sich nicht neu importieren; Schemaänderungen arbeiten mit den gespeicherten Spalten.
 - Jede Erweiterung der Allowlist braucht eine Prüfung, ob das Feld Secret-Klartext enthalten kann. `Message` bei Misconfigurations ist bewusst nicht enthalten, weil Trivy-Checks dort Befehlszeilen aus dem gescannten Input einsetzen (z. B. DS025).
 
-## Geplant: ADR 0011
+## SBOM-Auswertung (ADR 0011)
 
-Für SBOM-Uploads gilt derselbe Grundsatz (ADR 0011): Gespeichert wird nur eine kanonische SBOM aus einer eigenen Allowlist (OS-Komponente, pro Paket `name`, `version`, `purl`, `bom-ref`, Lockfile-`Class`/`Type`, `dependencies` und die normalisierten `Src*`-Quellpaket-Angaben), kein unverändertes Roh-JSON. Die JSON-Ausgabe von `trivy sbom` läuft erneut durch die Allowlist oben. Jede Erweiterung der SBOM-Allowlist braucht dieselbe Prüfung auf Secret-Klartext.
+Für SBOM-Uploads gilt derselbe Grundsatz: Gespeichert wird nur eine kanonische SBOM aus einer eigenen Allowlist, kein unverändertes Roh-JSON; die Allowlist und ihre Prüfung stehen in ADR 0011.

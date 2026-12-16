@@ -9,3 +9,7 @@ Verwalten heißt: Visibility und Default Branch setzen, Service Accounts und Tok
 - Group-Projects verwaltet jedes aktuelle Mitglied der Owner-Group laut Claims; Admins immer. Verschwindet eine Group aus dem Identity Provider, bleiben ihre Projects und Service Accounts bestehen und sind nur noch durch Admins verwaltbar.
 - Bei User-Projects hängt die Group am Project. Verliert der Owner die Group, bleibt das Project für sie sichtbar; ändern kann er sie nur auf eine seiner aktuellen Groups.
 - Gleichnamige Projects verschiedener Owner sind möglich; die UI zeigt deshalb den Owner mit an.
+
+## SBOM-Auswertung (ADR 0011)
+
+Mit ADR 0011 können Verwaltungsberechtigte auch einzelne SBOMs löschen, und `Purge` umfasst SBOMs, Auswertungen und `finding_alerts` und zieht deren Occurrences und SBOM-Komponenten von der Quote ab. Wer ein Project verwalten darf, ist außerdem Empfänger seiner Alarm-Mails (ADR 0011).

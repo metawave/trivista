@@ -13,6 +13,6 @@ Eine einzige DB pro Umgebung. Solid Cache liegt in der primary-DB und dient als 
 - Der DB-User braucht kein `CREATEDB`, wenn die DB vorab existiert.
 - DB-Connections pro Replica (Puma-Threads) zählen gegen `max_connections`.
 
-## Geplant: ADR 0011
+## SBOM-Auswertung (ADR 0011)
 
-Mit der SBOM-Auswertung (ADR 0011) kommt Solid Queue dazu, für die Bewertung direkt nach dem SBOM-Upload und den nächtlichen Lauf. Es läuft zunächst mit `SOLID_QUEUE_IN_PUMA=true` in Puma und legt seine Tabellen in der primary-DB ab; ein separates Worker-Deployment ist die spätere Ausbauoption. Solid Cable bleibt ungenutzt.
+Für die SBOM-Auswertung kommt Solid Queue dazu; es läuft mit `SOLID_QUEUE_IN_PUMA=true` in Puma und legt seine Tabellen in der primary-DB ab (ADR 0011). DB-Connections pro Replica zählen dann Puma-Threads, Solid-Queue-Threads und deren Dispatcher- und Scheduler-Threads gegen `max_connections`.
