@@ -14,6 +14,7 @@ Rails.application.routes.draw do
   resources :repos, only: %i[show update destroy]
   resources :branches, only: %i[show destroy]
   resources :scans, only: %i[show destroy]
+  get "findings/search" => "findings#search", as: :search_findings
   resources :service_accounts, only: %i[index new create show] do
     resources :upload_tokens, only: :create, shallow: true
   end

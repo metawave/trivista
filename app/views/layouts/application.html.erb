@@ -32,6 +32,7 @@
             <%= link_to root_path, class: "brand" do %><%= logo %>Trivista<% end %>
             <nav class="main-nav" aria-label="Main">
               <%= nav_link "Projects", root_path, active: controller_name.in?(%w[projects repos branches scans]) %>
+              <%= nav_link "Findings", search_findings_path, active: controller_name == "findings" %>
               <%= nav_link "Service accounts", service_accounts_path, active: controller_name.in?(%w[service_accounts upload_tokens]) %>
               <% if Current.user.admin? %><%= nav_link "Users", admin_users_path, active: controller_name == "users" %><% end %>
             </nav>

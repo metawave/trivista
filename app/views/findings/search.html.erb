@@ -1,0 +1,59 @@
+<% content_for :title, @query.present? ? "#{@query} · Findings" : "Search findings" %>
+<main class="page">
+  <div class="page-head">
+    <div>
+      <h1>Search findings</h1>
+      <p class="page-head__sub">Identifier contains the query (CVE, GHSA, AVD-ID, rule ID); latest scan per artifact in the projects you can see.</p>
+    </div>
+    <div class="filter-group">
+      <%= form_with url: search_findings_path, method: :get, role: "search", class: "search" do %>
+        <%= hidden_field_tag :branches, "all" if @all_branches %>
+        <%= label_tag :q, "Search findings", class: "visually-hidden" %>
+        <%= icon(:search) %>
+        <%= search_field_tag :q, @query, placeholder: "CVE-2026-1234", autofocus: @query.empty? %>
+      <% end %>
+      <div class="segmented" role="group" aria-label="Branches">
+        <%= link_to "Default Branches", search_findings_path(q: @query.presence), aria: { current: (!@all_branches).to_s } %>
+        <%= link_to "all branches", search_findings_path(q: @query.presence, branches: "all"), aria: { current: @all_branches.to_s } %>
+      </div>
+    </div>
+  </div>
+
+  <section class="panel">
+    <h2 class="visually-hidden">Results</h2>
+    <% if @results.nil? %>
+      <p class="empty muted">Enter an identifier or a part of it, for example <span class="mono">CVE-2026</span>.</p>
+    <% elsif @results.rows.any? %>
+      <div class="panel__head">
+        <span class="note"><%= pluralize(@results.total, "occurrence") %> in <%= pluralize(@results.project_count, "project") %></span>
+      </div>
+      <div class="table-scroll">
+        <table class="table findings">
+          <thead>
+            <tr><th>Severity</th><th>ID</th><th>Package / Target</th><th>Installed</th><th>Fixed in</th><th>Project</th><th>Repo @ Branch</th><th>Artifact</th></tr>
+          </thead>
+          <tbody>
+            <% @results.rows.each do |row| %>
+              <% branch = row.scan.branch %>
+              <tr>
+                <td class="severity"><%= severity_badge(row.severity) %></td>
+                <td class="identifier mono nowrap"><%= report_link(row.finding.identifier, row.finding.primary_url) %></td>
+                <td class="mono"><%= finding_location(row.finding) %></td>
+                <td class="versions mono"><%= row.installed_versions.join(", ") %></td>
+                <td class="fixed mono"><%= row.fixed_versions.join(", ") %></td>
+                <td class="nowrap"><%= link_to branch.repo.project.name, branch.repo.project %></td>
+                <td class="mono nowrap"><%= link_to "#{branch.repo.name} @ #{branch.name}", repo_path(branch.repo, branch: (branch.name unless branch.id == branch.repo.default_branch_id)) %></td>
+                <td class="mono"><%= link_to row.scan.artifact.name, row.scan %></td>
+              </tr>
+            <% end %>
+          </tbody>
+        </table>
+      </div>
+      <% if @results.total > @results.rows.size %>
+        <div class="panel__foot">Showing the first <%= @results.rows.size %> of <%= @results.total %>. Refine the query to see the rest.</div>
+      <% end %>
+    <% else %>
+      <p class="empty muted">No current findings match “<span class="mono"><%= @query %></span>”.</p>
+    <% end %>
+  </section>
+</main>

@@ -19,6 +19,7 @@ class ReadmeScreenshotsTest < ApplicationSystemTestCase
     capture "repo", repo_path(repo)
     capture "repo-scans", repo_path(repo, view: "scans"), chart: true
     capture "scan", scan_path(repo.default_branch.scans.order(:created_at).last)
+    capture "findings", search_findings_path(q: "CVE-2026")
   end
 
   private
