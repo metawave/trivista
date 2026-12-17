@@ -15,4 +15,4 @@ Eine einzige DB pro Umgebung. Solid Cache liegt in der primary-DB und dient als 
 
 ## SBOM-Auswertung (ADR 0011)
 
-Für die SBOM-Auswertung kommt Solid Queue dazu; es läuft mit `SOLID_QUEUE_IN_PUMA=true` in Puma und legt seine Tabellen in der primary-DB ab (ADR 0011). DB-Connections pro Replica zählen dann Puma-Threads, Solid-Queue-Threads und deren Dispatcher- und Scheduler-Threads gegen `max_connections`.
+Für die SBOM-Auswertung kommt Solid Queue dazu; es läuft mit `SOLID_QUEUE_IN_PUMA=true` in Puma und legt seine Tabellen in der primary-DB ab (ADR 0011), nicht in der eigenen Queue-DB des Rails-8-Standards. So bleibt es bei einer DB pro Umgebung wie bei Solid Cache, und das Speichern der SBOM und das Enqueue können in einer Transaktion laufen. DB-Connections pro Replica zählen dann Puma-Threads, Solid-Queue-Threads und deren Dispatcher- und Scheduler-Threads gegen `max_connections`.

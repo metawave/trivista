@@ -60,7 +60,7 @@ The app expects TLS to be terminated in front of it (`assume_ssl`).
 | `SESSION_MAX_AGE_HOURS` | `8` | Sessions end after this; group and role changes apply at the latest then; also sent as OIDC `max_age` |
 | `SESSION_IDLE_MINUTES` | `60` | Sessions end after this long without a request |
 | `UPLOAD_MAX_BYTES` | `52428800` | Maximum request body, enforced by Puma before the app (413) |
-| `UPLOAD_RATE_LIMIT_PER_HOUR` | `60` | Uploads per token and hour (429) |
+| `UPLOAD_RATE_LIMIT_PER_HOUR` | `60` | Uploads per token and hour (429). Planned with ADR 0011: `/api/scans` and `/api/sboms` share this quota per token, and the default rises to 120 |
 | `OCCURRENCE_QUOTA` | `5000000` | Stored occurrences per owner (507) |
 | `TOKEN_MAX_LIFETIME_DAYS` | `365` | Upper bound for token expiry |
 | `MAX_FINDINGS_PER_REPORT` | `50000` | Larger reports are rejected (422) before they are processed |
