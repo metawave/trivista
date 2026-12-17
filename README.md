@@ -60,7 +60,7 @@ The app expects TLS to be terminated in front of it (`assume_ssl`).
 | `SESSION_MAX_AGE_HOURS` | `8` | Sessions end after this; group and role changes apply at the latest then; also sent as OIDC `max_age` |
 | `SESSION_IDLE_MINUTES` | `60` | Sessions end after this long without a request |
 | `UPLOAD_MAX_BYTES` | `52428800` | Maximum request body, enforced by Puma before the app (413) |
-| `UPLOAD_RATE_LIMIT_PER_HOUR` | `60` | Uploads per token and hour (429). Planned with ADR 0011: `/api/scans` and `/api/sboms` share this quota per token, and the default rises to 120 |
+| `UPLOAD_RATE_LIMIT_PER_HOUR` | `60` | Uploads per token and hour (429). Planned with ADR 0011: `/api/scans` and `/api/sboms` share this quota per token, and the default rises to 120. Planned as well: the limit uses Rails `rate_limit` instead of the custom counter, so `503` for an unavailable cache no longer applies |
 | `OCCURRENCE_QUOTA` | `5000000` | Stored occurrences per owner (507) |
 | `TOKEN_MAX_LIFETIME_DAYS` | `365` | Upper bound for token expiry |
 | `MAX_FINDINGS_PER_REPORT` | `50000` | Larger reports are rejected (422) before they are processed |
@@ -81,7 +81,7 @@ Trivista does not learn about offboarding in the identity provider. When someone
 - **Temporary files**: uploads are buffered unsanitized before the allowlist is applied. Mount an ephemeral volume (`emptyDir`, ideally `medium: Memory`) at `/tmp` and set an `ephemeral-storage` limit.
 - **Memory**: one import runs per process at a time. A 50 MB report peaks at roughly 450 MB; plan about 1 GB per pod.
 - **Health**: use `GET /up` for liveness and readiness probes. The image has no Docker `HEALTHCHECK`, Kubernetes ignores it anyway.
-- **Retention**: run `bin/rails trivista:retention` nightly with the app image and its environment (for example as a Kubernetes CronJob). ADR 0011 plans to move retention to Solid Queue's `recurring.yml` in the app pod; until then the CronJob stays. Repeated scans of the same commit, such as nightly CI scans, store their findings again; retention keeps the occurrence quota from filling up.
+- **Retention**: run `bin/rails trivista:retention` nightly with the app image and its environment (for example as a Kubernetes CronJob). ADR 0011 plans to move retention, including the removal of expired sessions, to Solid Queue's `recurring.yml` in the app pod; until then the CronJob stays. Repeated scans of the same commit, such as nightly CI scans, store their findings again; retention keeps the occurrence quota from filling up.
 - **Database**: one database for app and cache. The database user needs `CREATEDB` only if the database does not exist yet.
 
 ## Uploading scans

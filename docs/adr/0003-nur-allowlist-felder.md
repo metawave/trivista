@@ -40,4 +40,4 @@ Vor der Projektion liegt der unbereinigte Report kurzzeitig im Speicher von Trae
 
 ## SBOM-Auswertung (ADR 0011)
 
-Für SBOM-Uploads gilt derselbe Grundsatz: Gespeichert wird nur eine kanonische SBOM aus einer eigenen Allowlist, kein unverändertes Roh-JSON; die Allowlist und ihre Prüfung stehen in ADR 0011.
+Für SBOM-Uploads gilt derselbe Grundsatz: Gespeichert wird nur eine kanonische SBOM aus einer eigenen Allowlist, kein unverändertes Roh-JSON; die Allowlist filtert Komponenten-Properties auf Namensraum-Ebene (`aquasecurity:trivy:*`) und steht samt ihrer Prüfung in ADR 0011.

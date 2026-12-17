@@ -22,4 +22,4 @@ Das Finding trägt nur Identität und Beschreibung (`Title`, `Description`, `Ref
 
 ## SBOM-Auswertung (ADR 0011)
 
-Mit ADR 0011 speichert Trivista das Paketinventar als kanonische SBOM; Occurrences gehören dann zu einem Scan oder zu einer SBOM-Auswertung, und die Retention leert zusätzlich alte SBOM-Payloads und prunt alte Auswertungs-Occurrences, während die Zähler bleiben (ADR 0011). Die Retention läuft dann über `config/recurring.yml` von Solid Queue statt als Kubernetes-CronJob.
+Mit ADR 0011 speichert Trivista das Paketinventar als kanonische SBOM; Occurrences gehören dann zu einem Scan oder zu einer SBOM-Auswertung, und die Retention leert zusätzlich alte SBOM-Payloads und prunt alte Auswertungs-Occurrences, während die Zähler bleiben (ADR 0011). Die Retention läuft dann über `config/recurring.yml` von Solid Queue statt als Kubernetes-CronJob, zusammen mit dem Löschen abgelaufener Sessions, das `bin/rails trivista:retention` heute mit erledigt.

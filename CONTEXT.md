@@ -123,11 +123,11 @@ Eine von Trivy erzeugte und hochgeladene CycloneDX-Stückliste der Pakete eines 
 _Avoid_: Inventar, Package-Liste
 
 **Aktive SBOM**:
-Pro Branch und Artifact die SBOM mit dem höchsten `last_seen_at`. Auf dem Default Branch bleibt sie ohne Frist aktiv, auf anderen Branches für `ARTIFACT_ACTIVITY_DAYS`.
+Pro Branch und Artifact die neueste SBOM nach `created_at`. Auf dem Default Branch bleibt sie aktiv, bis eine neuere kommt oder sie gelöscht wird.
 _Avoid_: Neueste SBOM, Current SBOM
 
 **SBOM-Auswertung**:
-Das Ergebnis eines Laufs von `trivy sbom` auf einer SBOM gegen die aktuelle Trivy-DB, direkt nach dem Upload oder im nächtlichen Lauf.
+Das Ergebnis eines Laufs von `trivy sbom` auf einer SBOM gegen die aktuelle Trivy-DB, direkt nach dem Upload oder, auf Default Branches, im nächtlichen Lauf.
 _Avoid_: Re-Scan, Neubewertung
 
 **KEV**:
