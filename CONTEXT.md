@@ -15,7 +15,7 @@ Ein Source-Repository innerhalb eines Projects.
 _Avoid_: Repository, Codebase
 
 **Branch**:
-Ein Branch eines Repos.
+Ein Branch eines Repos. (Geplant nach ADR 0011: Branches außer dem Default Branch löscht die Retention `ARTIFACT_ACTIVITY_DAYS` (Default 30) nach ihrem letzten Upload vollständig, samt Scans, SBOMs, Auswertungen und Occurrences.)
 _Avoid_: Ref
 
 **Default Branch**:
@@ -81,7 +81,7 @@ Verlauf der Finding-Anzahl pro Typ und Severity über die Scans eines Branches b
 _Avoid_: History, Chart
 
 **Retention**:
-Löscht die Occurrences von Scans, die älter als die Aufbewahrungsdauer sind; der Scan behält seine Zähler für den Trend, Detail und Diff entfallen. Der neueste Scan pro Branch und Artifact bleibt immer vollständig. (Geplant nach ADR 0011: prunt auch Occurrences älterer SBOM-Auswertungen und leert den Payload nicht mehr aktiver SBOMs; SBOM-Zeile und Zähler bleiben.)
+Löscht die Occurrences von Scans, die älter als die Aufbewahrungsdauer sind; der Scan behält seine Zähler für den Trend, Detail und Diff entfallen. Der neueste Scan pro Branch und Artifact bleibt immer vollständig. (Geplant nach ADR 0011: prunt auch Occurrences älterer SBOM-Auswertungen und leert nach `RETENTION_DAYS` den Payload nicht mehr aktiver SBOMs; SBOM-Zeile und Zähler bleiben. Branches außer dem Default Branch löscht sie nach `ARTIFACT_ACTIVITY_DAYS` ohne Upload vollständig.)
 _Avoid_: Cleanup, Archivierung
 
 ### Zugriff
@@ -123,7 +123,7 @@ Eine von Trivy erzeugte und hochgeladene CycloneDX-Stückliste der Pakete eines 
 _Avoid_: Inventar, Package-Liste
 
 **Aktive SBOM**:
-Pro Branch und Artifact die neueste SBOM nach `created_at`. Auf dem Default Branch bleibt sie aktiv, bis eine neuere kommt oder sie gelöscht wird.
+Pro Branch und Artifact die neueste SBOM nach `created_at`. Auf dem Default Branch bleibt sie aktiv, bis eine neuere kommt oder die SBOMs des Artifacts auf dem Branch gelöscht werden; gelöscht wird nur pro Branch und Artifact.
 _Avoid_: Neueste SBOM, Current SBOM
 
 **SBOM-Auswertung**:
@@ -135,5 +135,5 @@ Eintrag im Katalog Known Exploited Vulnerabilities der CISA; ein Finding, dessen
 _Avoid_: Exploited-Flag
 
 **Alarm**:
-E-Mail über Findings, die in der aktuellen Auswertung eines Default Branches `CRITICAL` sind oder im KEV-Katalog stehen. Eine Mail pro Auswertung, jedes Finding einmal pro Artifact, Finding und Grund.
+E-Mail über Findings, die in der aktuellen Auswertung eines Default Branches `CRITICAL` sind oder im KEV-Katalog stehen. Eine Mail pro Auswertung an die Alarm-Adresse des Projects; ohne Adresse keine Mail. Jedes Finding einmal pro Artifact, Finding und Grund.
 _Avoid_: Notification, Alert

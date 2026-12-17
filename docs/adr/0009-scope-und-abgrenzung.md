@@ -1,6 +1,6 @@
 # Leichtgewichtiger, Trivy-nativer Collector und Evaluator
 
-Trivista ist bewusst schmal: Es nimmt Trivy-Reports und Trivy-SBOMs per Push an und zeigt die Findings über Zeit. Für Vulnerabilities wertet es die hochgeladenen SBOMs mit `trivy sbom` selbst aus, sofort nach dem Upload und jede Nacht gegen die aktuelle Trivy-DB und den CISA-KEV-Katalog, und alarmiert per E-Mail (ADR 0011). Dependency-Track wurde verworfen, weil es auch bei wenigen Scans mindestens 4 GB RAM braucht; DefectDojo, weil wesentliche Funktionen der "Pro Edition" vorbehalten sind und in der Evaluation fehlten.
+Trivista ist bewusst schmal: Es nimmt Trivy-Reports und Trivy-SBOMs per Push an und zeigt die Findings über Zeit. Für Vulnerabilities wertet es die hochgeladenen SBOMs mit `trivy sbom` selbst aus, sofort nach dem Upload und auf Default Branches jede Nacht gegen die aktuelle Trivy-DB und den CISA-KEV-Katalog, und alarmiert per E-Mail (ADR 0011). Dependency-Track wurde verworfen, weil es auch bei wenigen Scans mindestens 4 GB RAM braucht; DefectDojo, weil wesentliche Funktionen der "Pro Edition" vorbehalten sind und in der Evaluation fehlten.
 
 ## Explizit nicht vorgesehen
 

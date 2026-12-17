@@ -12,4 +12,4 @@ Verwalten heißt: Visibility und Default Branch setzen, Service Accounts und Tok
 
 ## SBOM-Auswertung (ADR 0011)
 
-Mit ADR 0011 können Verwaltungsberechtigte auch einzelne SBOMs löschen, und `Purge` umfasst SBOMs, Auswertungen und `finding_alarms` und zieht deren Occurrences und SBOM-Komponenten von der Quote ab. Verwaltungsberechtigte setzen außerdem die Alarm-Adresse des Projects, an die seine Alarm-Mails gehen (ADR 0011).
+Mit ADR 0011 können Verwaltungsberechtigte die SBOMs eines Artifacts pro Branch löschen, samt Auswertungen; einzelne SBOMs werden nicht gelöscht, und `Purge` umfasst SBOMs, Auswertungen und `finding_alarms` und zieht deren Occurrences und SBOM-Komponenten von der Quote ab. Verwaltungsberechtigte setzen außerdem die Alarm-Adresse des Projects, an die seine Alarm-Mails gehen (ADR 0011).
