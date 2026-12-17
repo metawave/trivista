@@ -15,7 +15,7 @@ Ein Source-Repository innerhalb eines Projects.
 _Avoid_: Repository, Codebase
 
 **Branch**:
-Ein Branch eines Repos. (Geplant nach ADR 0011: Branches außer dem Default Branch löscht die Retention `ARTIFACT_ACTIVITY_DAYS` (Default 30) nach ihrem letzten Upload vollständig, samt Scans, SBOMs, Auswertungen und Occurrences.)
+Ein Branch eines Repos. (Geplant nach ADR 0011: Branches außer dem Default Branch löscht das Housekeeping `RETENTION_DAYS` (Default 90) nach ihrem letzten Upload vollständig, samt Scans, SBOMs, Auswertungen und Occurrences.)
 _Avoid_: Ref
 
 **Default Branch**:
@@ -81,7 +81,7 @@ Verlauf der Finding-Anzahl pro Typ und Severity über die Scans eines Branches b
 _Avoid_: History, Chart
 
 **Retention**:
-Löscht die Occurrences von Scans, die älter als die Aufbewahrungsdauer sind; der Scan behält seine Zähler für den Trend, Detail und Diff entfallen. Der neueste Scan pro Branch und Artifact bleibt immer vollständig. (Geplant nach ADR 0011: prunt auch Occurrences älterer SBOM-Auswertungen und leert nach `RETENTION_DAYS` den Payload nicht mehr aktiver SBOMs; SBOM-Zeile und Zähler bleiben. Branches außer dem Default Branch löscht sie nach `ARTIFACT_ACTIVITY_DAYS` ohne Upload vollständig.)
+Löscht die Occurrences von Scans, die älter als die Aufbewahrungsdauer sind; der Scan behält seine Zähler für den Trend, Detail und Diff entfallen. Der neueste Scan pro Branch und Artifact bleibt immer vollständig. (Geplant nach ADR 0011: Teil des nächtlichen Housekeepings, das auch die Occurrences von Auswertungen außer den letzten zwei pro Branch und Artifact löscht, SBOM-Payloads außer bei der aktiven SBOM eines Default Branches leert und Branches außer dem Default Branch nach `RETENTION_DAYS` ohne Upload vollständig löscht.)
 _Avoid_: Cleanup, Archivierung
 
 ### Zugriff
