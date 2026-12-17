@@ -24,7 +24,6 @@ The last full verification ran on 2026-10-15: one reviewer per ASVS chapter grou
 | V8.3.2 | Upload tokens a user created for a group keep working until that user's next sign-in after leaving the group (ADR 0005) | Trivista learns about group changes only at sign-in; offboarding deactivates the user in Trivista, which revokes the tokens at once |
 | V7.6.1 | Pocket ID keeps its own session (48 h) | Trivista asks for re-authentication via `max_age` (8 h) and ends its own session after 60 minutes idle |
 | V12.3.3 | Traefik talks to the pod over plain HTTP | Single-node cluster, traffic stays on the node behind default-deny NetworkPolicies |
-| V12.3.3 | Planned (ADR 0011): the app talks to `trivy server` over plain HTTP, including the `Trivy-Token` header and the package inventory; `trivy server` 0.77.0 serves HTTP only | Single-node cluster, traffic stays on the node; a NetworkPolicy admits only the app pod, and the token keeps other pods from using the server |
 | V15.1.2 | No separate SBOM document | `Gemfile.lock`, `config/importmap.rb` and the vendored Chart.js (`vendor/javascript/chart.js.js`, 4.5.1) are the component inventory; the nightly Trivy scans of source and image evaluate them |
 | V15.2.4 | Base and CI images are pinned by tag, not digest | Nightly image scans show base image CVEs; a stale digest would hide updates without a bot that bumps it |
 | V16.4.3 | Logs are stored on the same host (VictoriaLogs) | Single-node operation; no separate log host exists |
@@ -35,10 +34,9 @@ The last full verification ran on 2026-10-15: one reviewer per ASVS chapter grou
 | V10.4.4, V10.4.6, V10.4.11 | Pocket ID gives every client all grant types and scopes and also accepts `plain` PKCE | Not configurable per client in Pocket ID; Trivista uses only the code flow with S256 and asks only for `openid profile groups`, and the other grants need the client secret |
 | V7.5.2 | Ending another session of one's own needs no fresh sign-in | Ending a session only reduces access; a stolen session can at most sign out the owner's other browsers |
 | V13.2.1 | The database role and the OIDC client use static secrets | Rotated yearly (see *Keys and secrets*); both stay in SOPS, and NetworkPolicies limit who can reach PostgreSQL |
-| V15.3.2 | OIDC discovery follows redirects | The issuer is fixed by configuration and served over verified TLS; NetworkPolicies allow no other outbound host. Planned (ADR 0011): the Trivy server downloads the Trivy DB and the app downloads the CISA KEV catalog through the whitelisting proxy, so no other outbound host is reachable directly |
+| V15.3.2 | OIDC discovery follows redirects | The issuer is fixed by configuration and served over verified TLS; NetworkPolicies allow no other outbound host |
 | V12.3.1, V16.4.3 | Traffic from the log collector to VictoriaLogs is plain HTTP | Same as V12.3.3: single node, traffic stays on the node |
 | V2.4.1 | Read pages have no rate limit | Only signed-in members of the login group reach them; idle and absolute session limits bound a session |
-| V2.4.1 | Planned (ADR 0011): The upload rate limit lets requests through while Solid Cache fails transiently | Traefik limits uploads per IP, and the token is checked before parsing |
 | V9.2.1 | The ID token's `nbf` is not checked | `omniauth_openid_connect` checks signature, issuer, audience, expiry and nonce but not `nbf`; Pocket ID does not set it, and a token is redeemed seconds after it is issued |
 | V13.2.2 | The app's database role owns its schema and runs the migrations at start | One database per app; a separate migration role would add a second secret without a second boundary on a single node |
 | V5.2.2 | Uploads are not checked by file extension | The file name is never used; the content must parse as a Trivy JSON report (ADR 0003) |
@@ -103,8 +101,6 @@ Trivista needs a current browser (CSP nonces, `__Host-` cookies, import maps). O
 
 Trivista connects only to PostgreSQL and to the OIDC issuer (discovery, token, userinfo, JWKS). It never fetches URLs from reports; report links are shown as text unless they are absolute http(s) URLs.
 
-Planned with ADR 0011 (not implemented yet): `trivy server` runs as its own deployment, downloads the Trivy database (about 1.9 GB) and updates it itself; the app pod runs `trivy sbom` as a client against it and downloads the CISA KEV catalog. The server reaches the DB registry, and the app the KEV catalog, through the existing whitelisting proxy (`services/tinyproxy`, `egress-tinyproxy`); alarm mails go through the mail service in the cluster (`services/mail`, `egress-mail`), so neither pod needs internet egress. The proxy address is passed only to the KEV download (`Net::HTTP.new` with proxy parameters); `https_proxy` is set only in the Trivy server pod, so the app's OIDC connections are unaffected. The whitelist holds the Trivy DB registry and the host it redirects blob downloads to, and CISA. Only the app pod may reach the Trivy server (NetworkPolicy), authenticated with a token from a SOPS secret. These connections verify TLS certificates strictly, and the SMTP credentials come from a SOPS secret. The Kubernetes side is kept in `metawave/server`.
-
 ## Data
 
 | Data | Class | Kept |
@@ -112,8 +108,6 @@ Planned with ADR 0011 (not implemented yet): `trivy server` runs as its own depl
 | Findings, occurrences, scans | Confidential: they show where systems are weak | Details 90 days (`RETENTION_DAYS`), counts as long as the project exists |
 | Upload token digests | Secret | Until the service account is deleted |
 | Users: issuer, subject, name, groups | Personal | Until deleted by an admin |
-| Planned (ADR 0011): alarm address per project, set by users who may manage the project | May be personal if it is a person's address | Until changed or deleted with the project |
-| Planned (ADR 0011): SBOMs (package inventory), evaluations, alarms | Like findings | Payload of the active SBOM of a default branch while it stays active; every other payload is cleared by the nightly housekeeping once the SBOM is evaluated; rows and counts as long as the project exists, details of evaluations except the last two per branch and artifact are removed |
 | Sessions: IP address, browser | Personal | Until they end; expired rows are removed nightly |
 
 Database backups (CNPG/barman) are kept 10 days in the object store; encrypted host backups (borg) up to 12 months. The database and the object store are not encrypted at rest; they live on the node's disk, and only the borg copies off the host are encrypted. Report content outside the allowlist never reaches the database and therefore no backup.
@@ -136,8 +130,3 @@ Kept in the deployment repository (`apps/trivista` in `metawave/server`):
 - `PGSSLMODE=require` encrypts the connection to PostgreSQL.
 - The certificate uses an ECDSA P-256 key; the TLS option allows TLS 1.2 only with forward-secret AEAD suites.
 - Pods run with `seccompProfile: RuntimeDefault` and `automountServiceAccountToken: false`; the retention CronJob gets only the secrets it needs.
-- Planned (ADR 0011): the app pod runs `trivy sbom` as a client against a separate `trivy server` deployment, which holds the Trivy DB cache (about 1.9 GB) and needs storage and memory for it. The app pod needs the SMTP secret and the Trivy server token; up to three `trivy` clients may run in parallel in it. Retention, including the removal of expired sessions, becomes part of a nightly housekeeping job in Solid Queue's `recurring.yml`, and the retention CronJob is removed.
-
-## Planned changes (ADR 0011)
-
-ADR 0011 plans SBOM uploads (`POST /api/sboms`, only SBOMs created by Trivy), evaluation with `trivy sbom` in Solid Queue inside Puma right after upload and nightly, nightly only for default branches, and alarm mails to one alarm address per project. None of this is implemented yet. Users who may manage the project set the alarm address, and each change is an audit event; a project without an address sends no mails. Alarm mails contain only finding identifiers, severities and project, branch and artifact (V8, V14). When it is implemented, the affected ASVS chapters (V1, V2, V5, V8, V12, V13, V14, V15, V16) are checked again, and this page is updated with the result and any new deviation.

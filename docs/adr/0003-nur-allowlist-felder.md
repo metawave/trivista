@@ -37,7 +37,3 @@ Vor der Projektion liegt der unbereinigte Report kurzzeitig im Speicher von Trae
 - Keine Code-Vorschau bei Secrets und Misconfigurations, keine Image-Konfiguration, kein Package-Inventar.
 - Alte Scans lassen sich nicht neu importieren; Schemaänderungen arbeiten mit den gespeicherten Spalten.
 - Jede Erweiterung der Allowlist braucht eine Prüfung, ob das Feld Secret-Klartext enthalten kann. `Message` bei Misconfigurations ist bewusst nicht enthalten, weil Trivy-Checks dort Befehlszeilen aus dem gescannten Input einsetzen (z. B. DS025).
-
-## SBOM-Auswertung (ADR 0011)
-
-Für SBOM-Uploads gilt derselbe Grundsatz: Gespeichert wird nur eine kanonische SBOM aus einer eigenen Allowlist, kein unverändertes Roh-JSON; die Allowlist filtert Komponenten-Properties auf Namensraum-Ebene (`aquasecurity:trivy:*`) und steht samt ihrer Prüfung in ADR 0011.

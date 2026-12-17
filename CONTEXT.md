@@ -15,7 +15,7 @@ Ein Source-Repository innerhalb eines Projects.
 _Avoid_: Repository, Codebase
 
 **Branch**:
-Ein Branch eines Repos. (Geplant nach ADR 0011: Branches außer dem Default Branch löscht das Housekeeping `RETENTION_DAYS` (Default 90) nach ihrem letzten Upload vollständig, samt Scans, SBOMs, Auswertungen und Occurrences.)
+Ein Branch eines Repos.
 _Avoid_: Ref
 
 **Default Branch**:
@@ -57,7 +57,7 @@ Ein einzelner Trivy-Befund vom Typ Vulnerability, Misconfiguration, Secret oder 
 _Avoid_: Issue, Alert, Package
 
 **Occurrence**:
-Ein Auftreten eines Findings in einem Scan und Artifact, mit den dort beobachteten Werten wie installierter Version, Fundort und Severity. (Geplant nach ADR 0011: auch ein Auftreten in einer SBOM-Auswertung.)
+Ein Auftreten eines Findings in einem Scan und Artifact, mit den dort beobachteten Werten wie installierter Version, Fundort und Severity.
 _Avoid_: Instance, Hit
 
 **Severity**:
@@ -69,19 +69,19 @@ Stabile Identität eines Findings innerhalb eines Projects über Scans hinweg.
 _Avoid_: Hash, Key
 
 **Predecessor**:
-Der letzte Scan desselben Branches bzw. Cluster-Projects und Artifacts vor einem Scan. (Geplant nach ADR 0011: für eine SBOM-Auswertung die vorherige Auswertung desselben Branches und Artifacts.)
+Der letzte Scan desselben Branches bzw. Cluster-Projects und Artifacts vor einem Scan.
 _Avoid_: Previous, Baseline
 
 **Diff**:
-Neue und nicht mehr gemeldete Findings eines Scans gegenüber seinem Predecessor. "Nicht mehr gemeldet" heißt nicht zwingend behoben, die Scan-Konfiguration kann sich geändert haben. (Geplant nach ADR 0011: entsprechend für eine SBOM-Auswertung gegenüber ihrem Predecessor.)
+Neue und nicht mehr gemeldete Findings eines Scans gegenüber seinem Predecessor. "Nicht mehr gemeldet" heißt nicht zwingend behoben, die Scan-Konfiguration kann sich geändert haben.
 _Avoid_: Comparison, Delta
 
 **Trend**:
-Verlauf der Finding-Anzahl pro Typ und Severity über die Scans eines Branches bzw. Cluster-Projects und Artifacts. Für ein oder mehrere Projects pro Tag summiert über den jeweils letzten Scan pro Artifact auf den Default Branches. (Geplant nach ADR 0011: ein Punkt pro UTC-Tag; Vulnerabilities aus den SBOM-Auswertungen, die übrigen Typen aus den Scans.)
+Verlauf der Finding-Anzahl pro Typ und Severity über die Scans eines Branches bzw. Cluster-Projects und Artifacts. Für ein oder mehrere Projects pro Tag summiert über den jeweils letzten Scan pro Artifact auf den Default Branches.
 _Avoid_: History, Chart
 
 **Retention**:
-Löscht die Occurrences von Scans, die älter als die Aufbewahrungsdauer sind; der Scan behält seine Zähler für den Trend, Detail und Diff entfallen. Der neueste Scan pro Branch und Artifact bleibt immer vollständig. (Geplant nach ADR 0011: Teil des nächtlichen Housekeepings, das auch die Occurrences von Auswertungen außer den letzten zwei pro Branch und Artifact löscht, SBOM-Payloads außer bei der aktiven SBOM eines Default Branches leert und Branches außer dem Default Branch nach `RETENTION_DAYS` ohne Upload vollständig löscht.)
+Löscht die Occurrences von Scans, die älter als die Aufbewahrungsdauer sind; der Scan behält seine Zähler für den Trend, Detail und Diff entfallen. Der neueste Scan pro Branch und Artifact bleibt immer vollständig.
 _Avoid_: Cleanup, Archivierung
 
 ### Zugriff
@@ -111,29 +111,5 @@ In Trivista angelegte, nicht anmeldefähige Identität eines Owners, die Upload 
 _Avoid_: Bot, Technical user, Service-User
 
 **Upload Token**:
-Einem Service Account zugeordnetes Geheimnis, das ausschließlich Scan-Uploads erlaubt. (Geplant nach ADR 0011: auch SBOM-Uploads.)
+Einem Service Account zugeordnetes Geheimnis, das ausschließlich Scan-Uploads erlaubt.
 _Avoid_: API key, PAT
-
-## Geplant: SBOM-Auswertung (ADR 0011)
-
-ADR 0011 plant die folgenden Begriffe. Sie sind noch nicht umgesetzt.
-
-**SBOM**:
-Eine von Trivy erzeugte und hochgeladene CycloneDX-Stückliste der Pakete eines Artifacts auf einem Branch, gespeichert nur in kanonischer Form.
-_Avoid_: Inventar, Package-Liste
-
-**Aktive SBOM**:
-Pro Branch und Artifact die neueste SBOM nach `created_at`. Auf dem Default Branch bleibt sie aktiv, bis eine neuere kommt oder die SBOMs des Artifacts auf dem Branch gelöscht werden; gelöscht wird nur pro Branch und Artifact.
-_Avoid_: Neueste SBOM, Current SBOM
-
-**SBOM-Auswertung**:
-Das Ergebnis eines Laufs von `trivy sbom` auf einer SBOM gegen die aktuelle Trivy-DB, direkt nach dem Upload oder, auf Default Branches, im nächtlichen Lauf.
-_Avoid_: Re-Scan, Neubewertung
-
-**KEV**:
-Eintrag im Katalog Known Exploited Vulnerabilities der CISA; ein Finding, dessen CVE dort steht, wird markiert.
-_Avoid_: Exploited-Flag
-
-**Alarm**:
-E-Mail über Findings, die in der aktuellen Auswertung eines Default Branches `CRITICAL` sind oder im KEV-Katalog stehen. Eine Mail pro Auswertung an die Alarm-Adresse des Projects; ohne Adresse keine Mail. Jedes Finding einmal pro Artifact, Finding und Grund.
-_Avoid_: Notification, Alert

@@ -15,7 +15,3 @@ Gemessen wird gegen die Anforderungen von ASVS 5.0.0 mit ihren IDs. Was der Iden
 - Neue Funktionen und ADRs prüfen die betroffenen ASVS-Kapitel mit; eine Abweichung wird mit Begründung in `docs/security.md` festgehalten, nicht stillschweigend in Kauf genommen.
 - Für Standardanliegen wie Sessions, CSP oder Rate-Limiting gelten die Rails-Bordmittel (AGENTS.md). Deckt ein Rails-Bordmittel eine Anforderung nicht vollständig ab, wird die Lücke als Abweichung in `docs/security.md` begründet, statt eigenen Code zu bauen. Eigenbau nur, wo es kein Bordmittel gibt.
 - Eine vollständige Verifikation gegen ASVS wird wiederholt, wenn sich Authentisierung, Upload-Pfad oder Deployment wesentlich ändern.
-
-## SBOM-Auswertung (ADR 0011)
-
-ADR 0011 bringt einen neuen Upload-Pfad, `trivy` als Subprozess, Hintergrundjobs, ausgehende Verbindungen über Proxy und Mail-Dienst und E-Mail-Versand. Die Umsetzung prüft deshalb V1, V2, V5, V8, V12, V13, V14, V15 und V16.

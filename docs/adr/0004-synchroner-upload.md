@@ -1,8 +1,6 @@
-# Upload, Prüfung und Speicherung synchron in einem Request
+# Upload und Import synchron in einem Request
 
 Der teure Teil eines Uploads, das Parsen des Trivy-Reports und das Lesen der Allowlist-Felder (ADR 0003), muss ohnehin synchron im Request laufen, damit unbereinigte Daten nie gespeichert werden. Danach bleiben nur Inserts der reduzierten Findings. Deshalb importiert der Request auch: Scan, Findings, Occurrences und Zähler werden in einer Transaktion geschrieben (`insert_all`/`upsert_all`). Die CI erhält Erfolg oder Fehler direkt in der Antwort.
-
-Dasselbe gilt für SBOM-Uploads (`POST /api/sboms`, ADR 0011): Prüfung, Kanonisierung und Speicherung laufen synchron im Request. Nur die Bewertung mit `trivy sbom` läuft danach asynchron über Solid Queue, und die Antwort ist `202 Accepted` statt `201`.
 
 ## Request
 
@@ -27,11 +25,3 @@ Dasselbe gilt für SBOM-Uploads (`POST /api/sboms`, ADR 0011): Prüfung, Kanonis
 - Parsen und Import belegen einen Puma-Thread für die Dauer des Requests und brauchen ein Vielfaches der Report-Größe an Speicher. Gemessen mit einem echten 49,6-MB-Report (`node:18-bullseye`, 11.210 Vulnerabilities): 4 Sekunden, Spitze rund 450 MB. Deshalb parst und importiert pro Prozess immer nur ein Upload gleichzeitig; weitere warten. Dauert der Import über etwa 10 Sekunden, wird Asynchronität neu bewertet; reicht der Speicher nicht, wird das Upload-Limit gesenkt, als letzte Stufe ein Streaming-Parser eingeführt. Die README empfiehlt `--list-all-pkgs=false`.
 - Ingress bzw. Gateway vor Trivista müssen Request-Bodies bis zum Upload-Limit und die Request-Dauer zulassen, sollen das Limit zusätzlich selbst durchsetzen und Uploads pro IP rate- und connection-limitieren, weil Puma auch unauthentifizierte Bodies vor der Token-Prüfung puffert.
 - Der Pod braucht ein `ephemeral-storage`-Limit für die Tempfiles.
-
-## SBOM-Auswertung (ADR 0011)
-
-Mit ADR 0011 stellt Schritt 3 auf Rails `rate_limit` um: `rate_limit to: …, within: 1.hour, by: -> { @upload_token.id }, scope: "uploads"` in den Controllern von `/api/scans` und `/api/sboms` ergibt denselben Cache-Key pro Upload-Token, das Limit steigt auf 120 Uploads pro Stunde. Der eigene Zähler `enforce_rate_limit` und der `503`-Pfad entfallen. Der Grund dafür, `rate_limit` nicht zu nutzen, trägt nicht: Solid Cache liegt in der primary-DB (ADR 0001), und ohne DB scheitert der Upload ohnehin. Der Test, der rot wird, wenn die Regel fehlt, bleibt. Außerdem legt die Middleware aus Schritt 2 das gefundene Upload Token in `env` ab, und der Controller liest es von dort, statt es erneut nachzuschlagen.
-
-## SBOM-Uploads (ADR 0011)
-
-Für `POST /api/sboms` gelten die Schritte 1 bis 4 ebenso: Body-Limit, Token-Prüfung vor dem Parsen, Rate-Limit und `multipart/form-data`. Statt des Reports kommt die SBOM als Dateipart. Vor dem Parsen gilt außerdem das Strukturbudget aus Schritt 6 (`MAX_JSON_NODES`). Danach prüft der Request die Upload-Felder, den Erzeuger, die Eingabelimits der SBOM und die Quote, erzeugt die kanonische SBOM (ADR 0011) und speichert sie als neue SBOM. `/api/scans` und `/api/sboms` teilen sich das Rate-Limit-Kontingent pro Upload-Token. Weil pro Artifact künftig zwei Uploads anfallen und `TRIVISTA_TOKEN` in `ci/actions` ein Org-Secret ist, hebt der Umsetzungs-PR den Default von `UPLOAD_RATE_LIMIT_PER_HOUR` von 60 auf 120 an. Die Quote zählt neben Occurrences auch die Komponenten gespeicherter SBOM-Payloads.

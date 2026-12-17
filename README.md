@@ -60,7 +60,7 @@ The app expects TLS to be terminated in front of it (`assume_ssl`).
 | `SESSION_MAX_AGE_HOURS` | `8` | Sessions end after this; group and role changes apply at the latest then; also sent as OIDC `max_age` |
 | `SESSION_IDLE_MINUTES` | `60` | Sessions end after this long without a request |
 | `UPLOAD_MAX_BYTES` | `52428800` | Maximum request body, enforced by Puma before the app (413) |
-| `UPLOAD_RATE_LIMIT_PER_HOUR` | `60` | Uploads per token and hour (429). Planned with ADR 0011: `/api/scans` and `/api/sboms` share this quota per token, and the default rises to 120. Planned as well: the limit uses Rails `rate_limit` instead of the custom counter, so `503` for an unavailable cache no longer applies |
+| `UPLOAD_RATE_LIMIT_PER_HOUR` | `60` | Uploads per token and hour (429) |
 | `OCCURRENCE_QUOTA` | `5000000` | Stored occurrences per owner (507) |
 | `TOKEN_MAX_LIFETIME_DAYS` | `365` | Upper bound for token expiry |
 | `MAX_FINDINGS_PER_REPORT` | `50000` | Larger reports are rejected (422) before they are processed |
@@ -81,7 +81,7 @@ Trivista does not learn about offboarding in the identity provider. When someone
 - **Temporary files**: uploads are buffered unsanitized before the allowlist is applied. Mount an ephemeral volume (`emptyDir`, ideally `medium: Memory`) at `/tmp` and set an `ephemeral-storage` limit.
 - **Memory**: one import runs per process at a time. A 50 MB report peaks at roughly 450 MB; plan about 1 GB per pod.
 - **Health**: use `GET /up` for liveness and readiness probes. The image has no Docker `HEALTHCHECK`, Kubernetes ignores it anyway.
-- **Retention**: run `bin/rails trivista:retention` nightly with the app image and its environment (for example as a Kubernetes CronJob). ADR 0011 plans to make retention, including the removal of expired sessions, part of a nightly housekeeping job in Solid Queue's `recurring.yml` in the app pod; until then the CronJob stays. Repeated scans of the same commit, such as nightly CI scans, store their findings again; retention keeps the occurrence quota from filling up.
+- **Retention**: run `bin/rails trivista:retention` nightly with the app image and its environment (for example as a Kubernetes CronJob). Repeated scans of the same commit, such as nightly CI scans, store their findings again; retention keeps the occurrence quota from filling up.
 - **Database**: one database for app and cache. The database user needs `CREATEDB` only if the database does not exist yet.
 
 ## Uploading scans
@@ -109,12 +109,6 @@ curl --fail-with-body -X POST "$TRIVISTA_URL/api/scans" \
 | `tag` | no | Release tag |
 
 The response is `201` with the scan URL in `Location`. Errors with a JSON body `{"error": "…"}`: `400` invalid input (names up to 255, `commit` up to 64, `tag` up to 255 characters, no control characters; report text must be valid UTF-8), `422` unsupported report (`trivy k8s`, `SchemaVersion` other than 2, too many findings, more than 5 million arrays, objects and commas, an identifying value such as `Target` or `PkgPath` longer than 1000 characters), `507` quota exceeded. Errors without a body: `401` token (with `WWW-Authenticate`), `413` too large (from Puma), `415` not multipart, `429` rate limit, `503` rate limit unavailable.
-
-Planned (ADR 0011): vulnerabilities come only from SBOMs. `POST /api/scans` then accepts only misconfig, secret and license findings and answers `422` to reports that contain vulnerabilities. Upload a Trivy CycloneDX SBOM with `POST /api/sboms` instead, which answers `202 Accepted`. Leave `vuln` out of the scan, for example:
-
-```sh
-trivy fs --format json --scanners misconfig,secret,license --list-all-pkgs=false --output trivy.json .
-```
 
 Recommendations:
 
