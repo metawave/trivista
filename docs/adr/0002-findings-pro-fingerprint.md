@@ -1,6 +1,6 @@
 # Findings einmal pro Fingerprint und Project speichern
 
-Geändert durch ADR 0011 (beschlossen, noch nicht umgesetzt): Der Quota-Zähler entfällt, und die Retention läuft über `recurring.yml` statt als CronJob.
+Geändert durch ADR 0011 (beschlossen, noch nicht umgesetzt): Der Quota-Zähler entfällt, die Retention läuft über `recurring.yml` statt als CronJob, das Paketinventar wird als SBOM gespeichert, und der Import einer Auswertung kappt ältere Auswertungen.
 
 Ein Finding wird einmal pro Fingerprint und Project gespeichert; jedes Auftreten in einem Scan ist eine Occurrence. Das vermeidet Redundanz bei unveränderten Cron-Scans und liefert "neu" und "nicht mehr gemeldet" für den Diff ohne Zusatzaufwand. Pro Project, damit Findings nie über Projects mit unterschiedlicher Visibility geteilt werden. Trivys eigener `Fingerprint` ist ungeeignet, weil er `ArtifactID` enthält und sich bei jedem Image-Rebuild ändert.
 
