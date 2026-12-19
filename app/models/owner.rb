@@ -1,4 +1,7 @@
 class Owner < ApplicationRecord
+  # The former quota counter stays until ADR 0011 step 6, so an old pod can run beside this version during a rollout.
+  self.ignored_columns += %w[occurrence_count]
+
   belongs_to :user, optional: true
   has_many :projects, dependent: :restrict_with_exception
   has_many :service_accounts, dependent: :restrict_with_exception
