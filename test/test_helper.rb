@@ -30,4 +30,27 @@ class ActionDispatch::IntegrationTest
     post "/auth/openid_connect"
     follow_redirect!
   end
+
+  def file_part(content)
+    file = Tempfile.new([ "upload", ".json" ], binmode: true)
+    file.write(content)
+    file.rewind
+    Rack::Test::UploadedFile.new(file.path, "application/json")
+  end
+
+  def with_config(**settings)
+    previous = settings.keys.index_with { Rails.configuration.x.public_send(it) }
+    settings.each { Rails.configuration.x.public_send("#{_1}=", _2) }
+    yield
+  ensure
+    previous.each { Rails.configuration.x.public_send("#{_1}=", _2) }
+  end
+
+  def with_logger(logger)
+    previous = Rails.logger
+    Rails.logger = ActionController::Base.logger = ActiveRecord::Base.logger = logger
+    yield
+  ensure
+    Rails.logger = ActionController::Base.logger = ActiveRecord::Base.logger = previous
+  end
 end

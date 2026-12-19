@@ -1,6 +1,6 @@
 # Leichtgewichtiger, Trivy-nativer Read-only-Collector
 
-Geändert durch ADR 0011 (beschlossen, noch nicht umgesetzt): Trivista wertet SBOMs selbst mit Trivy aus, speichert das Paketinventar und verschickt Alarm-Mails.
+Geändert durch ADR 0011 (beschlossen, noch nicht umgesetzt): Trivista wertet SBOMs selbst mit Trivy aus und verschickt Alarm-Mails.
 
 Trivista ist bewusst schmal: Es sammelt Trivy-Reports per Push und zeigt sie an. Dependency-Track wurde verworfen, weil es auch bei wenigen Scans mindestens 4 GB RAM braucht; DefectDojo, weil wesentliche Funktionen der "Pro Edition" vorbehalten sind und in der Evaluation fehlten.
 
@@ -11,7 +11,6 @@ Trivista ist bewusst schmal: Es sammelt Trivy-Reports per Push und zeigt sie an.
 - Triage, Kommentare, `.trivyignore`- oder VEX-Export (Kandidat für Phase 2).
 - Export und Benachrichtigungen.
 - Vergleich beliebiger Scans; der Diff gilt nur zum Predecessor.
-- Speichern des Package-Inventars.
 - `trivy k8s`-Reports im MVP (Phase 2, siehe ADR 0008).
 - Owner-Transfer von Projects (Phase 2). Ein Owner-Wechsel geschieht im MVP durch Uploads in den neuen Namensraum; die Historie bleibt beim alten Project. Team-Projects überleben Austritte über Group-Service-Accounts.
 

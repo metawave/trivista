@@ -18,4 +18,8 @@ class Owner < ApplicationRecord
   def occurrence_count
     Occurrence.joins(scan: { branch: { repo: :project } }).where(projects: { owner_id: id }).count
   end
+
+  def sbom_count
+    Sbom.joins(branch: { repo: :project }).where(projects: { owner_id: id }).count
+  end
 end

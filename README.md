@@ -60,8 +60,9 @@ The app expects TLS to be terminated in front of it (`assume_ssl`).
 | `SESSION_MAX_AGE_HOURS` | `8` | Sessions end after this; group and role changes apply at the latest then; also sent as OIDC `max_age` |
 | `SESSION_IDLE_MINUTES` | `60` | Sessions end after this long without a request |
 | `UPLOAD_MAX_BYTES` | `52428800` | Maximum request body, enforced by Puma before the app (413) |
-| `UPLOAD_RATE_LIMIT_PER_HOUR` | `60` | Uploads per token and hour (429) |
+| `UPLOAD_RATE_LIMIT_PER_HOUR` | `120` | Uploads per token and hour, `/api/scans` and `/api/sboms` together (429) |
 | `OCCURRENCE_QUOTA` | `5000000` | Stored occurrences per owner, counted at each upload (507) |
+| `SBOM_LIMIT_PER_OWNER` | `200` | Stored SBOMs per owner; above it, an upload for a new branch and artifact is rejected (507) |
 | `TOKEN_MAX_LIFETIME_DAYS` | `365` | Upper bound for token expiry |
 | `MAX_FINDINGS_PER_REPORT` | `50000` | Larger reports are rejected (422) before they are processed |
 | `ARTIFACT_ACTIVITY_DAYS` | `30` | Artifacts without a scan in this window drop out of the project list counts |
@@ -79,7 +80,7 @@ Trivista does not learn about offboarding in the identity provider. When someone
 
 - **Ingress**: allow request bodies up to `UPLOAD_MAX_BYTES` and the upload duration, enforce the limit there as well, and rate and connection limit uploads per IP. Puma buffers bodies before the token is checked.
 - **Temporary files**: uploads are buffered unsanitized before the allowlist is applied. Mount an ephemeral volume (`emptyDir`, ideally `medium: Memory`) at `/tmp` and set an `ephemeral-storage` limit.
-- **Memory**: one import runs per process at a time. A 50 MB report peaks at roughly 450 MB; plan about 1 GB per pod.
+- **Memory**: one upload, report or SBOM, is parsed and imported per process at a time. A 50 MB report peaks at roughly 450 MB; plan about 1 GB per pod.
 - **Health**: use `GET /up` for liveness and readiness probes. The image has no Docker `HEALTHCHECK`, Kubernetes ignores it anyway.
 - **Retention**: run `bin/rails trivista:retention` nightly with the app image and its environment (for example as a Kubernetes CronJob). Repeated scans of the same commit, such as nightly CI scans, store their findings again; retention keeps the occurrence quota from filling up.
 - **Database**: one database for app and cache. The database user needs `CREATEDB` only if the database does not exist yet.
@@ -95,9 +96,9 @@ trivy fs --format json --scanners vuln,misconfig,secret,license --list-all-pkgs=
 curl --fail-with-body -X POST "$TRIVISTA_URL/api/scans" \
   -H "Authorization: Bearer $TRIVISTA_TOKEN" \
   -F report=@trivy.json \
-  -F project=my-project -F repo=my-repo \
-  -F branch="$BRANCH" -F commit="$COMMIT" \
-  -F trigger="$TRIGGER" -F tag="$TAG"
+  --form-string project=my-project --form-string repo=my-repo \
+  --form-string branch="$BRANCH" --form-string commit="$COMMIT" \
+  --form-string trigger="$TRIGGER" --form-string tag="$TAG"
 ```
 
 | Field | Required | Meaning |
@@ -108,14 +109,15 @@ curl --fail-with-body -X POST "$TRIVISTA_URL/api/scans" \
 | `trigger` | no | `push`, `tag`, `schedule`, `manual`, `pr` or `unknown` (default) |
 | `tag` | no | Release tag |
 
-The response is `201` with the scan URL in `Location`. Errors with a JSON body `{"error": "…"}`: `400` invalid input (names up to 255, `commit` up to 64, `tag` up to 255 characters, no control characters; report text must be valid UTF-8), `422` unsupported report (`trivy k8s`, `SchemaVersion` other than 2, too many findings, more than 5 million arrays, objects and commas, an identifying value such as `Target` or `PkgPath` longer than 1000 characters), `507` quota exceeded. Errors without a body: `401` token (with `WWW-Authenticate`), `413` too large (from Puma), `415` not multipart, `429` rate limit, `503` rate limit unavailable.
+The response is `201` with the scan URL in `Location`. Errors with a JSON body `{"error": "…"}`: `400` invalid input (names up to 255, `commit` up to 64, `tag` up to 255 characters, no control characters; report text must be valid UTF-8), `422` unsupported report (`trivy k8s`, `SchemaVersion` other than 2, `ArtifactType` `cyclonedx`, too many findings, more than 5 million arrays, objects and commas, an identifying value such as `Target` or `PkgPath` longer than 1000 characters), `507` quota exceeded. Errors without a body: `401` token (with `WWW-Authenticate`), `413` too large (from Puma), `415` not multipart, `429` rate limit.
 
 Recommendations:
 
+- Send text fields with `--form-string`: with `-F`, curl reads a local file when a value such as a branch name starts with `@` or `<`.
 - Trivy scans only vulnerabilities and secrets by default; pass `--scanners vuln,misconfig,secret,license` for all finding types.
 - Keep the scan configuration of an artifact stable. Trivista cannot tell a fixed finding from one that is no longer scanned for, so the diff says *no longer reported*.
 - Scan with `trivy fs .` from the checkout root. Paths containing build IDs create a new artifact per build.
-- `--list-all-pkgs=false` makes reports smaller; the package inventory is not stored.
+- `--list-all-pkgs=false` makes reports smaller; the package list of a report is not stored, the inventory comes with the SBOM.
 - Tag scans belong to the default branch: send the default branch as `branch` and the tag as `tag`. Pull request scans belong to their source branch.
 
 ### CI variables
@@ -139,19 +141,45 @@ fi
 
 Map the CI event to a `trigger` value (`push`, `tag`, `schedule`, `manual`, `pr`) or leave it out.
 
+## Uploading SBOMs
+
+With the same token and fields, CI uploads the CycloneDX SBOM that Trivy writes for the checkout or the image, together with the repo's `.trivyignore.yaml` if there is one:
+
+```sh
+trivy fs --format cyclonedx --output sbom.cdx.json .
+
+curl --fail-with-body -X POST "$TRIVISTA_URL/api/sboms" \
+  -H "Authorization: Bearer $TRIVISTA_TOKEN" \
+  -F sbom=@sbom.cdx.json -F ignore=@.trivyignore.yaml \
+  --form-string project=my-project --form-string repo=my-repo \
+  --form-string branch="$BRANCH" --form-string commit="$COMMIT" \
+  --form-string trigger="$TRIGGER" --form-string tag="$TAG"
+```
+
+| Field | Required | Meaning |
+|---|---|---|
+| `sbom` | yes | CycloneDX JSON written by Trivy (`--format cyclonedx`) as file part; SBOMs of other tools are rejected |
+| `ignore` | no | The repo's `.trivyignore.yaml` as file part, at most 64 KB; without it the stored ignore rules are removed |
+| `project`, `repo`, `branch`, `commit`, `trigger`, `tag` | | As for scans |
+
+The artifact is the SBOM's `metadata.component.name`, for images without tag and digest. Trivista keeps one SBOM per branch and artifact; a new upload replaces it. Only the allowlisted fields of the SBOM and the `vulnerabilities` entries of the ignore file are stored (ADR 0003).
+
+The response is `202` with `{"id": …}`. Errors as for scans: `400` invalid input (also invalid JSON or YAML, an SBOM without `metadata.component.name`, duplicate or unknown `bom-ref`), `422` not CycloneDX JSON generated by Trivy, more than 5 million arrays, objects and commas, a value longer than 1000 characters, or an ignore file over 64 KB or with YAML aliases, `507` occurrence quota exceeded or `SBOM_LIMIT_PER_OWNER` reached for a new branch and artifact (the message names the limit); `401`, `413`, `415` and `429` without a body. The rate limit counts uploads to both endpoints together.
+
 ## Development
 
 ```sh
 mise install
 mise exec -- pre-commit install
 docker run -d --name trivista-postgres -e POSTGRES_PASSWORD=postgres -p 127.0.0.1:55432:5432 postgres:18
+mise exec -- trivy image --download-db-only
 mise exec -- bin/ci
 ```
 
-`mise.toml` provides Ruby, Trivy, pre-commit and the development environment variables; put personal overrides into `mise.local.toml`; `mise.local.toml.example` lists the identity provider settings for signing in locally. After clone, `pre-commit install` enables the git hooks. `bin/ci` runs setup, RuboCop, the audits, Brakeman and the tests. Notes for AI coding agents are in `AGENTS.md`.
+`mise.toml` provides Ruby, Trivy, pre-commit and the development environment variables; put personal overrides into `mise.local.toml`; `mise.local.toml.example` lists the identity provider settings for signing in locally. After clone, `pre-commit install` enables the git hooks. `bin/ci` runs setup, RuboCop, the audits, Brakeman and the tests. Notes for AI coding agents are in `AGENTS.md`. The model tests run `trivy sbom` against Trivy's local vulnerability DB and never update it; `trivy image --download-db-only` loads it once, CI caches it per Trivy version.
 
 `bin/screenshots` regenerates the screenshots above from demo data built on the Trivy report fixtures; it needs Google Chrome.
 
-`script/generate_trivy_fixtures` regenerates the Trivy report fixtures from throwaway sources with fake secrets; it needs Docker and Trivy. `trivy.yaml` excludes these fake secrets when Trivy scans this repository.
+`script/generate_trivy_fixtures` regenerates the Trivy report and SBOM fixtures from throwaway sources with fake secrets; it needs Docker and Trivy. `trivy.yaml` excludes these fake secrets when Trivy scans this repository.
 
 GitHub Actions (`.github/workflows/`) runs `pre-commit run --all-files`, `gitleaks dir` and `bin/ci` on every pull request and push to `main`. On `main` it then builds the arm64 image natively and pushes the public `ghcr.io/metawave/trivista` tagged `main-<timestamp>-<sha>` and `latest`, and `security.yml` scans the checkout and the new image with Trivy and uploads both reports to Trivista itself (project and repo `trivista`); it also runs nightly against `latest`. The repository needs the secret `TRIVISTA_TOKEN`; the image is pushed with the workflow's own token.

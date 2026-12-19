@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_19_105654) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_19_110103) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -107,6 +107,24 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_19_105654) do
     t.index ["project_id", "name"], name: "index_repos_on_project_id_and_name", unique: true
   end
 
+  create_table "sboms", force: :cascade do |t|
+    t.bigint "branch_id", null: false
+    t.bigint "artifact_id", null: false
+    t.bigint "service_account_id", null: false
+    t.string "commit_sha", null: false
+    t.string "tag"
+    t.string "trigger", default: "unknown", null: false
+    t.jsonb "document", null: false
+    t.jsonb "ignore_rules"
+    t.datetime "uploaded_at", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["artifact_id"], name: "index_sboms_on_artifact_id"
+    t.index ["branch_id", "artifact_id"], name: "index_sboms_on_branch_id_and_artifact_id", unique: true
+    t.index ["service_account_id"], name: "index_sboms_on_service_account_id"
+    t.check_constraint "trigger::text = ANY (ARRAY['push'::character varying, 'tag'::character varying, 'schedule'::character varying, 'manual'::character varying, 'pr'::character varying, 'unknown'::character varying]::text[])", name: "sboms_trigger_known"
+  end
+
   create_table "scans", force: :cascade do |t|
     t.bigint "branch_id", null: false
     t.bigint "artifact_id", null: false
@@ -194,6 +212,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_19_105654) do
   add_foreign_key "projects", "owners"
   add_foreign_key "repos", "branches", column: "default_branch_id", on_delete: :nullify
   add_foreign_key "repos", "projects", on_delete: :cascade
+  add_foreign_key "sboms", "artifacts", on_delete: :cascade
+  add_foreign_key "sboms", "branches", on_delete: :cascade
+  add_foreign_key "sboms", "service_accounts"
   add_foreign_key "scans", "artifacts", on_delete: :cascade
   add_foreign_key "scans", "branches", on_delete: :cascade
   add_foreign_key "scans", "service_accounts"

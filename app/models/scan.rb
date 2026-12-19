@@ -1,5 +1,5 @@
 class Scan < ApplicationRecord
-  TRIGGERS = %w[push tag schedule manual pr unknown].freeze
+  include Uploaded
 
   belongs_to :branch
   belongs_to :artifact
@@ -7,10 +7,6 @@ class Scan < ApplicationRecord
   has_many :occurrences, dependent: :delete_all
 
   scope :visible_to, ->(user) { where(branch: Branch.visible_to(user)) }
-
-  enum :trigger, TRIGGERS.index_by(&:itself), prefix: :triggered_by, validate: true
-  validates :commit_sha, presence: true, length: { maximum: 64 }, format: { without: /[[:cntrl:]]/ }
-  validates :tag, length: { maximum: 255 }, format: { without: /[[:cntrl:]]/ }, allow_nil: true
 
   # Latest scan per branch and artifact, ignoring artifacts without a scan in the activity window (ADR 0008).
   def self.current(branches)

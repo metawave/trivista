@@ -8,6 +8,7 @@ Rails.application.routes.draw do
 
   namespace :api do
     resources :scans, only: :create, format: false
+    resources :sboms, only: :create, format: false
   end
 
   resources :projects, only: %i[show edit update destroy]

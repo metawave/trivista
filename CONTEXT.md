@@ -30,20 +30,28 @@ _Avoid_: Environment
 Die von Trivy erzeugte JSON-Datei, die hochgeladen wird.
 _Avoid_: Result, Output
 
+**SBOM**:
+Das von Trivy im CycloneDX-Format erzeugte Paketinventar eines Artifacts. Trivista hält pro Branch und Artifact die zuletzt hochgeladene, reduziert auf die Allowlist (ADR 0003), mit Service Account, Commit, Tag, Trigger und den Ignore-Regeln des Uploads.
+_Avoid_: BOM, Inventory, Stückliste
+
+**Ignore-Regel**:
+Ein Eintrag unter `vulnerabilities` in der `.trivyignore.yaml` eines Repos, mit ID und optional Pfaden, PURLs, Begründung und Ablaufdatum; nimmt ein Finding bewusst aus. Die CI schickt die Datei mit jeder SBOM mit.
+_Avoid_: Suppression, Exception, Allowlist, Whitelist
+
 **Scan**:
 Ein hochgeladener Trivy-Report für einen Branch zu einem Commit, oder für einen Cluster. Tag-Scans gehören zum Default Branch, PR-Scans zum Source-Branch.
 _Avoid_: Run, Report
 
 **Commit**:
-Der Git-Commit, auf dem ein Scan eines Branches basiert.
+Der Git-Commit, auf dem ein Scan oder eine SBOM eines Branches basiert.
 _Avoid_: Revision, SHA
 
 **Tag**:
-Optionale Release-Bezeichnung eines Scans.
+Optionale Release-Bezeichnung eines Scans oder einer SBOM.
 _Avoid_: Version, Label
 
 **Trigger**:
-Optionaler Auslöser eines Scans (`push`, `tag`, `schedule`, `manual`, `pr`), sonst `unknown`.
+Optionaler Auslöser eines Scans oder einer SBOM (`push`, `tag`, `schedule`, `manual`, `pr`), sonst `unknown`.
 _Avoid_: Source, Event
 
 **Artifact**:
@@ -111,5 +119,5 @@ In Trivista angelegte, nicht anmeldefähige Identität eines Owners, die Upload 
 _Avoid_: Bot, Technical user, Service-User
 
 **Upload Token**:
-Einem Service Account zugeordnetes Geheimnis, das ausschließlich Scan-Uploads erlaubt.
+Einem Service Account zugeordnetes Geheimnis, das ausschließlich Uploads von Trivy-Reports und SBOMs erlaubt.
 _Avoid_: API key, PAT

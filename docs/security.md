@@ -37,9 +37,10 @@ The last full verification ran on 2026-10-15: one reviewer per ASVS chapter grou
 | V15.3.2 | OIDC discovery follows redirects | The issuer is fixed by configuration and served over verified TLS; NetworkPolicies allow no other outbound host |
 | V12.3.1, V16.4.3 | Traffic from the log collector to VictoriaLogs is plain HTTP | Same as V12.3.3: single node, traffic stays on the node |
 | V2.4.1 | Read pages have no rate limit | Only signed-in members of the login group reach them; idle and absolute session limits bound a session |
+| V2.4.1 | The upload rate limit (Rails `rate_limit`) lets requests through when Solid Cache fails (ADR 0011) | ADR 0010 prefers the Rails built-in over a home-grown counter; Solid Cache lives in the application database, so most failures stop the upload as well, and Traefik limits requests below `/api` per client IP |
 | V9.2.1 | The ID token's `nbf` is not checked | `omniauth_openid_connect` checks signature, issuer, audience, expiry and nonce but not `nbf`; Pocket ID does not set it, and a token is redeemed seconds after it is issued |
 | V13.2.2 | The app's database role owns its schema and runs the migrations at start | One database per app; a separate migration role would add a second secret without a second boundary on a single node |
-| V5.2.2 | Uploads are not checked by file extension | The file name is never used; the content must parse as a Trivy JSON report (ADR 0003) |
+| V5.2.2 | Uploads are not checked by file extension | The file name is never used; the content must parse as a Trivy JSON report, a Trivy CycloneDX SBOM or an ignore file (ADR 0003) |
 | V3.4.4, V3.4.6 | Static files and error pages rendered outside the controller stack lack CSP, `frame-ancestors` and in part `nosniff` | They are static and contain no data or actions; adding the headers would need a home-grown middleware |
 
 ## Keys and secrets
@@ -71,7 +72,7 @@ Trivista scans itself nightly and after every build. The maintainer of this repo
 ## Authentication
 
 - Signing in happens only at Pocket ID, with passkeys; Trivista stores no passwords.
-- Upload tokens have about 234 bit and cannot be guessed. Requests below `/api` are rate limited per client IP at Traefik, and uploads per token in the app.
+- Upload tokens have about 234 bit and cannot be guessed. Requests below `/api` are rate limited per client IP at Traefik, and uploads per token in the app, both upload endpoints together.
 - Nothing locks out an account or a token after failed attempts, so nobody can lock out someone else.
 
 ## Sessions
@@ -85,9 +86,9 @@ Trivista scans itself nightly and after every build. The maintainer of this repo
 
 ## Logs
 
-- Every request is logged with its request id; parameters such as tokens, secrets, the report, OIDC `code` and `state` are filtered, and report content never enters a log (ADR 0003).
+- Every request is logged with its request id; parameters such as tokens, secrets, the report, the SBOM, the ignore file, OIDC `code` and `state` are filtered, and report and SBOM content never enters a log (ADR 0003).
 - Log lines are single lines in UTC; line breaks in values are escaped.
-- Audit events are JSON lines with the actor (`user_id` or `upload_token_id` and `service_account_id`): `trivista.login`, `login_rejected`, `login_failed`, `logout`, `session_ended`, `sessions_ended`, `token_created`, `token_revoked`, `service_account_created`, `visibility_changed`, `default_branch_changed`, `deleted`, `user_deactivated`, `user_reactivated`, `not_found`, `scan_uploaded`, `upload_rejected`.
+- Audit events are JSON lines with the actor (`user_id` or `upload_token_id` and `service_account_id`): `trivista.login`, `login_rejected`, `login_failed`, `logout`, `session_ended`, `sessions_ended`, `token_created`, `token_revoked`, `service_account_created`, `visibility_changed`, `default_branch_changed`, `deleted`, `user_deactivated`, `user_reactivated`, `not_found`, `scan_uploaded`, `sbom_uploaded`, `upload_rejected`.
 - Logs go to stdout and are collected by VictoriaLogs and kept for 21 days, together with the logs of all other pods (Traefik, CrowdSec, PostgreSQL) and the host journal. The log UI sits behind oauth2-proxy, which admits only the `operators` group.
 - `RAILS_LOG_LEVEL=debug` writes SQL with report values to the log; use it only briefly and never in normal operation.
 - Times come from the host clock, which NTP keeps in sync.
@@ -106,6 +107,7 @@ Trivista connects only to PostgreSQL and to the OIDC issuer (discovery, token, u
 | Data | Class | Kept |
 |---|---|---|
 | Findings, occurrences, scans | Confidential: they show where systems are weak | Details 90 days (`RETENTION_DAYS`), counts as long as the project exists |
+| SBOMs: packages with versions and PURLs, ignore rules with their reasons | Confidential: they show which components run where and which findings are accepted | Until the next upload for the same branch and artifact replaces them, or until branch, repo or project are deleted |
 | Upload token digests | Secret | Until the service account is deleted |
 | Users: issuer, subject, name, groups | Personal | Until deleted by an admin |
 | Sessions: IP address, browser | Personal | Until they end; expired rows are removed nightly |

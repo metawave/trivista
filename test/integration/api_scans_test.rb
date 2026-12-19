@@ -34,23 +34,18 @@ class ApiScansTest < ActionDispatch::IntegrationTest
     end
   end
 
-  test "rate limits uploads per token" do
-    with_config(upload_rate_limit: 2) do
-      2.times { upload }
-      upload
+  test "rate limits uploads per token across both upload endpoints" do
+    limit = Rails.configuration.x.upload_rate_limit
+    (limit / 2).times { post api_scans_path, headers: { "Authorization" => "Bearer #{SHOP_TOKEN}" } }
+    (limit - limit / 2).times { post api_sboms_path, headers: { "Authorization" => "Bearer #{SHOP_TOKEN}" } }
 
-      assert_response :too_many_requests
-    end
-  end
+    assert_event_reported("trivista.upload_rejected", payload: { reason: "rate limit", status: 429 }) { upload }
+    assert_response :too_many_requests
+    post api_sboms_path, headers: { "Authorization" => "Bearer #{SHOP_TOKEN}" }
+    assert_response :too_many_requests
 
-  test "fails closed when the rate limit counter is unavailable" do
-    previous = Rails.cache
-    Rails.cache = ActiveSupport::Cache::NullStore.new
-    upload
-
-    assert_response :service_unavailable
-  ensure
-    Rails.cache = previous
+    upload(token: "alice-ci-secret")
+    assert_response :created
   end
 
   test "rejects bodies that are not multipart" do
@@ -62,7 +57,7 @@ class ApiScansTest < ActionDispatch::IntegrationTest
 
   test "rejects missing report and required fields" do
     [ :report, :project, :repo, :branch, :commit ].each do |field|
-      upload(params: upload_params.except(field).merge(attachment: report_file("{}")))
+      upload(params: upload_params.except(field).merge(attachment: file_part("{}")))
 
       assert_response :bad_request, field.inspect
     end
@@ -75,17 +70,27 @@ class ApiScansTest < ActionDispatch::IntegrationTest
   end
 
   test "rejects invalid json without echoing its content" do
-    upload(params: upload_params.merge(report: report_file('{"SchemaVersion": 2, "leaked-secret')))
+    upload(params: upload_params.merge(report: file_part('{"SchemaVersion": 2, "leaked-secret')))
 
     assert_response :bad_request
     assert_no_match(/leaked-secret/, response.body)
   end
 
+  test "rejects CycloneDX reports, which only evaluations of uploaded SBOMs produce" do
+    report = JSON.parse(file_fixture("trivy/fs.json").read).merge("ArtifactType" => "cyclonedx")
+
+    assert_no_difference [ "Scan.count", "Artifact.count" ] do
+      upload(params: upload_params.merge(report: file_part(report.to_json)))
+    end
+    assert_response :unprocessable_content
+    assert_match(%r{/api/sboms}, response.parsed_body["error"])
+  end
+
   test "rejects kubernetes reports and other schema versions" do
-    upload(params: upload_params.merge(report: report_file({ "ClusterName" => "prod" }.to_json)))
+    upload(params: upload_params.merge(report: file_part({ "ClusterName" => "prod" }.to_json)))
     assert_response :unprocessable_content
 
-    upload(params: upload_params.merge(report: report_file({ "SchemaVersion" => 1 }.to_json)))
+    upload(params: upload_params.merge(report: file_part({ "SchemaVersion" => 1 }.to_json)))
     assert_response :unprocessable_content
   end
 
@@ -94,7 +99,7 @@ class ApiScansTest < ActionDispatch::IntegrationTest
     report["Results"].first["Target"] = "a" * 1_001
 
     assert_no_difference [ "Scan.count", "Project.count", "Finding.count" ] do
-      upload(params: upload_params.merge(project: "new-project", report: report_file(report.to_json)))
+      upload(params: upload_params.merge(project: "new-project", report: file_part(report.to_json)))
     end
     assert_response :unprocessable_content
   end
@@ -154,7 +159,7 @@ class ApiScansTest < ActionDispatch::IntegrationTest
 
     upload
     upload(params: upload_params.merge(trigger: "nightly"))
-    upload(params: upload_params.merge(report: report_file({ "SchemaVersion" => 1 }.to_json)))
+    upload(params: upload_params.merge(report: file_part({ "SchemaVersion" => 1 }.to_json)))
     with_config(occurrence_quota: 1) { upload(params: upload_params.merge(project: "quota")) }
 
     assert_equal before, rack_tempfiles
@@ -166,8 +171,8 @@ class ApiScansTest < ActionDispatch::IntegrationTest
     log = StringIO.new
 
     with_logger(Logger.new(log)) do
-      upload(params: upload_params.merge(report: report_file(report.to_json)))
-      upload(params: upload_params.merge(report: report_file("{\"#{marker}")))
+      upload(params: upload_params.merge(report: file_part(report.to_json)))
+      upload(params: upload_params.merge(report: file_part("{\"#{marker}")))
     end
 
     assert_no_match(/#{marker}/o, log.string)
@@ -243,7 +248,7 @@ class ApiScansTest < ActionDispatch::IntegrationTest
     secret = report["Results"].flat_map { it["Secrets"] || [] }.first
     [ { "StartLine" => 2**40 }, { "Title" => "a\u0000b" } ].each do |values|
       secret.merge!(values)
-      upload(params: upload_params.merge(report: report_file(report.to_json)))
+      upload(params: upload_params.merge(report: file_part(report.to_json)))
       assert_response :bad_request, values.inspect
       secret.merge!("StartLine" => 1, "Title" => "t")
     end
@@ -252,7 +257,7 @@ class ApiScansTest < ActionDispatch::IntegrationTest
   test "rejects reports with text that is not UTF-8" do
     report = file_fixture("trivy/fs.json").read.b.sub('"Title": "'.b, "\"Title\": \"\xFF".b)
 
-    upload(params: upload_params.merge(report: report_file(report)))
+    upload(params: upload_params.merge(report: file_part(report)))
 
     assert_response :bad_request
   end
@@ -267,20 +272,17 @@ class ApiScansTest < ActionDispatch::IntegrationTest
   end
 
   test "a token revoked while the upload waits for the import stores nothing" do
-    token = upload_tokens(:shop_ci_token)
-    previous = Api::ScansController::IMPORT_LOCK
-    lock = Mutex.new
-    Api::ScansController.send(:remove_const, :IMPORT_LOCK)
-    Api::ScansController.const_set(:IMPORT_LOCK, lock.tap { |it| def it.synchronize = (UploadToken.update_all(revoked_at: Time.current); super) })
+    def (ImportLock::MUTEX).synchronize(&)
+      UploadToken.update_all(revoked_at: Time.current)
+      super
+    end
 
     assert_no_difference "Scan.count" do
       upload
     end
     assert_response :unauthorized
   ensure
-    Api::ScansController.send(:remove_const, :IMPORT_LOCK)
-    Api::ScansController.const_set(:IMPORT_LOCK, previous)
-    token.update_columns(revoked_at: nil)
+    ImportLock::MUTEX.singleton_class.remove_method(:synchronize)
   end
 
   private
@@ -316,31 +318,8 @@ class ApiScansTest < ActionDispatch::IntegrationTest
     end
 
     def upload_params
-      { report: report_file(file_fixture("trivy/fs.json").read), project: "shop", repo: "backend",
+      { report: file_part(file_fixture("trivy/fs.json").read), project: "shop", repo: "backend",
         branch: "main", commit: "0123abcd", trigger: "push" }
-    end
-
-    def report_file(content)
-      file = Tempfile.new([ "report", ".json" ], binmode: true)
-      file.write(content)
-      file.rewind
-      Rack::Test::UploadedFile.new(file.path, "application/json")
-    end
-
-    def with_config(**settings)
-      previous = settings.keys.index_with { Rails.configuration.x.public_send(it) }
-      settings.each { Rails.configuration.x.public_send("#{_1}=", _2) }
-      yield
-    ensure
-      previous.each { Rails.configuration.x.public_send("#{_1}=", _2) }
-    end
-
-    def with_logger(logger)
-      previous = Rails.logger
-      Rails.logger = ActionController::Base.logger = ActiveRecord::Base.logger = logger
-      yield
-    ensure
-      Rails.logger = ActionController::Base.logger = ActiveRecord::Base.logger = previous
     end
 
     def rack_tempfiles

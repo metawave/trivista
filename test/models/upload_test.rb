@@ -21,8 +21,7 @@ class UploadTest < ActiveSupport::TestCase
     results = Array.new(2) do
       Thread.new do
         ActiveRecord::Base.connection_pool.with_connection do
-          Upload.new(service_account: @service_account, project: "race", repo: "repo", branch: "main",
-            commit: "abc", report: @report, occurrence_quota: 1).import
+          upload(occurrence_quota: 1).import(@report)
           :imported
         rescue Upload::QuotaExceeded
           :rejected
@@ -36,7 +35,7 @@ class UploadTest < ActiveSupport::TestCase
 
   # Otherwise they could remove a finding without occurrences that a running import has just reused.
   test "retention and deletion wait for an upload of the same owner" do
-    2.times { upload.import }
+    2.times { upload.import(@report) }
     Scan.where(service_account: @service_account).order(:id).first.update_columns(created_at: 100.days.ago)
     project = @owner.projects.sole
 
@@ -47,8 +46,8 @@ class UploadTest < ActiveSupport::TestCase
   end
 
   private
-    def upload
-      Upload.new(service_account: @service_account, project: "race", repo: "repo", branch: "main", commit: "abc", report: @report)
+    def upload(**)
+      Upload.new(service_account: @service_account, project: "race", repo: "repo", branch: "main", commit: "abc", **)
     end
 
     def while_owner_locked

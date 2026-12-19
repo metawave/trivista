@@ -1,6 +1,6 @@
 # Findings einmal pro Fingerprint und Project speichern
 
-Geändert durch ADR 0011 (beschlossen, noch nicht umgesetzt): Die Retention läuft über `recurring.yml` statt als CronJob, das Paketinventar wird als SBOM gespeichert, und der Import einer Auswertung kappt ältere Auswertungen.
+Geändert durch ADR 0011 (beschlossen, noch nicht umgesetzt): Die Retention läuft über `recurring.yml` statt als CronJob, und der Import einer Auswertung kappt ältere Auswertungen.
 
 Ein Finding wird einmal pro Fingerprint und Project gespeichert; jedes Auftreten in einem Scan ist eine Occurrence. Das vermeidet Redundanz bei unveränderten Cron-Scans und liefert "neu" und "nicht mehr gemeldet" für den Diff ohne Zusatzaufwand. Pro Project, damit Findings nie über Projects mit unterschiedlicher Visibility geteilt werden. Trivys eigener `Fingerprint` ist ungeeignet, weil er `ArtifactID` enthält und sich bei jedem Image-Rebuild ändert.
 
@@ -19,5 +19,5 @@ Das Finding trägt nur Identität und Beschreibung (`Title`, `Description`, `Ref
 
 ## Consequences
 
-- Trivys `Packages` (Inventar) werden nicht gespeichert.
+- Trivys `Packages` (Inventar) aus Reports werden nicht gespeichert; das Inventar kommt als SBOM über `/api/sboms` (ADR 0011).
 - Zähler werden pro Scan vorberechnet und bleiben dauerhaft. Die Retention löscht die Occurrences von Scans, die älter als `RETENTION_DAYS` sind (Default 90, `0` schaltet sie ab), ausser beim neuesten Scan pro Branch und Artifact; Findings ohne Occurrences fallen weg, ihr Fingerprint entsteht beim nächsten Auftreten neu. Der Scan behält seine Zähler und vermerkt den Zeitpunkt (`occurrences_pruned_at`); Trends bleiben vollständig, Detail und Diff alter Scans entfallen. Ein Diff gegen einen Predecessor ohne Details wird nicht angezeigt, sonst wäre alles "neu". Wiederholte Scans desselben Commits (Cron) erzeugen jeweils eigene Occurrences; ohne Retention würde die Quote (ADR 0004) stetig wachsen. Die Retention läuft als `bin/rails trivista:retention` (nächtlich, z. B. als Kubernetes-CronJob mit dem App-Image); ein Job-Backend ist dafür nicht nötig (ADR 0001).
