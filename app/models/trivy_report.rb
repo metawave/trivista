@@ -59,7 +59,7 @@ class TrivyReport
   end
   include Values
 
-  Finding =Data.define(:finding_type, :fingerprint, :attributes, :observation) do
+  Finding = Data.define(:finding_type, :fingerprint, :attributes, :observation) do
     def occurrence_key
       [ fingerprint, observation[:installed_version], observation[:location] ]
     end

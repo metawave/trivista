@@ -13,14 +13,31 @@ class TrivyIgnoreTest < ActiveSupport::TestCase
     assert_equal rules, JSON.parse(rules.to_json)
   end
 
+  test "reads its own output back unchanged" do
+    rules = TrivyIgnore.parse(file_fixture("trivy/trivyignore.yaml").read)
+
+    assert_equal rules, TrivyIgnore.parse(rules.to_yaml)
+    assert_equal rules, TrivyIgnore.parse(JSON.parse(rules.to_json).to_yaml)
+  end
+
   test "expired_at becomes an RFC 3339 time in UTC" do
     {
       "2024-03-01" => "2024-03-01T00:00:00Z",
       "2024-03-01T10:00:00+02:00" => "2024-03-01T08:00:00Z",
-      "2024-03-01 10:00:00" => "2024-03-01T10:00:00Z"
+      "2024-03-01 10:00:00" => "2024-03-01T10:00:00Z",
+      "'2024-03-01T10:00:00Z'" => "2024-03-01T10:00:00Z",
+      %("2024-03-01T10:00:00.5+01:00") => "2024-03-01T09:00:00Z",
+      "~" => nil,
+      "" => nil
     }.each do |raw, expected|
-      assert_equal expected, TrivyIgnore.parse("vulnerabilities:\n  - id: CVE-1\n    expired_at: #{raw}\n")["vulnerabilities"].sole["expired_at"], raw
+      assert_equal({ "id" => "CVE-1", "expired_at" => expected }.compact, parse_rule("    expired_at: #{raw}\n"), raw)
     end
+  end
+
+  test "every scalar is a string, like in trivy" do
+    rule = parse_rule("    statement: yes\n    paths: [1234, true, ':symbol', !!str 2024-01-01]\n    purls: ~\n")
+
+    assert_equal({ "id" => "CVE-1", "statement" => "yes", "paths" => [ "1234", "true", ":symbol", "2024-01-01" ] }, rule)
   end
 
   test "keeps empty values, which still narrow a rule" do
@@ -30,7 +47,7 @@ class TrivyIgnoreTest < ActiveSupport::TestCase
   end
 
   test "an empty file or one without vulnerability rules has no rules" do
-    [ "", "# nothing yet\n", "misconfigurations:\n  - id: DS-0002\n", "vulnerabilities:\n" ].each do |yaml|
+    [ "", "# nothing yet\n", "---\n", "misconfigurations:\n  - id: DS-0002\n", "vulnerabilities:\n" ].each do |yaml|
       assert_equal({ "vulnerabilities" => [] }, TrivyIgnore.parse(yaml), yaml)
     end
   end
@@ -43,33 +60,48 @@ class TrivyIgnoreTest < ActiveSupport::TestCase
     assert_raises(TrivyReport::UnsupportedReport) { TrivyIgnore.parse(yaml + rule) }
   end
 
-  test "rejects yaml aliases" do
-    assert_raises(TrivyReport::UnsupportedReport) do
-      TrivyIgnore.parse("vulnerabilities:\n  - &rule\n    id: CVE-1\n  - *rule\n")
+  test "rejects yaml aliases, also outside the vulnerability rules" do
+    [
+      "vulnerabilities:\n  - &rule\n    id: CVE-1\n  - *rule\n",
+      "misconfigurations:\n  - &rule\n    id: DS-0002\n  - *rule\n"
+    ].each do |yaml|
+      assert_raises(TrivyReport::UnsupportedReport, yaml) { TrivyIgnore.parse(yaml) }
     end
   end
 
-  test "rejects invalid yaml and unexpected structures without echoing content" do
-    error = assert_raises(TrivyReport::InvalidReport) { TrivyIgnore.parse("vulnerabilities: [secret-value\n") }
-    assert_no_match(/secret-value/, error.message)
-
+  test "rejects invalid yaml, tags and unexpected structures without echoing content" do
     [
-      "- id: CVE-1\n",
-      "vulnerabilities: nope\n",
-      "vulnerabilities:\n  - CVE-1\n",
-      "vulnerabilities:\n  - id: 1234\n",
-      "vulnerabilities:\n  - id: :symbol\n",
-      "vulnerabilities:\n  - id: !ruby/object:Object {}\n",
-      "vulnerabilities:\n  - id: CVE-1\n    paths: file\n",
-      "vulnerabilities:\n  - id: \"CVE\\0\"\n",
+      "vulnerabilities: [secret-value\n",
+      "- id: secret-value\n",
+      "vulnerabilities: secret-value\n",
+      "vulnerabilities:\n  - secret-value\n",
+      "vulnerabilities:\n  - id: !!float secret-value\n",
       "vulnerabilities:\n  - id: !!binary /w==\n",
-      "vulnerabilities:\n  - id: CVE-1\n    expired_at: someday\n",
-      "vulnerabilities:\n  - id: CVE-1\n    expired_at: !ruby/object:Date {}\n",
-      "vulnerabilities:\n  - id: CVE-1\n    expired_at: !ruby/object:Time {}\n",
+      "vulnerabilities:\n  - id: !ruby/object:Object {}\n",
+      "vulnerabilities:\n  - id: CVE-1\n    id: CVE-2\n",
+      "vulnerabilities:\n  - id: CVE-1\n    paths: secret-value\n",
+      "vulnerabilities:\n  - id: \"CVE\\0\"\n",
       "vulnerabilities:\n  - id: \xFF\n".b,
+      "vulnerabilities:\n  - id: CVE-1\n    expired_at: secret-value\n",
+      "vulnerabilities:\n  - id: CVE-1\n    expired_at: '2024-01-01'\n",
+      "vulnerabilities:\n  - id: CVE-1\n    expired_at: '2024-01-01T10:00:00'\n",
+      "vulnerabilities:\n  - id: CVE-1\n    expired_at: -2024-01-01 10:00:00\n",
+      "vulnerabilities:\n  - id: CVE-1\n    expired_at: !ruby/object:Time {}\n",
+      "vulnerabilities:\n  - id: CVE-1\n    expired_at: !ruby/hash:Time {a: 1}\n",
+      "vulnerabilities:\n  - id: CVE-1\n    expired_at: !ruby/array:Time [1]\n",
+      "vulnerabilities:\n  - id: CVE-1\n    expired_at: !ruby/struct:Time {a: 1}\n",
+      "--- !ruby/hash:Time {a: 1}\n",
+      "--- !ruby/array:Time [1]\n",
+      "--- !ruby/struct:Time {a: 1}\n",
       "vulnerabilities: #{"[" * 10_000}#{"]" * 10_000}\n"
     ].each do |yaml|
-      assert_raises(TrivyReport::InvalidReport, yaml.truncate(80)) { TrivyIgnore.parse(yaml) }
+      error = assert_raises(TrivyReport::InvalidReport, yaml.truncate(80)) { TrivyIgnore.parse(yaml) }
+      assert_includes [ "ignore file is not valid YAML", "unexpected Trivy file structure" ], error.message
     end
   end
+
+  private
+    def parse_rule(fields)
+      TrivyIgnore.parse("vulnerabilities:\n  - id: CVE-1\n#{fields}")["vulnerabilities"].sole
+    end
 end
