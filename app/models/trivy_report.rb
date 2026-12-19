@@ -3,7 +3,63 @@ class TrivyReport
   class InvalidReport < StandardError; end
   class UnsupportedReport < StandardError; end
 
-  Finding = Data.define(:finding_type, :fingerprint, :attributes, :observation) do
+  # Value checks shared with TrivySbom and TrivyIgnore, which read other Trivy files under the same rules.
+  module Values
+    private
+      def strip_image_tag(name)
+        name = name.split("@", 2).first
+        tag_separator = name.rindex(":")
+        return name unless tag_separator && tag_separator > name.rindex("/").to_i
+
+        name[0...tag_separator]
+      end
+
+      def sanitize_url(value)
+        match = URL.match(value)
+        match ? match.captures.join : value
+      end
+
+      def list(value)
+        return [] if value.nil?
+        raise InvalidReport, "unexpected Trivy file structure" unless value.is_a?(Array) && value.all?(Hash)
+
+        value
+      end
+
+      def object(value)
+        return {} if value.nil?
+        raise InvalidReport, "unexpected Trivy file structure" unless value.is_a?(Hash)
+
+        value
+      end
+
+      # Identifying values are never cut: two long paths with a common prefix would merge into one finding.
+      def key(value)
+        value = text(value)
+        raise UnsupportedReport, "upload contains an identifying value longer than #{TEXT_LIMIT} characters" if value && value.length > TEXT_LIMIT
+
+        value
+      end
+
+      # PostgreSQL stores neither NUL nor invalid UTF-8, also not in jsonb; YAML's !!binary yields non-UTF-8 strings.
+      def text(value)
+        return if value.nil? || value == ""
+        raise InvalidReport, "unexpected Trivy file structure" unless value.is_a?(String) && value.encoding == Encoding::UTF_8 &&
+          value.valid_encoding? && !value.include?("\0")
+
+        value
+      end
+
+      def integer(value)
+        return if value.nil?
+        raise InvalidReport, "unexpected Trivy file structure" unless value.is_a?(Integer) && value.between?(0, 2**31 - 1)
+
+        value
+      end
+  end
+  include Values
+
+  Finding =Data.define(:finding_type, :fingerprint, :attributes, :observation) do
     def occurrence_key
       [ fingerprint, observation[:installed_version], observation[:location] ]
     end
@@ -142,14 +198,6 @@ class TrivyReport
       artifact_category == "container_image"
     end
 
-    def strip_image_tag(name)
-      name = name.split("@", 2).first
-      tag_separator = name.rindex(":")
-      return name unless tag_separator && tag_separator > name.rindex("/").to_i
-
-      name[0...tag_separator]
-    end
-
     def normalize_target(target)
       return target unless image? && target&.start_with?(reported_artifact_name)
 
@@ -162,18 +210,13 @@ class TrivyReport
       match ? format("%s-%04d", match[1], match[2].to_i) : identifier
     end
 
-    def sanitize_url(value)
-      match = URL.match(value)
-      match ? match.captures.join : value
-    end
-
     def sanitized_string(value)
       text(value)&.then { sanitize_url(it).truncate(TEXT_LIMIT, omission: "…") }
     end
 
     def sanitized_list(value)
       return [] if value.nil?
-      raise InvalidReport, "unexpected Trivy report structure" unless value.is_a?(Array)
+      raise InvalidReport, "unexpected Trivy file structure" unless value.is_a?(Array)
 
       value.first(REFERENCE_LIMIT).filter_map { sanitized_string(it) }
     end
@@ -183,61 +226,25 @@ class TrivyReport
       Occurrence::SEVERITIES.include?(value) ? value : "UNKNOWN"
     end
 
-    def list(value)
-      return [] if value.nil?
-      raise InvalidReport, "unexpected Trivy report structure" unless value.is_a?(Array) && value.all?(Hash)
-
-      value
-    end
-
-    def object(value)
-      return {} if value.nil?
-      raise InvalidReport, "unexpected Trivy report structure" unless value.is_a?(Hash)
-
-      value
-    end
-
     # Long values are cut, so a single finding cannot bypass the occurrence quota with huge texts.
     def string(value, limit: TEXT_LIMIT)
       text(value)&.truncate(limit, omission: "…")
     end
 
-    # Identifying values are never cut: two long paths with a common prefix would merge into one finding.
-    def key(value)
-      value = text(value)
-      raise UnsupportedReport, "report contains an identifying value longer than #{TEXT_LIMIT} characters" if value && value.length > TEXT_LIMIT
-
-      value
-    end
-
     def required_key(value)
-      key(value) || raise(InvalidReport, "unexpected Trivy report structure")
-    end
-
-    def text(value)
-      return if value.nil? || value == ""
-      raise InvalidReport, "unexpected Trivy report structure" unless value.is_a?(String) && value.valid_encoding? && !value.include?("\0")
-
-      value
-    end
-
-    def integer(value)
-      return if value.nil?
-      raise InvalidReport, "unexpected Trivy report structure" unless value.is_a?(Integer) && value.between?(0, 2**31 - 1)
-
-      value
+      key(value) || raise(InvalidReport, "unexpected Trivy file structure")
     end
 
     def number(value)
       return if value.nil?
-      raise InvalidReport, "unexpected Trivy report structure" unless value.is_a?(Numeric)
+      raise InvalidReport, "unexpected Trivy file structure" unless value.is_a?(Numeric)
 
       value
     end
 
     def time(value)
-      string(value)&.then { Time.iso8601(it) }&.tap { raise InvalidReport, "unexpected Trivy report structure" unless it.year.between?(1970, 9999) }
+      string(value)&.then { Time.iso8601(it) }&.tap { raise InvalidReport, "unexpected Trivy file structure" unless it.year.between?(1970, 9999) }
     rescue ArgumentError
-      raise InvalidReport, "unexpected Trivy report structure"
+      raise InvalidReport, "unexpected Trivy file structure"
     end
 end

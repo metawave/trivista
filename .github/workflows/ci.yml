@@ -47,6 +47,29 @@ jobs:
           sudo install -m 0755 /tmp/gitleaks /usr/local/bin/gitleaks
       - name: Gitleaks
         run: gitleaks dir . --redact --no-banner --verbose
+      # Same version as in mise.toml; the model tests run `trivy sbom` (test/models/trivy_compatibility_test.rb)
+      - name: Install Trivy
+        run: |
+          case "$(uname -m)" in
+            x86_64) asset=Linux-64bit; checksum=c9504e6ff8184b91e8e7266c84ad8538f76347f1e5488e07cb083855883cd9a6 ;;
+            aarch64) asset=Linux-ARM64; checksum=fd74c0251b136a68532f1cdbe38c3a52c2da1b4f11b0b81f643babfbc36ca595 ;;
+            *) echo "unsupported architecture: $(uname -m)" >&2; exit 1 ;;
+          esac
+          curl -fsSL -o /tmp/trivy.tgz "https://github.com/aquasecurity/trivy/releases/download/v0.77.0/trivy_0.77.0_${asset}.tar.gz"
+          echo "${checksum}  /tmp/trivy.tgz" | sha256sum -c -
+          tar -xzf /tmp/trivy.tgz -C /tmp trivy
+          sudo install -m 0755 /tmp/trivy /usr/local/bin/trivy
+      # The tests compare two trivy runs against the same DB, so its age does not matter: one download per Trivy
+      # version, never updated, keeps the tests off the network
+      - name: Restore Trivy DB
+        id: trivy-db
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/trivy/db
+          key: trivy-db-0.77.0
+      - name: Download Trivy DB
+        if: steps.trivy-db.outputs.cache-hit != 'true'
+        run: trivy image --download-db-only --no-progress
       - name: Test (bin/ci)
         run: bin/ci
 

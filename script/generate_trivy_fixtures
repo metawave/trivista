@@ -62,4 +62,62 @@ trivy image --quiet --format json --scanners vuln,misconfig,secret,license \
   --image-config-scanners misconfig,secret --list-all-pkgs \
   --output "$out_dir/image.json" trivista-fixture:1.0.0
 
+# CycloneDX SBOMs (ADR 0011): language packages from a throwaway checkout, OS packages (apk, deb, rpm) from old images
+sbom_dir="$work_dir/sbom"
+mkdir -p "$sbom_dir/frontend"
+
+cat > "$sbom_dir/package-lock.json" <<'JSON'
+{
+  "name": "fixture",
+  "lockfileVersion": 3,
+  "packages": {
+    "": { "name": "fixture", "dependencies": { "lodash": "4.17.20", "legacy": "1.0.0", "@babel/traverse": "7.22.0" } },
+    "node_modules/lodash": { "version": "4.17.20" },
+    "node_modules/legacy": { "version": "1.0.0", "dependencies": { "lodash": "4.17.15" } },
+    "node_modules/legacy/node_modules/lodash": { "version": "4.17.15" },
+    "node_modules/@babel/traverse": { "version": "7.22.0" }
+  }
+}
+JSON
+
+cat > "$sbom_dir/frontend/package-lock.json" <<'JSON'
+{
+  "name": "frontend",
+  "lockfileVersion": 3,
+  "packages": {
+    "": { "name": "frontend", "dependencies": { "lodash": "4.17.20" } },
+    "node_modules/lodash": { "version": "4.17.20" }
+  }
+}
+JSON
+
+cat > "$sbom_dir/gradle.lockfile" <<'LOCK'
+# This is a Gradle generated file for dependency locking.
+org.apache.logging.log4j:log4j-api:2.14.1=compileClasspath,runtimeClasspath
+org.apache.logging.log4j:log4j-core:2.14.1=compileClasspath,runtimeClasspath
+empty=
+LOCK
+
+cat > "$sbom_dir/Gemfile.lock" <<'LOCK'
+GEM
+  remote: https://rubygems.org/
+  specs:
+    rack (2.2.3)
+
+PLATFORMS
+  ruby
+
+DEPENDENCIES
+  rack (= 2.2.3)
+
+BUNDLED WITH
+   2.4.10
+LOCK
+
+(cd "$sbom_dir" && trivy fs --quiet --format cyclonedx --output "$out_dir/sbom.cdx.json" .)
+
+for image in alpine:3.18.0 debian:11.6-slim rockylinux:8.7-minimal; do
+  trivy image --quiet --format cyclonedx --output "$out_dir/sbom-${image%%:*}.cdx.json" "$image"
+done
+
 echo "Fixtures written to $out_dir"

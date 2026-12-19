@@ -4,7 +4,7 @@ Rails 8 / PostgreSQL app that collects Trivy reports from CI and shows the findi
 
 ## Commands
 
-- Setup: `mise install`, then `mise exec -- pre-commit install`, then start Postgres with `docker run -d --name trivista-postgres -e POSTGRES_PASSWORD=postgres -p 127.0.0.1:55432:5432 postgres:18`. Development env vars come from `[env]` in `mise.toml`; run commands through `mise exec --` unless mise is activated in the shell.
+- Setup: `mise install`, then `mise exec -- pre-commit install`, then start Postgres with `docker run -d --name trivista-postgres -e POSTGRES_PASSWORD=postgres -p 127.0.0.1:55432:5432 postgres:18`, and load Trivy's vulnerability DB once with `mise exec -- trivy image --download-db-only` (model tests run `trivy sbom` against it and never update it). Development env vars come from `[env]` in `mise.toml`; run commands through `mise exec --` unless mise is activated in the shell.
 - Done means `mise exec -- bin/ci` is green: setup, RuboCop, bundler-audit, importmap audit, Brakeman, tests, seeds. Pre-commit hooks cover the same local checks on commit and push; CI also runs `pre-commit run --all-files` and `gitleaks dir`.
 - Single test: `mise exec -- bin/rails test test/models/upload_test.rb -n /quota/`
 - Trivy report fixtures: `script/generate_trivy_fixtures` (needs Docker).
