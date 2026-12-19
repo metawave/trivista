@@ -1,4 +1,4 @@
-# bin/ci on every pull request and push to main; on main, the arm64 image is pushed and scanned (security.yml)
+# pre-commit and bin/ci on every pull request and push to main; on main, the arm64 image is pushed and scanned (security.yml)
 name: CI
 on:
   push:
@@ -29,6 +29,10 @@ jobs:
         uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973 # v1.349.0
         with:
           bundler-cache: true
+      - name: Install pre-commit
+        run: pipx install pre-commit==4.6.2
+      - name: Pre-commit
+        run: pre-commit run --all-files
       - name: Test (bin/ci)
         run: bin/ci
 

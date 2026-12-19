@@ -143,14 +143,15 @@ Map the CI event to a `trigger` value (`push`, `tag`, `schedule`, `manual`, `pr`
 
 ```sh
 mise install
+mise exec -- pre-commit install
 docker run -d --name trivista-postgres -e POSTGRES_PASSWORD=postgres -p 127.0.0.1:55432:5432 postgres:18
 mise exec -- bin/ci
 ```
 
-`mise.toml` provides Ruby, Trivy and the development environment variables; put personal overrides into `mise.local.toml`; `mise.local.toml.example` lists the identity provider settings for signing in locally. `bin/ci` runs setup, RuboCop, the audits, Brakeman and the tests. Notes for AI coding agents are in `AGENTS.md`.
+`mise.toml` provides Ruby, Trivy, pre-commit and the development environment variables; put personal overrides into `mise.local.toml`; `mise.local.toml.example` lists the identity provider settings for signing in locally. After clone, `pre-commit install` enables the git hooks. `bin/ci` runs setup, RuboCop, the audits, Brakeman and the tests. Notes for AI coding agents are in `AGENTS.md`.
 
 `bin/screenshots` regenerates the screenshots above from demo data built on the Trivy report fixtures; it needs Google Chrome.
 
 `script/generate_trivy_fixtures` regenerates the Trivy report fixtures from throwaway sources with fake secrets; it needs Docker and Trivy. `trivy.yaml` excludes these fake secrets when Trivy scans this repository.
 
-GitHub Actions (`.github/workflows/`) runs `bin/ci` on every pull request and push to `main`. On `main` it then builds the arm64 image natively and pushes the public `ghcr.io/metawave/trivista` tagged `main-<timestamp>-<sha>` and `latest`, and `security.yml` scans the checkout and the new image with Trivy and uploads both reports to Trivista itself (project and repo `trivista`); it also runs nightly against `latest`. The repository needs the secret `TRIVISTA_TOKEN`; the image is pushed with the workflow's own token.
+GitHub Actions (`.github/workflows/`) runs `pre-commit run --all-files` and `bin/ci` on every pull request and push to `main`. On `main` it then builds the arm64 image natively and pushes the public `ghcr.io/metawave/trivista` tagged `main-<timestamp>-<sha>` and `latest`, and `security.yml` scans the checkout and the new image with Trivy and uploads both reports to Trivista itself (project and repo `trivista`); it also runs nightly against `latest`. The repository needs the secret `TRIVISTA_TOKEN`; the image is pushed with the workflow's own token.
