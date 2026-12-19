@@ -13,4 +13,9 @@ class Owner < ApplicationRecord
   def display_name
     user? ? user.name || user.sub : group_name
   end
+
+  # Counted on every upload under the owner lock instead of kept in a counter (ADR 0004).
+  def occurrence_count
+    Occurrence.joins(scan: { branch: { repo: :project } }).where(projects: { owner_id: id }).count
+  end
 end

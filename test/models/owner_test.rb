@@ -13,10 +13,12 @@ class OwnerTest < ActiveSupport::TestCase
     assert_raises(ActiveRecord::RecordNotUnique) { Owner.new(group_name: "team-a").save!(validate: false) }
   end
 
-  test "occurrence count starts at zero and cannot become negative" do
-    owner = Owner.create!(group_name: "team-b")
+  test "counts the stored occurrences of its own projects only" do
+    assert_equal 1, owners(:team_a).occurrence_count
+    assert_equal 0, owners(:alice).occurrence_count
 
-    assert_equal 0, owner.occurrence_count
-    assert_raises(ActiveRecord::StatementInvalid) { owner.update_column(:occurrence_count, -1) }
+    Purge.new(scans(:shop_main_first)).call
+
+    assert_equal 0, owners(:team_a).occurrence_count
   end
 end

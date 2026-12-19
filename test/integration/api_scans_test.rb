@@ -107,13 +107,21 @@ class ApiScansTest < ActionDispatch::IntegrationTest
     end
 
     assert_response :insufficient_storage
-    assert_equal 1, owners(:team_a).reload.occurrence_count
   end
 
-  test "counts stored occurrences against the owner quota" do
+  test "the quota counts the occurrences the owner has stored" do
     upload
+    quota = owners(:team_a).occurrence_count + Scan.last.occurrences.count
 
-    assert_equal 1 + Scan.last.occurrences.count, owners(:team_a).reload.occurrence_count
+    with_config(occurrence_quota: quota) do
+      upload
+      assert_response :created
+
+      assert_no_difference "Scan.count" do
+        upload
+      end
+      assert_response :insufficient_storage
+    end
   end
 
   test "resolves projects only in the namespace of the token owner" do

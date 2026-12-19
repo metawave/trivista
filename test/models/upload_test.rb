@@ -33,4 +33,40 @@ class UploadTest < ActiveSupport::TestCase
     assert_equal [ :imported, :rejected ], results.sort
     assert_equal 1, @owner.reload.occurrence_count
   end
+
+  # Otherwise they could remove a finding without occurrences that a running import has just reused.
+  test "retention and deletion wait for an upload of the same owner" do
+    2.times { upload.import }
+    Scan.where(service_account: @service_account).order(:id).first.update_columns(created_at: 100.days.ago)
+    project = @owner.projects.sole
+
+    while_owner_locked do
+      assert_raises(ActiveRecord::LockWaitTimeout) { Retention.new(days: 90).call }
+      assert_raises(ActiveRecord::LockWaitTimeout) { Purge.new(project).call }
+    end
+  end
+
+  private
+    def upload
+      Upload.new(service_account: @service_account, project: "race", repo: "repo", branch: "main", commit: "abc", report: @report)
+    end
+
+    def while_owner_locked
+      locked, release = Queue.new, Queue.new
+      holder = Thread.new do
+        ActiveRecord::Base.connection_pool.with_connection do
+          @owner.with_lock do
+            locked << true
+            release.pop
+          end
+        end
+      end
+      locked.pop
+      ActiveRecord::Base.connection.execute("SET lock_timeout = '200ms'")
+      yield
+    ensure
+      ActiveRecord::Base.connection.execute("RESET lock_timeout")
+      release << true
+      holder.join
+    end
 end

@@ -61,7 +61,7 @@ The app expects TLS to be terminated in front of it (`assume_ssl`).
 | `SESSION_IDLE_MINUTES` | `60` | Sessions end after this long without a request |
 | `UPLOAD_MAX_BYTES` | `52428800` | Maximum request body, enforced by Puma before the app (413) |
 | `UPLOAD_RATE_LIMIT_PER_HOUR` | `60` | Uploads per token and hour (429) |
-| `OCCURRENCE_QUOTA` | `5000000` | Stored occurrences per owner (507) |
+| `OCCURRENCE_QUOTA` | `5000000` | Stored occurrences per owner, counted at each upload (507) |
 | `TOKEN_MAX_LIFETIME_DAYS` | `365` | Upper bound for token expiry |
 | `MAX_FINDINGS_PER_REPORT` | `50000` | Larger reports are rejected (422) before they are processed |
 | `ARTIFACT_ACTIVITY_DAYS` | `30` | Artifacts without a scan in this window drop out of the project list counts |

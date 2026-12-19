@@ -36,13 +36,13 @@ class Retention
     end
 
     # ponytail: one transaction per project; batch the deletes if a project expires millions of occurrences at once.
+    # The owner lock keeps uploads out, so removing findings without occurrences cannot race an import that reuses them.
     def prune(project, scan_ids)
       Scan.transaction do
-        owner = project.owner.lock!
+        project.owner.lock!
         removed = Occurrence.where(scan_id: scan_ids).delete_all
         Scan.where(id: scan_ids).update_all(occurrences_pruned_at: Time.current)
         project.findings.where.missing(:occurrences).delete_all
-        owner.update!(occurrence_count: owner.occurrence_count - removed)
         removed
       end
     end
