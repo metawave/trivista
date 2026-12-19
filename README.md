@@ -117,7 +117,7 @@ Recommendations:
 - Trivy scans only vulnerabilities and secrets by default; pass `--scanners vuln,misconfig,secret,license` for all finding types.
 - Keep the scan configuration of an artifact stable. Trivista cannot tell a fixed finding from one that is no longer scanned for, so the diff says *no longer reported*.
 - Scan with `trivy fs .` from the checkout root. Paths containing build IDs create a new artifact per build.
-- `--list-all-pkgs=false` makes reports smaller; the package list of a report is not stored, the inventory comes with the SBOM.
+- `--list-all-pkgs=false` makes reports smaller; the package list of a report is not stored, packages come with the SBOM.
 - Tag scans belong to the default branch: send the default branch as `branch` and the tag as `tag`. Pull request scans belong to their source branch.
 
 ### CI variables
@@ -155,6 +155,8 @@ curl --fail-with-body -X POST "$TRIVISTA_URL/api/sboms" \
   --form-string branch="$BRANCH" --form-string commit="$COMMIT" \
   --form-string trigger="$TRIGGER" --form-string tag="$TAG"
 ```
+
+Leave out `-F ignore=@.trivyignore.yaml` if the repo has no `.trivyignore.yaml`.
 
 | Field | Required | Meaning |
 |---|---|---|

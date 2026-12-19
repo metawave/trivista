@@ -272,17 +272,13 @@ class ApiScansTest < ActionDispatch::IntegrationTest
   end
 
   test "a token revoked while the upload waits for the import stores nothing" do
-    def (ImportLock::MUTEX).synchronize(&)
-      UploadToken.update_all(revoked_at: Time.current)
-      super
+    revoking_tokens_at_import_lock do
+      assert_no_difference "Scan.count" do
+        upload
+      end
     end
 
-    assert_no_difference "Scan.count" do
-      upload
-    end
     assert_response :unauthorized
-  ensure
-    ImportLock::MUTEX.singleton_class.remove_method(:synchronize)
   end
 
   private

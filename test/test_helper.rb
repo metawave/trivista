@@ -38,6 +38,17 @@ class ActionDispatch::IntegrationTest
     Rack::Test::UploadedFile.new(file.path, "application/json")
   end
 
+  # Revokes every upload token as soon as an upload takes the import lock.
+  def revoking_tokens_at_import_lock
+    def (ImportLock::MUTEX).synchronize(&)
+      UploadToken.update_all(revoked_at: Time.current)
+      super
+    end
+    yield
+  ensure
+    ImportLock::MUTEX.singleton_class.remove_method(:synchronize)
+  end
+
   def with_config(**settings)
     previous = settings.keys.index_with { Rails.configuration.x.public_send(it) }
     settings.each { Rails.configuration.x.public_send("#{_1}=", _2) }

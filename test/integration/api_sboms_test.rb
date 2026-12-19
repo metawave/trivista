@@ -91,6 +91,16 @@ class ApiSbomsTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "a token revoked while the upload waits for the import stores nothing" do
+    revoking_tokens_at_import_lock do
+      assert_no_difference "Sbom.count" do
+        upload
+      end
+    end
+
+    assert_response :unauthorized
+  end
+
   test "rejects unknown tokens" do
     upload(token: "trv_unknown")
 

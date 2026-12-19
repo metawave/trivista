@@ -31,7 +31,7 @@ Die von Trivy erzeugte JSON-Datei, die hochgeladen wird.
 _Avoid_: Result, Output
 
 **SBOM**:
-Das von Trivy im CycloneDX-Format erzeugte Paketinventar eines Artifacts. Trivista hält pro Branch und Artifact die zuletzt hochgeladene, reduziert auf die Allowlist (ADR 0003), mit Service Account, Commit, Tag, Trigger und den Ignore-Regeln des Uploads.
+Die von Trivy im CycloneDX-Format erzeugte Liste der Pakete eines Artifacts. Trivista hält pro Branch und Artifact die zuletzt hochgeladene, reduziert auf die Allowlist (ADR 0003), mit Service Account, Commit, Tag, Trigger und den Ignore-Regeln des Uploads.
 _Avoid_: BOM, Inventory, Stückliste
 
 **Ignore-Regel**:
