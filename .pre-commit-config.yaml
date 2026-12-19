@@ -13,7 +13,7 @@ repos:
       - id: check-yaml
       - id: check-merge-conflict
       - id: check-added-large-files
-        args: ['--maxkb=512']
+        args: ['--maxkb=512', '--enforce-all']
       - id: detect-private-key
         exclude: '^(test/fixtures/files/trivy/|script/generate_trivy_fixtures)'
 
@@ -21,20 +21,19 @@ repos:
     rev: v8.30.1
     hooks:
       - id: gitleaks
-        exclude: '^(test/fixtures/files/trivy/|script/generate_trivy_fixtures)'
 
   - repo: local
     hooks:
       - id: rubocop
         name: rubocop
-        entry: bundle exec rubocop --force-exclusion
+        entry: bin/with-toolchain bin/rubocop --force-exclusion
         language: system
         types_or: [ruby]
         require_serial: false
 
       - id: brakeman
         name: brakeman
-        entry: bundle exec brakeman --quiet --no-pager --exit-on-warn --exit-on-error
+        entry: bin/with-toolchain bin/brakeman --quiet --no-pager --exit-on-warn --exit-on-error
         language: system
         types: [ruby]
         pass_filenames: false
@@ -42,7 +41,7 @@ repos:
 
       - id: bundler-audit
         name: bundler-audit
-        entry: bundle exec bundler-audit check --update
+        entry: bin/with-toolchain bin/bundler-audit check --update
         language: system
         files: '^(Gemfile|Gemfile\.lock)$'
         pass_filenames: false
