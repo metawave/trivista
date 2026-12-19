@@ -34,26 +34,25 @@ jobs:
       - name: Pre-commit
         # The gitleaks hook scans staged commits; a CI checkout has none.
         run: SKIP=gitleaks pre-commit run --all-files
-      # Same version as in mise.toml; the model tests run `trivy sbom` (test/models/trivy_compatibility_test.rb)
+      # The model tests run `trivy sbom` (test/models/trivy_compatibility_test.rb). Only Trivy comes from mise.toml;
+      # its [env] holds development settings, so the action exports none
       - name: Install Trivy
-        run: |
-          case "$(uname -m)" in
-            x86_64) asset=Linux-64bit; checksum=c9504e6ff8184b91e8e7266c84ad8538f76347f1e5488e07cb083855883cd9a6 ;;
-            aarch64) asset=Linux-ARM64; checksum=fd74c0251b136a68532f1cdbe38c3a52c2da1b4f11b0b81f643babfbc36ca595 ;;
-            *) echo "unsupported architecture: $(uname -m)" >&2; exit 1 ;;
-          esac
-          curl -fsSL -o /tmp/trivy.tgz "https://github.com/aquasecurity/trivy/releases/download/v0.77.0/trivy_0.77.0_${asset}.tar.gz"
-          echo "${checksum}  /tmp/trivy.tgz" | sha256sum -c -
-          tar -xzf /tmp/trivy.tgz -C /tmp trivy
-          sudo install -m 0755 /tmp/trivy /usr/local/bin/trivy
-      # The tests compare two trivy runs against the same DB, so its age does not matter: one download per Trivy
-      # version, never updated, keeps the tests off the network
+        uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+        with:
+          install_args: trivy
+          env: false
+          add_shims_to_path: false
+      # The tests run trivy in an empty directory, where no mise.toml selects a version for a shim
+      - name: Put Trivy on PATH
+        run: dirname "$(mise which trivy)" >> "$GITHUB_PATH"
+      # The tests compare two trivy runs against the same DB, so its age does not matter: one download per mise.toml,
+      # never updated, keeps the tests off the network
       - name: Restore Trivy DB
         id: trivy-db
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cache/trivy/db
-          key: trivy-db-0.77.0
+          key: trivy-db-${{ hashFiles('mise.toml') }}
       - name: Download Trivy DB
         if: steps.trivy-db.outputs.cache-hit != 'true'
         run: trivy image --download-db-only --no-progress
