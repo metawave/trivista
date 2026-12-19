@@ -26,6 +26,10 @@ Design decisions are documented in [`docs/adr/`](docs/adr), the vocabulary in [`
 
 ![Scan](docs/screenshots/scan.png)
 
+**Search findings** by identifier, e.g. a CVE, across all projects you can see:
+
+![Search findings](docs/screenshots/findings.png)
+
 ## Running
 
 Trivista is a Rails 8 app shipped as one Docker image and needs a PostgreSQL database. Migrations run on container start.

@@ -24,7 +24,7 @@ Dense, read-only developer UI: severity first, structure through borders. Three 
 Filters are links, one query param each, preserving the other params; no `<select>` with an Apply button.
 
 - Finding type: `.tabs` with `.tab[aria-current=page]` and a `.count`.
-- Single choice (range, visibility): `.segmented` links with `aria-current="true"`.
+- Single choice (range, visibility, branches of the finding search): `.segmented` links with `aria-current="true"`.
 - Branch of a repo: `.dropdown` (`<details>` with a `.dropdown__menu` of links) inside the `.header-card`; the default branch carries no `branch` param.
 - Toggles (severity, only new): `.toggle` links with `aria-current="true"|"false"`; several severities travel as one comma list (`?severity=HIGH,LOW`).
 
