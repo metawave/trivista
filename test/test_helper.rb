@@ -90,7 +90,8 @@ module TrivyServer
   def self.wait_until_healthy(url, pid)
     100.times do
       return if healthy?(url)
-      raise "trivy server failed (without a DB, run `mise exec -- trivy image --download-db-only` once)" if Process.wait(pid, Process::WNOHANG)
+      raise "trivy server exited: the Trivy DB is missing (run `mise exec -- trivy image --download-db-only` once), " \
+        "or another process took port #{URI(url).port} meanwhile" if Process.wait(pid, Process::WNOHANG)
 
       sleep 0.1
     end

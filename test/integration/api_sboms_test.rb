@@ -44,6 +44,7 @@ class ApiSbomsTest < ActionDispatch::IntegrationTest
   test "a new upload overwrites the SBOM of the branch and artifact, and without ignore file drops the rules" do
     upload
     sbom = Sbom.last
+    sbom.update_columns(vulnerability_db_updated_at: Time.current)
     changed = JSON.parse(file_fixture("trivy/sbom.cdx.json").read)
     changed["components"].first["version"] = "9.9.9"
 
@@ -55,6 +56,7 @@ class ApiSbomsTest < ActionDispatch::IntegrationTest
       sbom.reload
       assert_equal [ "4567cdef", "schedule", nil, Time.current ], [ sbom.commit_sha, sbom.trigger, sbom.ignore_rules, sbom.uploaded_at ]
       assert_equal TrivySbom.parse(changed.to_json).document, sbom.document
+      assert_nil sbom.vulnerability_db_updated_at, "a new document is not evaluated yet"
     end
   end
 

@@ -1,6 +1,6 @@
 # The latest SBOM of a branch and artifact with the ignore rules sent along; each upload overwrites it (ADR 0011).
 class Sbom < ApplicationRecord
-  include Uploaded
+  include Uploaded, Evaluation
 
   # Normal is under a day; older means the Trivy server no longer updates its DB or evaluations stopped (ADR 0011).
   OUTDATED_AFTER = 48.hours

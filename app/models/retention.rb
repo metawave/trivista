@@ -12,10 +12,13 @@ class Retention
   def call
     return NOTHING if days.zero?
 
-    expired_scan_ids_by_project.sum(NOTHING) do |project_id, scan_ids|
+    result = expired_scan_ids_by_project.sum(NOTHING) do |project_id, scan_ids|
       removed = prune(Project.find(project_id), scan_ids)
       Result.new(scans: scan_ids.size, occurrences: removed)
     end
+    # recurring.yml runs it without output of its own.
+    Rails.event.notify("trivista.retention", scans: result.scans, occurrences: result.occurrences)
+    result
   end
 
   private

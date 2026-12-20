@@ -50,7 +50,7 @@ class UploadTest < ActiveSupport::TestCase
     sbom = upload.store_sbom(TrivySbom.parse(file_fixture("trivy/sbom.cdx.json").read)).reload
 
     while_owner_locked do
-      assert_raises(ActiveRecord::LockWaitTimeout) { SbomEvaluationJob.perform_now(sbom) }
+      assert_raises(ActiveRecord::LockWaitTimeout) { sbom.evaluate }
     end
   end
 

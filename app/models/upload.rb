@@ -34,8 +34,9 @@ class Upload
       record = Sbom.select(Sbom.column_names - %w[document]).find_or_initialize_by(branch:, artifact:)
       raise QuotaExceeded, "SBOM limit of #{sbom_limit} per owner is reached" if record.new_record? && owner.sbom_count >= sbom_limit
 
+      # A new document has not been evaluated yet (ADR 0011).
       record.update!(service_account:, commit_sha: commit, tag:, trigger:, document: sbom.document, ignore_rules:,
-        uploaded_at: Time.current)
+        uploaded_at: Time.current, vulnerability_db_updated_at: nil)
       SbomEvaluationJob.perform_later(record)
       record
     end
