@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_19_110103) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_20_100200) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -30,6 +30,16 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_19_110103) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.index ["repo_id", "name"], name: "index_branches_on_repo_id_and_name", unique: true
+  end
+
+  create_table "finding_alarms", force: :cascade do |t|
+    t.bigint "artifact_id", null: false
+    t.bigint "finding_id", null: false
+    t.string "reason", null: false
+    t.datetime "created_at", null: false
+    t.index ["artifact_id", "finding_id", "reason"], name: "index_finding_alarms_on_artifact_id_and_finding_id_and_reason", unique: true
+    t.index ["finding_id"], name: "index_finding_alarms_on_finding_id"
+    t.check_constraint "reason::text = ANY (ARRAY['critical'::character varying, 'kev'::character varying]::text[])", name: "finding_alarms_reason_known"
   end
 
   create_table "findings", force: :cascade do |t|
@@ -58,6 +68,16 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_19_110103) do
     t.check_constraint "finding_type::text = ANY (ARRAY['vulnerability'::character varying, 'misconfiguration'::character varying, 'secret'::character varying, 'license'::character varying]::text[])", name: "findings_type_known"
   end
 
+  create_table "kev_downloads", force: :cascade do |t|
+    t.datetime "created_at", null: false
+  end
+
+  create_table "known_exploited_vulnerabilities", force: :cascade do |t|
+    t.string "cve_id", null: false
+    t.datetime "created_at", null: false
+    t.index ["cve_id"], name: "index_known_exploited_vulnerabilities_on_cve_id", unique: true
+  end
+
   create_table "occurrences", force: :cascade do |t|
     t.bigint "scan_id", null: false
     t.bigint "finding_id", null: false
@@ -71,6 +91,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_19_110103) do
     t.float "confidence"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.boolean "ignored", default: false, null: false
+    t.text "ignore_statement"
     t.index ["finding_id"], name: "index_occurrences_on_finding_id"
     t.index ["scan_id", "finding_id", "installed_version", "location"], name: "index_occurrences_identity", unique: true, nulls_not_distinct: true
     t.check_constraint "severity::text = ANY (ARRAY['CRITICAL'::character varying, 'HIGH'::character varying, 'MEDIUM'::character varying, 'LOW'::character varying, 'UNKNOWN'::character varying]::text[])", name: "occurrences_severity_known"
@@ -95,6 +117,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_19_110103) do
     t.string "visibility_group"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.string "alarm_email"
     t.index ["owner_id", "name"], name: "index_projects_on_owner_id_and_name", unique: true
     t.check_constraint "visibility::text = ANY (ARRAY['user'::character varying, 'group'::character varying, 'public'::character varying]::text[])", name: "projects_visibility_known"
   end
@@ -121,6 +144,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_19_110103) do
     t.datetime "uploaded_at", null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.datetime "vulnerability_db_updated_at"
     t.index ["artifact_id"], name: "index_sboms_on_artifact_id"
     t.index ["branch_id", "artifact_id"], name: "index_sboms_on_branch_id_and_artifact_id", unique: true
     t.index ["service_account_id"], name: "index_sboms_on_service_account_id"
@@ -207,6 +231,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_19_110103) do
 
   add_foreign_key "artifacts", "projects", on_delete: :cascade
   add_foreign_key "branches", "repos", on_delete: :cascade
+  add_foreign_key "finding_alarms", "artifacts", on_delete: :cascade
+  add_foreign_key "finding_alarms", "findings", on_delete: :cascade
   add_foreign_key "findings", "projects", on_delete: :cascade
   add_foreign_key "occurrences", "findings", on_delete: :cascade
   add_foreign_key "occurrences", "scans", on_delete: :cascade
