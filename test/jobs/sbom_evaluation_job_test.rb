@@ -78,36 +78,69 @@ class SbomEvaluationJobTest < ActiveJob::TestCase
   end
 
   test "runs trivy in an empty directory, without inherited environment and with the token outside the arguments" do
-    Dir.mktmpdir do |bin|
-      File.write(File.join(bin, "trivy"), "#!/bin/sh\necho \"$@\" > #{bin}/args\nenv > #{bin}/env\nls -A > #{bin}/files\nexit 1\n")
-      File.chmod(0o755, File.join(bin, "trivy"))
-      path = ENV["PATH"]
-      ENV["PATH"] = "#{bin}:#{path}"
-
+    with_fake_trivy("echo \"$@\" > $OUT/args\nenv > $OUT/env\nls -A > $OUT/files\nexit 1") do |out|
       assert_enqueued_with(job: SbomEvaluationJob) { SbomEvaluationJob.perform_now(store_sbom) }
 
-      assert_equal "sbom.json\ntrivyignore.yaml\n", File.read(File.join(bin, "files"))
-      assert_no_match TrivyServer::TOKEN, File.read(File.join(bin, "args"))
-      env = File.read(File.join(bin, "env")).lines.to_h { it.chomp.split("=", 2) }
+      assert_equal "sbom.json\ntrivyignore.yaml\n", File.read(File.join(out, "files"))
+      assert_no_match TrivyServer::TOKEN, File.read(File.join(out, "args"))
+      env = File.read(File.join(out, "env")).lines.to_h { it.chomp.split("=", 2) }
       assert_equal({ "TRIVY_TOKEN" => TrivyServer::TOKEN }, env.slice("TRIVY_TOKEN", "HOME", "PATH", "DATABASE_URL"))
-    ensure
-      ENV["PATH"] = path
     end
   end
 
-  test "a failing trivy imports nothing and retries later" do
+  test "a failing trivy imports nothing, logs its error line and retries later" do
     sbom = store_sbom
     Rails.configuration.x.trivy_server_token = "wrong"
 
     assert_no_difference -> { Scan.count } do
-      assert_enqueued_with(job: SbomEvaluationJob, args: [ sbom ]) { SbomEvaluationJob.perform_now(sbom) }
+      assert_event_reported("trivista.sbom_evaluation_failed", payload: { sbom_id: sbom.id, trivy_error: /FATAL.*invalid token/ }) do
+        assert_enqueued_with(job: SbomEvaluationJob, args: [ sbom ]) { SbomEvaluationJob.perform_now(sbom) }
+      end
     end
+  end
+
+  # The line can name packages of the SBOM: a deviation in docs/security.md, bounded to the FATAL lines and 500 characters.
+  test "logs only trivy's FATAL lines, cut to a fixed length" do
+    with_fake_trivy("echo 'INFO other output' >&2\nprintf 'now\\tFATAL\\t%0900d\\n' 0 >&2\nexit 1") do
+      event = assert_event_reported("trivista.sbom_evaluation_failed") { SbomEvaluationJob.perform_now(store_sbom) }
+
+      error = event[:payload][:trivy_error]
+      assert_equal 500, error.length
+      assert error.start_with?("now\tFATAL\t000")
+    end
+  end
+
+  test "drops an evaluation whose report cannot be imported, with a generic log event" do
+    sbom = store_sbom
+    limit = Rails.configuration.x.max_findings_per_report
+    Rails.configuration.x.max_findings_per_report = 1
+
+    assert_no_difference -> { Scan.count } do
+      assert_event_reported("trivista.sbom_evaluation_discarded", payload: { sbom_id: sbom.id, reason: "report has more than 1 findings" }) do
+        assert_no_enqueued_jobs { SbomEvaluationJob.perform_now(sbom) }
+      end
+    end
+  ensure
+    Rails.configuration.x.max_findings_per_report = limit
   end
 
   private
     def evaluate(sbom)
       SbomEvaluationJob.perform_now(sbom)
       sbom.branch.scans.where(artifact: sbom.artifact).order(:id).last
+    end
+
+    # Puts a shell script named trivy first on the PATH; $OUT is a directory for what it records.
+    def with_fake_trivy(script)
+      Dir.mktmpdir do |bin|
+        File.write(File.join(bin, "trivy"), "#!/bin/sh\nOUT=#{bin}\n#{script}\n")
+        File.chmod(0o755, File.join(bin, "trivy"))
+        path = ENV["PATH"]
+        ENV["PATH"] = "#{bin}:#{path}"
+        yield bin
+      ensure
+        ENV["PATH"] = path
+      end
     end
 
     def store_sbom(branch: "main", ignore_rules: nil)

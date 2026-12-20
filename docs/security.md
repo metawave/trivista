@@ -27,6 +27,7 @@ The last full verification ran on 2026-10-15: one reviewer per ASVS chapter grou
 | V15.1.2 | No separate SBOM document | `Gemfile.lock`, `config/importmap.rb` and the vendored Chart.js (`vendor/javascript/chart.js.js`, 4.5.1) are the component inventory; the nightly Trivy scans of source and image evaluate them |
 | V15.2.4 | Base and CI images are pinned by tag, not digest | Nightly image scans show base image CVEs; a stale digest would hide updates without a bot that bumps it |
 | V16.4.3 | Logs are stored on the same host (VictoriaLogs) | Single-node operation; no separate log host exists |
+| V16.2.5 | The log event of a failed SBOM evaluation (`trivista.sbom_evaluation_failed`) carries trivy's `FATAL` lines, cut to 500 characters; they can name packages and versions of the SBOM | Without them a wrong token, an unreachable `trivy server` and a broken SBOM look alike. The SBOM is reduced to its allowlist and holds no credentials (ADR 0003); logs are kept for 21 days behind oauth2-proxy. Exceptions and all other log lines stay generic |
 | V12.3.2, V12.3.4 | The PostgreSQL connection is encrypted (`sslmode=require`) but does not verify the server certificate | CNPG's CA lives in another namespace and renews itself; a copied CA would break the connection at renewal. Verification follows once the CA is distributed automatically (for example with trust-manager) |
 | V13.3.1 | Kubernetes secrets are not encrypted at rest in k3s | On a single node the encryption key would sit on the same disk as the datastore; the manifests in Git are encrypted with SOPS |
 | V3.7.4 | No HSTS preload | A decision for the whole domain, not for this app |
@@ -90,6 +91,7 @@ Trivista scans itself nightly and after every build. The maintainer of this repo
 - Log lines are single lines in UTC; line breaks in values are escaped.
 - Audit events are JSON lines with the actor (`user_id` or `upload_token_id` and `service_account_id`): `trivista.login`, `login_rejected`, `login_failed`, `logout`, `session_ended`, `sessions_ended`, `token_created`, `token_revoked`, `service_account_created`, `visibility_changed`, `alarm_email_changed` (without the address), `default_branch_changed`, `deleted`, `user_deactivated`, `user_reactivated`, `not_found`, `scan_uploaded`, `sbom_uploaded`, `upload_rejected`.
 - Logs go to stdout and are collected by VictoriaLogs and kept for 21 days, together with the logs of all other pods (Traefik, CrowdSec, PostgreSQL) and the host journal. The log UI sits behind oauth2-proxy, which admits only the `operators` group.
+- A failed SBOM evaluation logs trivy's `FATAL` lines, cut to 500 characters, which can name packages and versions of the SBOM (accepted deviation V16.2.5). An evaluation whose report cannot be imported logs `trivista.sbom_evaluation_discarded` with a generic reason.
 - `RAILS_LOG_LEVEL=debug` writes SQL with report values to the log; use it only briefly and never in normal operation.
 - A failed alarm mail logs the reply of the mail server, which can name the alarm address.
 - Times come from the host clock, which NTP keeps in sync.

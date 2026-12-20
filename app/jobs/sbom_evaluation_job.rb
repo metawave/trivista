@@ -8,10 +8,15 @@ class SbomEvaluationJob < ApplicationJob
   # Solid Queue runs lower numbers first: evaluations after an upload before those of the nightly run.
   queue_with_priority 10
   NIGHTLY_PRIORITY = 20
+  TRIVY_ERROR_LIMIT = 500
   # The upload enqueues inside its transaction, so the job row commits or rolls back with the SBOM (ADR 0011).
   self.enqueue_after_transaction_commit = false
   # Covers a restart of trivy server; the next upload or night evaluates again anyway.
   retry_on TrivyFailed, wait: :polynomially_longer, attempts: 5
+  # A report Trivista cannot read fails again on every attempt; the SBOM then shows as not evaluated (ADR 0011).
+  discard_on TrivyReport::InvalidReport, TrivyReport::UnsupportedReport do |job, error|
+    Rails.event.notify("trivista.sbom_evaluation_discarded", sbom_id: job.arguments.first.id, reason: error.message)
+  end
 
   # trivy runs outside the import lock; parsing its output and importing take it like an upload (ADR 0004).
   def perform(sbom, trigger: nil)
@@ -31,14 +36,17 @@ class SbomEvaluationJob < ApplicationJob
         File.write(File.join(dir, "sbom.json"), sbom.read_attribute_before_type_cast(:document))
         File.write(File.join(dir, "trivyignore.yaml"), sbom.ignore_rules.to_h.to_yaml)
         env = { "TRIVY_TOKEN" => Rails.configuration.x.trivy_server_token }.compact
-        output, status = Open3.capture2(env, "trivy", "sbom", "--server", Rails.configuration.x.trivy_server_url,
+        output, errors, status = Open3.capture3(env, "trivy", "sbom", "--server", Rails.configuration.x.trivy_server_url,
           "--format", "json", "--quiet", "--timeout", "5m", "--skip-version-check", "--disable-telemetry",
           "--show-suppressed", "--list-all-pkgs=false", "--cache-dir", dir, "--ignorefile", "trivyignore.yaml", "sbom.json",
-          chdir: dir, unsetenv_others: true, err: File::NULL)
-        # Generic on purpose: trivy's messages can quote SBOM content.
-        raise TrivyFailed, "trivy sbom exited with status #{status.exitstatus}" unless status.success?
+          chdir: dir, unsetenv_others: true)
+        return output if status.success?
 
-        output
+        # trivy's FATAL line tells a wrong token, an unreachable server and a broken SBOM apart; it can name packages and
+        # versions of the SBOM, an accepted deviation (docs/security.md). The exception stays generic.
+        Rails.event.notify("trivista.sbom_evaluation_failed", sbom_id: sbom.id, status: status.exitstatus,
+          trivy_error: errors.lines.grep(/\bFATAL\b/).join.strip.truncate(TRIVY_ERROR_LIMIT))
+        raise TrivyFailed, "trivy sbom exited with status #{status.exitstatus}"
       end
     end
 
