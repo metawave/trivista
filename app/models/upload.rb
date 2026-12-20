@@ -22,7 +22,8 @@ class Upload
     end
   end
 
-  # Overwrites the SBOM of the branch and artifact; only a new pair counts against the SBOM limit (ADR 0011).
+  # Overwrites the SBOM of the branch and artifact and enqueues its evaluation in the same transaction; only a new pair
+  # counts against the SBOM limit (ADR 0011).
   def store_sbom(sbom, ignore_rules: nil)
     Scan.transaction do
       owner = owner_within_quota(adding: 0)
@@ -34,6 +35,7 @@ class Upload
 
       record.update!(service_account:, commit_sha: commit, tag:, trigger:, document: sbom.document, ignore_rules:,
         uploaded_at: Time.current)
+      SbomEvaluationJob.perform_later(record)
       record
     end
   end

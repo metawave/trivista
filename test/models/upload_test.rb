@@ -45,6 +45,15 @@ class UploadTest < ActiveSupport::TestCase
     end
   end
 
+  test "the import of an SBOM evaluation waits for an upload of the same owner" do
+    TrivyServer.use
+    sbom = upload.store_sbom(TrivySbom.parse(file_fixture("trivy/sbom.cdx.json").read)).reload
+
+    while_owner_locked do
+      assert_raises(ActiveRecord::LockWaitTimeout) { SbomEvaluationJob.perform_now(sbom) }
+    end
+  end
+
   private
     def upload(**)
       Upload.new(service_account: @service_account, project: "race", repo: "repo", branch: "main", commit: "abc", **)

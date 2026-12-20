@@ -40,10 +40,7 @@ class Retention
     def prune(project, scan_ids)
       Scan.transaction do
         project.owner.lock!
-        removed = Occurrence.where(scan_id: scan_ids).delete_all
-        Scan.where(id: scan_ids).update_all(occurrences_pruned_at: Time.current)
-        project.findings.where.missing(:occurrences).delete_all
-        removed
+        Scan.where(id: scan_ids).prune_occurrences(project)
       end
     end
 end

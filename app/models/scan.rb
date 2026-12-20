@@ -23,11 +23,30 @@ class Scan < ApplicationRecord
     end
   end
 
+  # Deletes the occurrences of these scans and keeps their counts for the trends; findings left without occurrences
+  # fall away (ADR 0002). Callers lock the owner, so no running import reuses such a finding.
+  def self.prune_occurrences(project)
+    removed = Occurrence.where(scan_id: select(:id)).delete_all
+    update_all(occurrences_pruned_at: Time.current)
+    project.findings.where.missing(:occurrences).delete_all
+    removed
+  end
+
   # Determined on read so that the order of concurrent uploads does not matter (ADR 0008).
   def predecessor
     branch.scans.where(artifact_id:)
       .where("(scans.created_at, scans.id) < (?, ?)", created_at, id)
       .order(created_at: :desc, id: :desc).first
+  end
+
+  # Each night adds an evaluation of every Default Branch SBOM; its import keeps details only for itself and its
+  # predecessor, so the diff of the newest stays (ADR 0011).
+  def prune_scans_before_predecessor
+    previous = predecessor or return 0
+
+    branch.scans.where(artifact_id:, occurrences_pruned_at: nil)
+      .where("(scans.created_at, scans.id) < (?, ?)", previous.created_at, previous.id)
+      .prune_occurrences(branch.repo.project)
   end
 
   def occurrences_pruned?

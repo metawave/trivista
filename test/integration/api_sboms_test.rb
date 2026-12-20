@@ -24,6 +24,23 @@ class ApiSbomsTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "enqueues the evaluation of the stored SBOM before the nightly ones" do
+    upload
+
+    assert_enqueued_with(job: SbomEvaluationJob, args: [ Sbom.sole ], priority: 10)
+  end
+
+  # Enqueued in the transaction of the upload, an SBOM never waits without its evaluation (ADR 0011).
+  test "an SBOM whose evaluation cannot be enqueued is not stored" do
+    adapter = SbomEvaluationJob.queue_adapter
+    def adapter.enqueue(*) = raise(ActiveRecord::StatementInvalid, "queue is down")
+
+    assert_raises(ActiveRecord::StatementInvalid) { upload }
+    assert_equal 0, Sbom.count
+  ensure
+    adapter.singleton_class.remove_method(:enqueue)
+  end
+
   test "a new upload overwrites the SBOM of the branch and artifact, and without ignore file drops the rules" do
     upload
     sbom = Sbom.last

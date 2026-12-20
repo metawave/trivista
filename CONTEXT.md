@@ -39,8 +39,12 @@ Ein Eintrag unter `vulnerabilities` in der `.trivyignore.yaml` eines Repos, mit 
 _Avoid_: Suppression, Exception, Allowlist, Whitelist
 
 **Scan**:
-Ein hochgeladener Trivy-Report für einen Branch zu einem Commit, oder für einen Cluster. Tag-Scans gehören zum Default Branch, PR-Scans zum Source-Branch.
+Ein hochgeladener Trivy-Report für einen Branch zu einem Commit, oder für einen Cluster, oder eine Auswertung. Tag-Scans gehören zum Default Branch, PR-Scans zum Source-Branch.
 _Avoid_: Run, Report
+
+**Auswertung**:
+Ein Scan, den Trivista selbst erzeugt, indem es eine gespeicherte SBOM samt ihren Ignore-Regeln mit Trivy prüft: nach jedem Upload und für Default Branches jede Nacht. Er liegt auf dem Artifact der SBOM und übernimmt deren Service Account, Commit und Tag. Ihr Import nimmt älteren Auswertungen desselben Branches und Artifacts ausser dem Predecessor die Occurrences.
+_Avoid_: Rescan, Re-Scan
 
 **Commit**:
 Der Git-Commit, auf dem ein Scan oder eine SBOM eines Branches basiert.
