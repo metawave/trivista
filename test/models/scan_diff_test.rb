@@ -48,6 +48,18 @@ class ScanDiffTest < ActiveSupport::TestCase
     assert_equal [ fixed.id ], diff.no_longer_reported_finding_ids
   end
 
+  test "a newly ignored finding is neither new nor no longer reported" do
+    accepted = finding("CVE-1")
+    scan(at: 2.days.ago, findings: [ accepted ])
+    current = scan(at: 1.day.ago)
+    current.occurrences.create!(finding: accepted, severity: "HIGH", installed_version: "1.0", ignored: true)
+
+    diff = ScanDiff.new(current)
+
+    assert_empty diff.new_finding_ids
+    assert_empty diff.no_longer_reported_finding_ids
+  end
+
   test "everything is new without a predecessor" do
     scans(:shop_main_first).destroy!
     only = scan(at: 1.day.ago, findings: [ finding("CVE-1") ])
