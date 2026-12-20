@@ -11,6 +11,7 @@ Dense, read-only developer UI: severity first, structure through borders. Three 
 - Severity owns the warm colors. Fills and on-colors come from `--sev-<level>` / `--sev-<level>-on`; the scale runs dark (CRITICAL) to light (UNKNOWN) so it reads in grayscale, and every severity mark carries its label or letter.
 - One accent (`--accent`) for links, primary actions, focus, selection and "new".
 - "No longer reported" stays neutral gray: it is not proof of a fix (CONTEXT.md: Diff), so it never borrows a success color.
+- Ignored findings (ADR 0011) stay in the finding lists after the reported ones: a `tr.muted` row with an outlined `severity_badge` and, in place of the title, a dashed `chip--plain` "ignored" followed by the rule's statement. Like "no longer reported", they never take a severity fill, because they do not count.
 - Destructive actions are text-colored buttons (`btn--danger`), keeping red fills for severity. Deleting a project, repo or branch also asks for the typed name (`confirmed?`, ADR 0007); a scan or an SBOM asks in a confirm dialog.
 
 ## Type and layout
