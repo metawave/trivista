@@ -51,7 +51,20 @@ Rails.application.configure do
   config.cache_store = :solid_cache_store
 
   # Replace the default in-process and non-durable queuing backend for Active Job.
-  # config.active_job.queue_adapter = :resque
+  # Solid Queue shares the primary database and its connection, so a job enqueued in a transaction commits or rolls
+  # back with it (ADR 0011); it runs inside Puma (config/puma.rb).
+  config.active_job.queue_adapter = :solid_queue
+
+  # Alarm mails (ADR 0011) go out with SMTP AUTH; STARTTLS is required, not opportunistic, so the password never
+  # crosses the network in plain text, and Net::SMTP verifies the server certificate by default.
+  config.action_mailer.smtp_settings = {
+    address: ENV["SMTP_ADDRESS"],
+    port: Integer(ENV.fetch("SMTP_PORT", 587)),
+    user_name: ENV["SMTP_USER_NAME"],
+    password: ENV["SMTP_PASSWORD"],
+    authentication: :plain,
+    enable_starttls: :always
+  }
 
   # Enable locale fallbacks for I18n (makes lookups for any locale fall back to
   # the I18n.default_locale when a translation cannot be found).

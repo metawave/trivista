@@ -34,7 +34,7 @@ jobs:
       - name: Pre-commit
         # The gitleaks hook scans staged commits; a CI checkout has none.
         run: SKIP=gitleaks pre-commit run --all-files
-      # The model tests run `trivy sbom` (test/models/trivy_compatibility_test.rb). Only Trivy comes from mise.toml;
+      # The tests run `trivy sbom`, `trivy fs` and `trivy server` (trivy_compatibility_test.rb, the job tests). Only Trivy comes from mise.toml;
       # its [env] holds development settings, so the action exports none
       - name: Install Trivy
         uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2

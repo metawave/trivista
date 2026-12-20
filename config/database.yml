@@ -17,7 +17,9 @@ default: &default
   encoding: unicode
   # For details on connection pooling, see Rails configuration guide
   # https://guides.rubyonrails.org/configuring.html#database-pooling
-  max_connections: <%= ENV.fetch("RAILS_MAX_THREADS") { 5 } %>
+  # Puma's threads plus Solid Queue's threads in the same process (ADR 0011): the job, two pollers, dispatcher and
+  # supervisor maintenance, four heartbeats and recurring tasks that start together. Connections open on demand.
+  max_connections: <%= Integer(ENV.fetch("RAILS_MAX_THREADS", 3)) + 10 %>
   # Bounds runaway queries and lock waits instead of letting them hold a connection (ASVS V15.2.2).
   variables:
     statement_timeout: 60s

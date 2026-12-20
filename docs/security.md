@@ -24,6 +24,7 @@ The last full verification ran on 2026-10-15: one reviewer per ASVS chapter grou
 | V8.3.2 | Upload tokens a user created for a group keep working until that user's next sign-in after leaving the group (ADR 0005) | Trivista learns about group changes only at sign-in; offboarding deactivates the user in Trivista, which revokes the tokens at once |
 | V7.6.1 | Pocket ID keeps its own session (48 h) | Trivista asks for re-authentication via `max_age` (8 h) and ends its own session after 60 minutes idle |
 | V12.3.3 | Traefik talks to the pod over plain HTTP | Single-node cluster, traffic stays on the node behind default-deny NetworkPolicies |
+| V12.3.3 | The app talks to `trivy server` over plain HTTP (ADR 0011) | `trivy server` has no TLS of its own; it requires a token, NetworkPolicies admit only the Trivista pod, and the traffic stays on the node |
 | V15.1.2 | No separate SBOM document | `Gemfile.lock`, `config/importmap.rb` and the vendored Chart.js (`vendor/javascript/chart.js.js`, 4.5.1) are the component inventory; the nightly Trivy scans of source and image evaluate them |
 | V15.2.4 | Base and CI images are pinned by tag, not digest | Nightly image scans show base image CVEs; a stale digest would hide updates without a bot that bumps it |
 | V16.4.3 | Logs are stored on the same host (VictoriaLogs) | Single-node operation; no separate log host exists |
@@ -52,6 +53,8 @@ The last full verification ran on 2026-10-15: one reviewer per ASVS chapter grou
 | Upload tokens (`trv_…`) | CI uploads | 40 base58 characters from `SecureRandom` (≈ 234 bit); only the SHA-256 digest is stored | Database (digest), CI secret store (plaintext) | Mandatory expiry, at most `TOKEN_MAX_LIFETIME_DAYS`; revoke on suspicion |
 | OIDC client secret | Token request to Pocket ID | `client_secret_basic` over TLS | SOPS secret `trivista`, Pocket ID | Yearly in Pocket ID, then update the secret |
 | Database password | PostgreSQL role `metawave_trivista_user` | SCRAM-SHA-256 | SOPS secrets `trivista`, `metawave-trivista-creds` | Yearly: change both secrets together, CNPG applies the role password |
+| `TRIVY_SERVER_TOKEN` | Requests of the trivy client to `trivy server` (header `Trivy-Token`) | Shared secret of at least 32 characters, plain HTTP inside the cluster | SOPS secret `trivy-server`, read by both deployments | Yearly or on suspicion: change the secret, then restart `trivy-server` and `trivista` |
+| SMTP password | Alarm mails, SMTP AUTH PLAIN after STARTTLS | Password of the mailbox `trivista@metawave.ch` | SOPS secret `trivista-smtp`, mail server | Yearly: change it at the mail server, then update the secret |
 | TLS certificate | HTTPS | ECDSA P-256 from Let's Encrypt | cert-manager | Automatic, 90-day certificates |
 | SOPS age key | Decrypting the manifests' secrets | X25519 (age) | Flux secret `sops-age`, operator workstation | On suspicion: new key, then new values for every secret, because the old ciphertexts stay in the Git history |
 
@@ -103,7 +106,14 @@ Trivista needs a current browser (CSP nonces, `__Host-` cookies, import maps). O
 
 ## Outbound connections
 
-Trivista connects only to PostgreSQL and to the OIDC issuer (discovery, token, userinfo, JWKS). It never fetches URLs from reports; report links are shown as text unless they are absolute http(s) URLs.
+Trivista connects only to:
+
+- PostgreSQL and the OIDC issuer (discovery, token, userinfo, JWKS).
+- `trivy server` over plain HTTP inside the cluster, with the token (see *Accepted deviations*). The trivy client runs without the app's environment and in an empty directory, so it reads no configuration and no proxy and talks only to the server, which sends back findings for the package list.
+- The mail server for alarm mails on port 587: STARTTLS is required (`enable_starttls: :always`), the certificate is verified, and Trivista authenticates with AUTH PLAIN.
+- The CISA KEV catalog `https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json` (about 2 MB), fetched by `KevDownloadJob` with `Net::HTTP` through the allowlisting proxy in `http_proxy` (tinyproxy). The TLS certificate is verified, redirects are not followed, and only a 2xx answer counts. The proxy's allowlist is global for the cluster, so the pod could also reach hosts allowed for other pods; NetworkPolicies give it no other way out.
+
+`trivy server` downloads its vulnerability DB through the same proxy, only from `mirror.gcr.io`. Trivista never fetches URLs from reports; report links are shown as text unless they are absolute http(s) URLs.
 
 ## Data
 
@@ -136,4 +146,6 @@ Kept in the deployment repository (`apps/trivista` in `metawave/server`):
 - Traefik removes a client-sent `Client-IP` header; Rails would answer it with 500 as a spoofing attempt.
 - `PGSSLMODE=require` encrypts the connection to PostgreSQL.
 - The certificate uses an ECDSA P-256 key; the TLS option allows TLS 1.2 only with forward-secret AEAD suites.
-- Pods run with `seccompProfile: RuntimeDefault` and `automountServiceAccountToken: false`; the retention CronJob gets only the secrets it needs.
+- Pods run with `seccompProfile: RuntimeDefault` and `automountServiceAccountToken: false`.
+- Retention and the removal of expired sessions run inside the app pod (`config/recurring.yml`); there is no retention CronJob.
+- `trivy server` refuses to start without a token of at least 32 characters, and NetworkPolicies admit only the Trivista pod to it.

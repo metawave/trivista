@@ -32,7 +32,7 @@ Design decisions are documented in [`docs/adr/`](docs/adr), the vocabulary in [`
 
 ## Running
 
-Trivista is a Rails 8 app shipped as one Docker image and needs a PostgreSQL database. Migrations run on container start.
+Trivista is a Rails 8 app shipped as one Docker image and needs a PostgreSQL database and a `trivy server` of the same Trivy version (see *Operations*). Migrations run on container start.
 
 ```sh
 docker build -t trivista .
@@ -43,6 +43,7 @@ docker run -p 3000:80 \
   -e OIDC_CLIENT_ID=... -e OIDC_CLIENT_SECRET=... \
   -e OIDC_REDIRECT_URI=https://trivista.example.com/auth/openid_connect/callback \
   -e OIDC_LOGIN_GROUP=trivista_users \
+  -e TRIVY_SERVER_URL=http://trivy-server:4954 -e TRIVY_SERVER_TOKEN=... \
   trivista
 ```
 
@@ -70,8 +71,15 @@ The app expects TLS to be terminated in front of it (`assume_ssl`).
 | `TOKEN_MAX_LIFETIME_DAYS` | `365` | Upper bound for token expiry |
 | `MAX_FINDINGS_PER_REPORT` | `50000` | Larger reports are rejected (422) before they are processed |
 | `ARTIFACT_ACTIVITY_DAYS` | `30` | Artifacts without a scan in this window drop out of the project list counts |
-| `RETENTION_DAYS` | `90` | `bin/rails trivista:retention` removes expired sessions and the details (occurrences) of older scans and keeps their counts for the trends; the newest scan per branch and artifact stays complete; `0` turns it off |
-| `RAILS_MAX_THREADS` | `3` | Puma threads |
+| `RETENTION_DAYS` | `90` | The nightly retention removes the details (occurrences) of older scans and keeps their counts for the trends; the newest scan per branch and artifact stays complete; `0` turns it off |
+| `TRIVY_SERVER_URL` | | `trivy server` that evaluates the SBOMs, for example `http://trivy-server:4954` |
+| `TRIVY_SERVER_TOKEN` | required in production | Token of that `trivy server`; the app does not start in production without it |
+| `SMTP_ADDRESS`, `SMTP_PORT` | none, `587` | Mail server for alarm mails; Trivista requires STARTTLS and authenticates with SMTP AUTH |
+| `SMTP_USER_NAME`, `SMTP_PASSWORD` | | SMTP AUTH login |
+| `MAIL_FROM` | `trivista@localhost` | Sender of alarm mails; most mail servers accept only the SMTP login |
+| `http_proxy`, `https_proxy`, `no_proxy` | none | Outbound proxy for the KEV catalog; Ruby's `Net::HTTP` reads only `http_proxy`, also for https. With a proxy, list the OIDC issuer and the `trivy server` host in `no_proxy` |
+| `RAILS_MAX_THREADS` | `3` | Puma threads; the database pool holds ten more for Solid Queue |
+| `SOLID_QUEUE_IN_PUMA` | `1` in the image | Runs the background jobs inside Puma; unset, no job runs |
 | `RAILS_LOG_LEVEL` | `info` | |
 
 ### Identity provider
@@ -84,10 +92,12 @@ Trivista does not learn about offboarding in the identity provider. When someone
 
 - **Ingress**: allow request bodies up to `UPLOAD_MAX_BYTES` and the upload duration, enforce the limit there as well, and rate and connection limit uploads per IP. Puma buffers bodies before the token is checked.
 - **Temporary files**: uploads are buffered unsanitized before the allowlist is applied. Mount an ephemeral volume (`emptyDir`, ideally `medium: Memory`) at `/tmp` and set an `ephemeral-storage` limit.
-- **Memory**: one upload, report or SBOM, is parsed and imported per process at a time. A 50 MB report peaks at roughly 450 MB; plan about 1 GB per pod.
+- **Memory**: one upload, report or SBOM, or one evaluation is parsed and imported per process at a time. A 50 MB report peaks at roughly 450 MB; after a few SBOM uploads at the limit, Puma holds about 860 MB, and the `trivy sbom` of an evaluation runs beside it with up to 700 MB. Plan 2 GB per pod, including `/tmp` in memory.
+- **Jobs**: SBOM evaluations, alarm mails and the nightly tasks run in Solid Queue inside the Puma process, with one worker thread and their tables in the same database. Run one Puma process per pod (no `WEB_CONCURRENCY`). The nightly tasks (`config/recurring.yml`, UTC): KEV catalog at 01:00, evaluation of the SBOMs of default branches at 02:00, retention and removing expired sessions at 03:00.
+- **trivy server**: run `trivy server` with its own vulnerability DB updates and the token, reachable only from Trivista; the image contains the trivy client of the same version (`Dockerfile`, stage `trivy`). Update both in step.
 - **Health**: use `GET /up` for liveness and readiness probes. The image has no Docker `HEALTHCHECK`, Kubernetes ignores it anyway.
-- **Retention**: run `bin/rails trivista:retention` nightly with the app image and its environment (for example as a Kubernetes CronJob). Repeated scans of the same commit, such as nightly CI scans, store their findings again; retention keeps the occurrence quota from filling up.
-- **Database**: one database for app and cache. The database user needs `CREATEDB` only if the database does not exist yet.
+- **Retention**: runs nightly inside the app; `bin/rails trivista:retention` runs it by hand. Repeated scans of the same commit, such as nightly CI scans, store their findings again; retention keeps the occurrence quota from filling up.
+- **Database**: one database for app, cache and jobs. The database user needs `CREATEDB` only if the database does not exist yet.
 
 ## Uploading scans
 
@@ -185,7 +195,7 @@ mise exec -- trivy image --download-db-only
 mise exec -- bin/ci
 ```
 
-`mise.toml` provides Ruby, Trivy, pre-commit and the development environment variables; put personal overrides into `mise.local.toml`; `mise.local.toml.example` lists the identity provider settings for signing in locally. After clone, `pre-commit install` enables the git hooks. `bin/ci` runs setup, RuboCop, the audits, Brakeman and the tests. Notes for AI coding agents are in `AGENTS.md`. The model tests run `trivy sbom` against Trivy's local vulnerability DB and never update it; `trivy image --download-db-only` loads it once. CI installs Trivy from `mise.toml` with `jdx/mise-action` and caches the DB until `mise.toml` changes.
+`mise.toml` provides Ruby, Trivy, pre-commit and the development environment variables; put personal overrides into `mise.local.toml`; `mise.local.toml.example` lists the identity provider settings for signing in locally. After clone, `pre-commit install` enables the git hooks. `bin/ci` runs setup, RuboCop, the audits, Brakeman and the tests. Notes for AI coding agents are in `AGENTS.md`. The model tests run `trivy sbom` against Trivy's local vulnerability DB and never update it; `trivy image --download-db-only` loads it once. The job tests start their own `trivy server` on a free port with `--skip-db-update` and the memory cache backend. To evaluate SBOMs in development, start `mise run trivy:server` beside `bin/dev`; jobs run inside Puma as in production. CI installs Trivy from `mise.toml` with `jdx/mise-action` and caches the DB until `mise.toml` changes.
 
 `bin/screenshots` regenerates the screenshots above from demo data built on the Trivy report fixtures; it needs Google Chrome.
 

@@ -10,6 +10,10 @@ Rails.application.configure do
   config.x.retention_days = Integer(ENV.fetch("RETENTION_DAYS", 90))
   raise ArgumentError, "RETENTION_DAYS must not be negative" if config.x.retention_days.negative?
 
+  # SBOM evaluations run `trivy sbom` as a client of this trivy server (ADR 0011).
+  config.x.trivy_server_url = ENV["TRIVY_SERVER_URL"].presence
+  config.x.trivy_server_token = ENV["TRIVY_SERVER_TOKEN"].presence
+
   config.x.oidc.issuer = ENV["OIDC_ISSUER"]
   config.x.oidc.groups_claim = ENV.fetch("OIDC_GROUPS_CLAIM", "groups")
   config.x.oidc.login_group = ENV["OIDC_LOGIN_GROUP"].presence
@@ -22,5 +26,7 @@ Rails.application.configure do
     next if Rails.env.test? || ENV["SECRET_KEY_BASE_DUMMY"]
 
     raise "OIDC_LOGIN_GROUP must be set" if config.x.oidc.login_group.nil?
+    # trivy server answers every client when it runs without a token; production never talks to one like that.
+    raise "TRIVY_SERVER_TOKEN must be set" if Rails.env.production? && config.x.trivy_server_token.nil?
   end
 end
