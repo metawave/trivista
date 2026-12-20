@@ -16,6 +16,7 @@ class ProjectsController < ApplicationController
   def show
     @project = Project.visible_to(Current.user).find(params[:id])
     @repos = @project.repos.includes(:default_branch).order(:name).to_a
+    @sboms = Sbom.listed.where(branch: Branch.where(repo: @repos)).to_a
     @current_scans = Scan.current(@repos.filter_map(&:default_branch_id)).includes(:artifact, branch: :repo).to_a
     @current_counts = Scan.sum_counts(@current_scans.map(&:counts))
     @last_scans = Scan.joins(:branch).where(branches: { repo_id: @repos }).group("branches.repo_id").maximum(:created_at)

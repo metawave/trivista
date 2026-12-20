@@ -1,4 +1,4 @@
-# Deletes a project, repo, branch or scan with its findings data (ADR 0007).
+# Deletes a project, repo, branch or scan with its findings data (ADR 0007), or an SBOM, whose scans stay (ADR 0011).
 class Purge
   def initialize(record)
     @record = record
@@ -11,7 +11,7 @@ class Purge
       repo = record.repo if record.is_a?(Branch)
 
       record.destroy!
-      project.findings.where.missing(:occurrences).delete_all unless record.is_a?(Project)
+      project.findings.where.missing(:occurrences).delete_all unless record.is_a?(Project) || record.is_a?(Sbom)
       reapply_default_branch(repo) if repo
     end
     Rails.event.notify("trivista.deleted", record: record.class.name, id: record.id, project_id: project.id)
@@ -25,7 +25,7 @@ class Purge
       when Project then record
       when Repo then record.project
       when Branch then record.repo.project
-      when Scan then record.branch.repo.project
+      when Scan, Sbom then record.branch.repo.project
       end
     end
 

@@ -46,7 +46,7 @@
   <section class="panel panel--padded form">
     <h2>Chips, markers, status</h2>
     <div class="filter-group">
-      <span class="chip">push</span><span class="chip chip--dashed">unknown</span><span class="chip">v2.4.1</span>
+      <span class="chip">push</span><span class="chip chip--dashed">unknown</span><span class="chip chip--dashed chip--plain">no SBOM</span><span class="chip">v2.4.1</span>
       <span class="chip chip--fill"><%= icon(:branch, size: 12) %>main</span><span class="chip chip--fill chip--plain">Default Branch</span>
       <span class="mono">CVE-2024-45337</span><span class="marker">NEW</span>
     </div>
@@ -124,6 +124,7 @@
       <p class="flash" role="status"><%= icon(:notice) %>Project settings saved.</p>
       <p class="flash flash--alert" role="alert"><%= icon(:alert) %>Type the repo name to confirm.</p>
       <p class="flash flash--warning" role="alert"><%= icon(:warning) %>Copy the token now. It is shown only once.</p>
+      <%= sbom_warnings([ Sbom.new(uploaded_at: 3.days.ago) ]) %>
     </section>
     <section class="panel panel--padded form section-split__intro">
       <h2>Form</h2>

@@ -11,7 +11,7 @@ Dense, read-only developer UI: severity first, structure through borders. Three 
 - Severity owns the warm colors. Fills and on-colors come from `--sev-<level>` / `--sev-<level>-on`; the scale runs dark (CRITICAL) to light (UNKNOWN) so it reads in grayscale, and every severity mark carries its label or letter.
 - One accent (`--accent`) for links, primary actions, focus, selection and "new".
 - "No longer reported" stays neutral gray: it is not proof of a fix (CONTEXT.md: Diff), so it never borrows a success color.
-- Destructive actions are text-colored buttons (`btn--danger`), keeping red fills for severity. Deleting a project, repo or branch also asks for the typed name (`confirmed?`, ADR 0007).
+- Destructive actions are text-colored buttons (`btn--danger`), keeping red fills for severity. Deleting a project, repo or branch also asks for the typed name (`confirmed?`, ADR 0007); a scan or an SBOM asks in a confirm dialog.
 
 ## Type and layout
 
@@ -32,9 +32,11 @@ Forms that change data (settings, tokens, service accounts) keep regular fields 
 
 ## Building blocks
 
-Overviews (projects list, project) show `shared/count_tiles` and `shared/trend_panel`; the projects list puts the trend next to the top vulnerabilities in an `.overview-row` and sums only the projects its filters show. Detail pages of projects and repos open with a `.header-card`: `.header-card__field`s with an uppercase `.header-card__label` (name, branch, last scan), followed by page-level `.tabs.tabs--page`. Current findings come first; history sits in its own tab.
+Overviews (projects list, project) show `shared/count_tiles` and `shared/trend_panel`; the projects list puts the trend next to the top vulnerabilities in an `.overview-row` and sums only the projects its filters show. Detail pages of projects and repos open with a `.header-card`: `.header-card__field`s with an uppercase `.header-card__label` (name, branch, last scan), followed by page-level `.tabs.tabs--page`. Current findings come first; history and, on repos, the SBOMs sit in their own tabs.
 
-Helpers render the recurring pieces; reach for them before writing markup: `severity_counts`, `severity_badge`, `diff_chips`, `icon`, `logo`, `copy_button`, `nav_link`, `owner_label`, `visibility_label`. Inline SVG icons live in `ApplicationHelper::ICONS` (24 px stroke icons, `aria-hidden`). Icon-only buttons get an `aria-label`.
+Warnings about the page as a whole go between the header card and the tabs as `.flash--warning` (`warning`): on projects and repos with SBOMs an evaluation with a Trivy DB older than 48 hours and a KEV catalog downloaded more than 48 hours ago (`sbom_warnings`), on repos a Default Branch without SBOM (ADR 0011). In tables a missing value is a dashed chip (`unknown`, `not evaluated`, `no SBOM`), and an outdated one carries the `warning` icon and the word.
+
+Helpers render the recurring pieces; reach for them before writing markup: `severity_counts`, `severity_badge`, `diff_chips`, `icon`, `logo`, `copy_button`, `nav_link`, `owner_label`, `visibility_label`, `warning`, `sbom_warnings`. Inline SVG icons live in `ApplicationHelper::ICONS` (24 px stroke icons, `aria-hidden`). Icon-only buttons get an `aria-label`.
 
 ## Changing the system
 

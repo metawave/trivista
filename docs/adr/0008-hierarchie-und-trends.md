@@ -15,5 +15,6 @@ Jedes Repo hat einen Default Branch: `main`, sonst `master`, sonst der erste hoc
 ## Consequences
 
 - Ein umbenannter Branch beginnt eine neue Historie; in Git gelöschte Branches bleiben erhalten, bis sie in Trivista gelöscht werden (ADR 0007).
+- Hat der Default Branch keine SBOM, etwa nach einem Wechsel ohne Push, wird er weder nachts ausgewertet noch alarmiert (ADR 0011); Repo-Seite und Repo-Liste des Projects weisen darauf hin.
 - Zwei verschiedene Images mit gleichem Namen ohne Tag gelten als dasselbe Artifact; unterschiedlich geschriebene Referenzen auf dasselbe Image (`app` vs. `registry.example.com/app`) als verschiedene.
 - Kein stabiler Trend bei Image-Tar-Inputs mit Version im Dateinamen und bei fs-Scans, deren Pfad Build-IDs enthält. Die README empfiehlt `trivy fs .`; ein optionales Upload-Feld `artifact`, das den Namen überschreibt, ist der Upgrade-Pfad. Solche verwaisten Artifacts fallen nach 30 Tagen aus den Zählern der Projektliste.

@@ -108,7 +108,7 @@ Trivista connects only to PostgreSQL and to the OIDC issuer (discovery, token, u
 | Data | Class | Kept |
 |---|---|---|
 | Findings, occurrences, scans | Confidential: they show where systems are weak | Details 90 days (`RETENTION_DAYS`), counts as long as the project exists |
-| SBOMs: packages with versions and PURLs, ignore rules with their reasons | Confidential: they show which components run where and which findings are accepted | Until the next upload for the same branch and artifact replaces them, or until branch, repo or project are deleted |
+| SBOMs: packages with versions and PURLs, ignore rules with their reasons | Confidential: they show which components run where and which findings are accepted | Until the next upload for the same branch and artifact replaces them, a manager deletes them, the nightly run removes them (branches other than the Default Branch, a day after the upload), or branch, repo or project are deleted |
 | Upload token digests | Secret | Until the service account is deleted |
 | Alarm addresses of projects | Personal: an address can name a person | Until a manager changes it or the project is deleted |
 | Alarm mails: finding identifiers, severities, names of project, repo, branch and artifact | Confidential, but no finding details, versions or paths (ADR 0011) | In the recipients' mailboxes, outside Trivista |
