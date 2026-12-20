@@ -25,8 +25,8 @@ Rails 8 / PostgreSQL app that collects Trivy reports from CI and shows the findi
 ## Gotchas
 
 - Minitest 6 has no `stub`; swap the collaborator explicitly (for example `Rails.cache = ActiveSupport::Cache::NullStore.new`, restored in `ensure`).
-- The app refuses to boot without `OIDC_LOGIN_GROUP`, also for `bin/rails runner` and `console`, and in production without `TRIVY_SERVER_TOKEN`.
-- Jobs run in Solid Queue inside Puma on the app's own database connection, so `perform_later` inside a transaction commits or rolls back with it; tests use the `:test` adapter. A Puma that a test spawns inherits `SOLID_QUEUE_IN_PUMA` from mise and starts Solid Queue unless the test unsets it.
+- The app refuses to boot without `OIDC_LOGIN_GROUP`, also for `bin/rails runner` and `console`, and in production without `TRIVY_SERVER_URL` and `TRIVY_SERVER_TOKEN`.
+- Jobs run in Solid Queue inside Puma on the app's own database connection, so `perform_later` inside a transaction commits or rolls back with it (`ApplicationJob` keeps `enqueue_after_transaction_commit` false); tests use the `:test` adapter, and `production_boot_test.rb` checks the shared connection pool. A Puma that a test spawns inherits `SOLID_QUEUE_IN_PUMA` from mise and starts Solid Queue unless the test unsets it.
 - Puma validates `config/recurring.yml` at start: a task whose job class is missing stops Puma.
 - Puma enforces the upload body limit before Rails; Rails-level size checks come too late.
 - Production assumes TLS (`assume_ssl`); signing in to the production image over plain http fails the CSRF origin check.

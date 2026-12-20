@@ -26,7 +26,10 @@ Rails.application.configure do
     next if Rails.env.test? || ENV["SECRET_KEY_BASE_DUMMY"]
 
     raise "OIDC_LOGIN_GROUP must be set" if config.x.oidc.login_group.nil?
-    # trivy server answers every client when it runs without a token; production never talks to one like that.
-    raise "TRIVY_SERVER_TOKEN must be set" if Rails.env.production? && config.x.trivy_server_token.nil?
+    next unless Rails.env.production?
+
+    # Every SBOM evaluation needs trivy server, and one without a token answers every client (ADR 0011).
+    raise "TRIVY_SERVER_URL must be set" if config.x.trivy_server_url.nil?
+    raise "TRIVY_SERVER_TOKEN must be set" if config.x.trivy_server_token.nil?
   end
 end
