@@ -21,7 +21,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_20_100200) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.index ["project_id", "category", "name"], name: "index_artifacts_on_project_id_and_category_and_name", unique: true
-    t.check_constraint "category::text = ANY (ARRAY['container_image'::character varying, 'source'::character varying, 'vm'::character varying, 'cyclonedx'::character varying, 'spdx'::character varying, 'aws_account'::character varying]::text[])", name: "artifacts_category_known"
+    t.check_constraint "category::text = ANY (ARRAY['container_image'::character varying::text, 'source'::character varying::text, 'vm'::character varying::text, 'cyclonedx'::character varying::text, 'spdx'::character varying::text, 'aws_account'::character varying::text])", name: "artifacts_category_known"
   end
 
   create_table "branches", force: :cascade do |t|
@@ -39,7 +39,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_20_100200) do
     t.datetime "created_at", null: false
     t.index ["artifact_id", "finding_id", "reason"], name: "index_finding_alarms_on_artifact_id_and_finding_id_and_reason", unique: true
     t.index ["finding_id"], name: "index_finding_alarms_on_finding_id"
-    t.check_constraint "reason::text = ANY (ARRAY['critical'::character varying, 'kev'::character varying]::text[])", name: "finding_alarms_reason_known"
+    t.check_constraint "reason::text = ANY (ARRAY['critical'::character varying::text, 'kev'::character varying::text])", name: "finding_alarms_reason_known"
   end
 
   create_table "findings", force: :cascade do |t|
@@ -65,7 +65,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_20_100200) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.index ["project_id", "fingerprint"], name: "index_findings_on_project_id_and_fingerprint", unique: true
-    t.check_constraint "finding_type::text = ANY (ARRAY['vulnerability'::character varying, 'misconfiguration'::character varying, 'secret'::character varying, 'license'::character varying]::text[])", name: "findings_type_known"
+    t.check_constraint "finding_type::text = ANY (ARRAY['vulnerability'::character varying::text, 'misconfiguration'::character varying::text, 'secret'::character varying::text, 'license'::character varying::text])", name: "findings_type_known"
   end
 
   create_table "kev_downloads", force: :cascade do |t|
@@ -95,7 +95,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_20_100200) do
     t.text "ignore_statement"
     t.index ["finding_id"], name: "index_occurrences_on_finding_id"
     t.index ["scan_id", "finding_id", "installed_version", "location"], name: "index_occurrences_identity", unique: true, nulls_not_distinct: true
-    t.check_constraint "severity::text = ANY (ARRAY['CRITICAL'::character varying, 'HIGH'::character varying, 'MEDIUM'::character varying, 'LOW'::character varying, 'UNKNOWN'::character varying]::text[])", name: "occurrences_severity_known"
+    t.check_constraint "severity::text = ANY (ARRAY['CRITICAL'::character varying::text, 'HIGH'::character varying::text, 'MEDIUM'::character varying::text, 'LOW'::character varying::text, 'UNKNOWN'::character varying::text])", name: "occurrences_severity_known"
   end
 
   create_table "owners", force: :cascade do |t|
@@ -119,7 +119,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_20_100200) do
     t.datetime "updated_at", null: false
     t.string "alarm_email"
     t.index ["owner_id", "name"], name: "index_projects_on_owner_id_and_name", unique: true
-    t.check_constraint "visibility::text = ANY (ARRAY['user'::character varying, 'group'::character varying, 'public'::character varying]::text[])", name: "projects_visibility_known"
+    t.check_constraint "visibility::text = ANY (ARRAY['user'::character varying::text, 'group'::character varying::text, 'public'::character varying::text])", name: "projects_visibility_known"
   end
 
   create_table "repos", force: :cascade do |t|
@@ -148,7 +148,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_20_100200) do
     t.index ["artifact_id"], name: "index_sboms_on_artifact_id"
     t.index ["branch_id", "artifact_id"], name: "index_sboms_on_branch_id_and_artifact_id", unique: true
     t.index ["service_account_id"], name: "index_sboms_on_service_account_id"
-    t.check_constraint "trigger::text = ANY (ARRAY['push'::character varying, 'tag'::character varying, 'schedule'::character varying, 'manual'::character varying, 'pr'::character varying, 'unknown'::character varying]::text[])", name: "sboms_trigger_known"
+    t.check_constraint "trigger::text = ANY (ARRAY['push'::character varying::text, 'tag'::character varying::text, 'schedule'::character varying::text, 'manual'::character varying::text, 'pr'::character varying::text, 'unknown'::character varying::text])", name: "sboms_trigger_known"
   end
 
   create_table "scans", force: :cascade do |t|
@@ -172,7 +172,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_20_100200) do
     t.index ["artifact_id"], name: "index_scans_on_artifact_id"
     t.index ["branch_id", "artifact_id", "created_at", "id"], name: "index_scans_for_predecessor"
     t.index ["service_account_id"], name: "index_scans_on_service_account_id"
-    t.check_constraint "trigger::text = ANY (ARRAY['push'::character varying, 'tag'::character varying, 'schedule'::character varying, 'manual'::character varying, 'pr'::character varying, 'unknown'::character varying]::text[])", name: "scans_trigger_known"
+    t.check_constraint "trigger::text = ANY (ARRAY['push'::character varying::text, 'tag'::character varying::text, 'schedule'::character varying::text, 'manual'::character varying::text, 'pr'::character varying::text, 'unknown'::character varying::text])", name: "scans_trigger_known"
   end
 
   create_table "service_accounts", force: :cascade do |t|

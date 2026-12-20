@@ -1,8 +1,5 @@
 require "test_helper"
 
-# FindingAlarmJob comes with the alarm part of ADR 0011; until it is merged, a stand-in takes the job.
-FindingAlarmJob = Class.new(ApplicationJob) { def perform(scan) = nil } unless defined?(FindingAlarmJob)
-
 # Runs `trivy sbom` against a local trivy server (TrivyServer in test_helper.rb).
 class SbomEvaluationJobTest < ActiveJob::TestCase
   setup do
