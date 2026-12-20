@@ -40,6 +40,30 @@ class TrivyCompatibilityTest < ActiveSupport::TestCase
     assert_equal ignored, trivy_findings(sbom, ignore: stored.to_yaml)
   end
 
+  # ExperimentalModifiedFindings is experimental in Trivy; this catches a format change on an upgrade (ADR 0011).
+  test "the parser reads findings of every type that the installed trivy ignores" do
+    Dir.mktmpdir do |dir|
+      FileUtils.mkdir_p([ "#{dir}/node_modules/gpl-lib", "#{dir}/config" ])
+      File.write("#{dir}/package-lock.json", { lockfileVersion: 3, packages: { "" => { dependencies: { lodash: "4.17.20" } },
+        "node_modules/lodash" => { version: "4.17.20" }, "node_modules/gpl-lib" => { version: "1.0.0", license: "GPL-3.0" } } }.to_json)
+      File.write("#{dir}/node_modules/gpl-lib/package.json", { name: "gpl-lib", version: "1.0.0", license: "GPL-3.0" }.to_json)
+      File.write("#{dir}/Dockerfile", "FROM alpine:3.18.0\n")
+      File.write("#{dir}/config/settings.env", "AWS_ACCESS_KEY_ID=AKIAZZZZZZZZZZZZZZZZ\n")
+      rules = { "vulnerabilities" => "CVE-2021-23337", "misconfigurations" => "DS-0002", "secrets" => "aws-access-key-id",
+        "licenses" => "GPL-3.0-only" }
+      File.write("#{dir}/ignore.yaml", rules.transform_values { [ { "id" => it, "statement" => "reason for #{it}" } ] }.to_yaml)
+
+      output, errors, status = Open3.capture3("trivy", "fs", "--quiet", "--format", "json", "--scanners", "vuln,misconfig,secret,license",
+        "--skip-db-update", "--skip-check-update", "--skip-version-check", "--disable-telemetry", "--show-suppressed",
+        "--ignorefile", "ignore.yaml", ".", chdir: dir)
+      assert status.success?, "trivy fs failed: #{errors}"
+
+      ignored = TrivyReport.parse(output).findings.select { it.observation[:ignored] }
+      assert_equal rules.values.sort, ignored.map { it.attributes[:identifier] }.uniq.sort
+      assert_equal rules.values.map { "reason for #{it}" }.sort, ignored.map { it.observation[:ignore_statement] }.uniq.sort
+    end
+  end
+
   private
     # Runs in an empty directory so that no trivy.yaml or .trivyignore of the checkout applies, and never updates the DB.
     def trivy_findings(sbom, ignore: nil)

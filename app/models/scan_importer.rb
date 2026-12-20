@@ -2,7 +2,8 @@
 class ScanImporter
   FINDING_COLUMNS = %i[identifier namespace misconfiguration_type pkg_name target resource provider service category
     title description resolution primary_url references published_at last_modified_at].freeze
-  OCCURRENCE_COLUMNS = %i[installed_version location fixed_version status severity start_line end_line confidence].freeze
+  OCCURRENCE_COLUMNS = %i[installed_version location fixed_version status severity start_line end_line confidence
+    ignored ignore_statement].freeze
   BATCH_SIZE = 1000
 
   def initialize(branch:, service_account:, commit_sha:, tag: nil, trigger: "unknown")
@@ -63,8 +64,9 @@ class ScanImporter
       rows.each_slice(BATCH_SIZE) { Occurrence.insert_all!(it) }
     end
 
+    # Ignored findings stay out of the counts, and so out of the trends (ADR 0011).
     def counts(findings)
-      findings.group_by(&:fingerprint).values.map { most_severe(it) }
+      findings.reject { it.observation[:ignored] }.group_by(&:fingerprint).values.map { most_severe(it) }
         .group_by(&:finding_type)
         .transform_values { |same_type| same_type.map { it.observation[:severity] }.tally }
     end

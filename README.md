@@ -117,6 +117,7 @@ Recommendations:
 - Trivy scans only vulnerabilities and secrets by default; pass `--scanners vuln,misconfig,secret,license` for all finding types.
 - Keep the scan configuration of an artifact stable. Trivista cannot tell a fixed finding from one that is no longer scanned for, so the diff says *no longer reported*.
 - Scan with `trivy fs .` from the checkout root. Paths containing build IDs create a new artifact per build.
+- With `--show-suppressed`, findings suppressed by an ignore rule are uploaded too. Trivista lists them as ignored with the rule's `statement`, keeps them in the diff and leaves them out of counts, trends and top vulnerabilities; they count toward the findings limit.
 - `--list-all-pkgs=false` makes reports smaller; the package list of a report is not stored, packages come with the SBOM.
 - Tag scans belong to the default branch: send the default branch as `branch` and the tag as `tag`. Pull request scans belong to their source branch.
 

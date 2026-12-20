@@ -65,7 +65,7 @@ Ein einzelner Trivy-Befund vom Typ Vulnerability, Misconfiguration, Secret oder 
 _Avoid_: Issue, Alert, Package
 
 **Occurrence**:
-Ein Auftreten eines Findings in einem Scan und Artifact, mit den dort beobachteten Werten wie installierter Version, Fundort und Severity.
+Ein Auftreten eines Findings in einem Scan und Artifact, mit den dort beobachteten Werten wie installierter Version, Fundort und Severity. Unterdrückt eine Ignore-Regel sie, ist sie ignoriert: Sie erscheint mit Begründung in Listen und Diff, aber nicht in Zählern, Trends und Top Vulnerabilities.
 _Avoid_: Instance, Hit
 
 **Severity**:

@@ -69,6 +69,9 @@ class TrivyReport
   LONG_TEXT_LIMIT = 10_000
   REFERENCE_LIMIT = 50
 
+  FINDING_TYPES = { "vulnerability" => "Vulnerabilities", "misconfiguration" => "Misconfigurations",
+    "secret" => "Secrets", "license" => "Licenses" }.freeze
+  FINDING_LISTS = [ *FINDING_TYPES.values, "ExperimentalModifiedFindings" ].freeze
   ARTIFACT_CATEGORIES = {
     "container_image" => "container_image", "filesystem" => "source", "repository" => "source",
     "vm" => "vm", "cyclonedx" => "cyclonedx", "spdx" => "spdx", "aws_account" => "aws_account"
@@ -77,26 +80,28 @@ class TrivyReport
   BUILTIN_CHECK_ID = /\A([A-Z]+)-?0*(\d+)\z/
 
   attr_reader :artifact_category, :artifact_name, :reported_artifact_type, :reported_artifact_name,
-    :schema_version, :report_created_at, :trivy_version, :os_family, :os_name, :findings
+    :schema_version, :report_created_at, :trivy_version, :vulnerability_db_updated_at, :os_family, :os_name, :findings
 
   # Every array, object and comma becomes Ruby objects; the budget bounds parser memory before parsing (ASVS V5.2.1).
   # Real reports have one such character per 35 to 60 bytes, so a full 50 MB upload stays far below it.
   MAX_JSON_NODES = 5_000_000
 
-  def self.parse(json)
+  # An evaluation of a stored SBOM passes the name of its artifact (ADR 0011): it replaces the scanned file,
+  # a temporary path, as ArtifactName and at the start of every Target.
+  def self.parse(json, artifact_name: nil)
     raise UnsupportedReport, "report structure is too large" if json.count("{[,") > MAX_JSON_NODES
 
-    new(JSON.parse(json))
+    new(JSON.parse(json), artifact_name:)
   rescue JSON::ParserError
     raise InvalidReport, "Trivy report is not valid JSON"
   end
 
-  def initialize(document)
+  def initialize(document, artifact_name: nil)
     raise InvalidReport, "Trivy report must be a JSON object" unless document.is_a?(Hash)
     raise UnsupportedReport, "trivy k8s reports are not supported" if document.key?("ClusterName")
     raise UnsupportedReport, "only Trivy reports with SchemaVersion 2 are supported" unless document["SchemaVersion"] == 2
 
-    read_metadata(document)
+    read_metadata(document, artifact_name)
     results = list(document["Results"])
     reject_oversized(results)
     @findings = results.flat_map { findings_of(it) }
@@ -109,20 +114,25 @@ class TrivyReport
   private
     # Bounds memory before findings are projected; many tiny entries fit into a small upload (ADR 0004).
     def reject_oversized(results)
-      count = results.sum { |result| %w[Vulnerabilities Misconfigurations Secrets Licenses].sum { list(result[it]).size } }
+      count = results.sum { |result| FINDING_LISTS.sum { list(result[it]).size } }
       return if count <= Rails.configuration.x.max_findings_per_report
 
       raise UnsupportedReport, "report has more than #{Rails.configuration.x.max_findings_per_report} findings"
     end
 
-    def read_metadata(document)
+    def read_metadata(document, given_artifact_name)
       @schema_version = document["SchemaVersion"]
       @reported_artifact_type = string(document["ArtifactType"])
       @artifact_category = ARTIFACT_CATEGORIES.fetch(reported_artifact_type) { raise UnsupportedReport, "unsupported ArtifactType" }
-      @reported_artifact_name = key(sanitize_url(text(document["ArtifactName"]) || raise(InvalidReport, "ArtifactName is missing")))
+      @scanned_name = key(sanitize_url(text(document["ArtifactName"]) || raise(InvalidReport, "ArtifactName is missing")))
+      @renamed = !given_artifact_name.nil?
+      @reported_artifact_name = @renamed ? key(given_artifact_name) : @scanned_name
       @artifact_name = image? ? strip_image_tag(reported_artifact_name) : reported_artifact_name
       @report_created_at = time(document["CreatedAt"])
-      @trivy_version = string(object(document["Trivy"])["Version"])
+      trivy = object(document["Trivy"])
+      @trivy_version = string(trivy["Version"])
+      # Set when trivy ran as client of trivy server, the age of its vulnerability DB (ADR 0011)
+      @vulnerability_db_updated_at = time(object(object(trivy["Server"])["VulnerabilityDB"])["UpdatedAt"])
       os = object(object(document["Metadata"])["OS"])
       @os_family = string(os["Family"])
       @os_name = string(os["Name"])
@@ -130,11 +140,33 @@ class TrivyReport
 
     def findings_of(result)
       context = { target: normalize_target(key(result["Target"])), result_class: key(result["Class"]), result_type: key(result["Type"]) }
+      reported = FINDING_TYPES.flat_map { |finding_type, list_name| findings_in(finding_type, list(result[list_name]), **context) }
 
-      list(result["Vulnerabilities"]).map { vulnerability(it, **context) } +
-        list(result["Misconfigurations"]).select { it["Status"] == "FAIL" }.map { misconfiguration(it, **context) } +
-        list(result["Secrets"]).map { secret(it, **context) } +
-        list(result["Licenses"]).map { license(it, **context) }
+      reported.map { ignored(it, false, nil) } + ignored_findings(result, **context)
+    end
+
+    # Findings suppressed by an ignore rule, with --show-suppressed only; Trivy marks the field experimental (ADR 0011).
+    # Other statuses come from VEX documents, which Trivista does not take over.
+    def ignored_findings(result, **context)
+      list(result["ExperimentalModifiedFindings"]).filter_map do |modified|
+        next unless modified["Status"] == "ignored" && FINDING_TYPES.key?(modified["Type"])
+
+        findings_in(modified["Type"], [ object(modified["Finding"]) ], **context).first
+          &.then { ignored(it, true, string(modified["Statement"])) }
+      end
+    end
+
+    def findings_in(finding_type, entries, **context)
+      case finding_type
+      when "vulnerability" then entries.map { vulnerability(it, **context) }
+      when "misconfiguration" then entries.select { it["Status"] == "FAIL" }.map { misconfiguration(it, **context) }
+      when "secret" then entries.map { secret(it, **context) }
+      when "license" then entries.map { license(it, **context) }
+      end
+    end
+
+    def ignored(finding, ignored, ignore_statement)
+      finding.with(observation: finding.observation.merge(ignored:, ignore_statement:))
     end
 
     def vulnerability(entry, target:, result_class:, result_type:)
@@ -199,9 +231,9 @@ class TrivyReport
     end
 
     def normalize_target(target)
-      return target unless image? && target&.start_with?(reported_artifact_name)
+      return target unless (image? || @renamed) && target&.start_with?(@scanned_name)
 
-      artifact_name + target.delete_prefix(reported_artifact_name)
+      artifact_name + target.delete_prefix(@scanned_name)
     end
 
     def normalize_builtin_id(identifier)

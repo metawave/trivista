@@ -6,8 +6,9 @@ Trivy-Reports können Secrets an vielen Stellen im Klartext enthalten: in den Ko
 
 | Ebene | Felder |
 |---|---|
-| Report | `SchemaVersion`, `CreatedAt`, `ArtifactName` (bei URLs nur `scheme://host/path`, ohne Userinfo, Query und Fragment), `ArtifactType`, `Metadata.OS.Family`, `Metadata.OS.Name`, `Trivy.Version` |
+| Report | `SchemaVersion`, `CreatedAt`, `ArtifactName` (bei URLs nur `scheme://host/path`, ohne Userinfo, Query und Fragment), `ArtifactType`, `Metadata.OS.Family`, `Metadata.OS.Name`, `Trivy.Version`, `Trivy.Server.VulnerabilityDB.UpdatedAt` (nur für die SBOM-Zeile, ADR 0011) |
 | Result | `Target`, `Class`, `Type` |
+| Ignoriertes Finding (`ExperimentalModifiedFindings`) | `Type`, `Status` (nur `ignored`), `Statement`, aus `Finding` die Felder seines Typs |
 | Vulnerability | `VulnerabilityID`, `PkgName`, `PkgPath`, `InstalledVersion`, `FixedVersion`, `Status`, `Severity`, `Title`, `Description`, `PrimaryURL`, `References`, `PublishedDate`, `LastModifiedDate` |
 | Misconfiguration | `ID`, `Namespace`, `Type`, `Title`, `Description`, `Resolution`, `Severity`, `Status`, `PrimaryURL`, `References`, `CauseMetadata.Resource`, `CauseMetadata.Provider`, `CauseMetadata.Service`, `CauseMetadata.StartLine`, `CauseMetadata.EndLine` |
 | Secret | `RuleID`, `Category`, `Severity`, `Title`, `StartLine`, `EndLine` |

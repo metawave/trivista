@@ -120,4 +120,71 @@ for image in alpine:3.18.0 debian:11.6-slim rockylinux:8.7-minimal; do
   trivy image --quiet --format cyclonedx --output "$out_dir/sbom-${image%%:*}.cdx.json" "$image"
 done
 
+# Ignored findings of every type with their statements, listed by Trivy under ExperimentalModifiedFindings (ADR 0011)
+ignored_dir="$work_dir/ignored"
+mkdir -p "$ignored_dir/node_modules/gpl-lib" "$ignored_dir/config"
+
+cat > "$ignored_dir/package-lock.json" <<'JSON'
+{
+  "name": "fixture",
+  "lockfileVersion": 3,
+  "packages": {
+    "": { "name": "fixture", "dependencies": { "lodash": "4.17.20", "gpl-lib": "1.0.0" } },
+    "node_modules/lodash": { "version": "4.17.20" },
+    "node_modules/gpl-lib": { "version": "1.0.0", "license": "GPL-3.0" }
+  }
+}
+JSON
+
+cat > "$ignored_dir/node_modules/gpl-lib/package.json" <<'JSON'
+{ "name": "gpl-lib", "version": "1.0.0", "license": "GPL-3.0" }
+JSON
+
+cat > "$ignored_dir/Dockerfile" <<'DOCKERFILE'
+FROM alpine:3.18.0
+ADD app.tar.gz /app
+DOCKERFILE
+
+cat > "$ignored_dir/config/settings.env" <<'ENV'
+AWS_ACCESS_KEY_ID=AKIAZZZZZZZZZZZZZZZZ
+DATABASE_PASSWORD=ignored-context-line-password
+ENV
+
+cat > "$ignored_dir/.trivyignore.yaml" <<'YAML'
+vulnerabilities:
+  - id: CVE-2021-23337
+    statement: lodash templates are not used
+misconfigurations:
+  - id: DS-0002
+    statement: the image drops privileges at runtime
+secrets:
+  - id: aws-access-key-id
+    statement: fake key of a test fixture
+licenses:
+  - id: GPL-3.0-only
+    statement: internal tool, not distributed
+YAML
+
+(cd "$ignored_dir" && trivy fs --quiet --format json --scanners vuln,misconfig,secret,license --show-suppressed \
+  --ignorefile .trivyignore.yaml --output "$out_dir/fs-ignored.json" .)
+
+# An evaluation called like the evaluation job (ADR 0011): trivy sbom as client of trivy server, sbom.json in an empty directory
+evaluation_dir="$work_dir/evaluation"
+mkdir -p "$evaluation_dir"
+cp "$out_dir/sbom-alpine.cdx.json" "$evaluation_dir/sbom.json"
+cat > "$evaluation_dir/trivyignore.yaml" <<'YAML'
+vulnerabilities:
+  - id: CVE-2022-48174
+    statement: busybox is not reachable from outside
+YAML
+
+trivy server --listen 127.0.0.1:4979 --token fixture-token &
+server_pid=$!
+trap 'kill "$server_pid" 2>/dev/null || true; rm -rf "$work_dir"; docker rmi -f trivista-fixture:1.0.0 >/dev/null 2>&1 || true' EXIT
+until curl -sf http://127.0.0.1:4979/healthz >/dev/null; do sleep 1; done
+
+(cd "$evaluation_dir" && TRIVY_TOKEN=fixture-token trivy sbom --server http://127.0.0.1:4979 --quiet --format json \
+  --skip-version-check --disable-telemetry --show-suppressed --list-all-pkgs=false --ignorefile trivyignore.yaml \
+  --output "$out_dir/sbom-evaluation.json" sbom.json)
+
 echo "Fixtures written to $out_dir"
