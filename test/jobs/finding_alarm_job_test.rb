@@ -27,6 +27,19 @@ class FindingAlarmJobTest < ActiveJob::TestCase
       FindingAlarm.where(artifact: @scan.artifact).order(:finding_id).pluck(:finding_id, :reason)
   end
 
+  test "marks KEV findings whose occurrences are all ignored, with the severity of the others" do
+    mixed = add_finding("CVE-2024-1003", severity: "CRITICAL", ignored: true)
+    @scan.occurrences.create!(finding: mixed, severity: "HIGH", installed_version: "2.0", location: "/srv/app/lib")
+    KnownExploitedVulnerability.create!(cve_id: "CVE-2024-1003")
+
+    FindingAlarmJob.perform_now(@scan)
+
+    body = ActionMailer::Base.deliveries.last.body.to_s
+    assert_match(/^CVE-2024-1000  CRITICAL\r?$/, body)
+    assert_match(/^CVE-2024-1002  HIGH      KEV  ignored\r?$/, body)
+    assert_match(/^CVE-2024-1003  HIGH      KEV\r?$/, body)
+  end
+
   test "the mail carries identifiers and severities, no finding details" do
     FindingAlarmJob.perform_now(@scan)
 

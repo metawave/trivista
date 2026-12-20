@@ -1,6 +1,6 @@
 require "net/smtp"
 
-# Mails the alarm of an evaluation on a default branch; the evaluation enqueues it after the import (ADR 0011).
+# Mails the alarm of an evaluation on a Default Branch; the evaluation enqueues it after the import (ADR 0011).
 # The records follow the delivery and no transaction spans both: a mail that never left alarms again with the next
 # evaluation, a crash between delivery and records sends it twice.
 class FindingAlarmJob < ApplicationJob

@@ -123,7 +123,7 @@ Trivista connects only to:
 | SBOMs: packages with versions and PURLs, ignore rules with their reasons | Confidential: they show which components run where and which findings are accepted | Until the next upload for the same branch and artifact replaces them, a manager deletes them, the nightly run removes them (branches other than the Default Branch, a day after the upload), or branch, repo or project are deleted |
 | Upload token digests | Secret | Until the service account is deleted |
 | Alarm addresses of projects | Personal: an address can name a person | Until a manager changes it or the project is deleted |
-| Alarm mails: finding identifiers, severities, names of project, repo, branch and artifact | Confidential, but no finding details, versions or paths (ADR 0011) | In the recipients' mailboxes, outside Trivista |
+| Alarm mails: finding identifiers, severities, whether a KEV finding is ignored, names of project, repo, branch and artifact | Confidential, but no finding details, versions or paths (ADR 0011) | In the recipients' mailboxes, outside Trivista |
 | Users: issuer, subject, name, groups | Personal | Until deleted by an admin |
 | Sessions: IP address, browser | Personal | Until they end; expired rows are removed nightly |
 

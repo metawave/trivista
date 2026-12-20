@@ -34,7 +34,7 @@
   <section class="panel panel--padded section-split">
     <div class="section-split__intro">
       <h2>Alarm</h2>
-      <span class="note">Mails new CRITICAL and known exploited findings from the evaluated SBOMs of default branches; an ignore suppresses only the CRITICAL alarm. Without an address, no alarm is sent.</span>
+      <span class="note">Mails new CRITICAL and known exploited findings from the evaluated SBOMs of Default Branches; an ignore suppresses only the CRITICAL alarm. Without an address, no alarm is sent.</span>
     </div>
     <%= form_with model: @project, class: "section-split__body form" do |form| %>
       <% @project.errors.full_messages_for(:alarm_email).each do |message| %>

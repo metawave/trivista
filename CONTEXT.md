@@ -99,7 +99,7 @@ _Avoid_: Cleanup, Archivierung
 ### Alarm
 
 **Alarm**:
-Mail an die Alarm-Adresse eines Projects, wenn die Auswertung einer SBOM auf einem Default Branch ein Finding findet, das `CRITICAL` und nicht ignoriert ist oder im KEV-Katalog steht, und das für dieses Artifact aus diesem Grund noch nicht alarmiert hat. Nennt nur Kennungen, Severities, Project, Repo, Branch und Artifact.
+Mail an die Alarm-Adresse eines Projects, wenn die Auswertung einer SBOM auf einem Default Branch ein Finding findet, das `CRITICAL` und nicht ignoriert ist oder im KEV-Katalog steht, und das für dieses Artifact aus diesem Grund noch nicht alarmiert hat. Nennt nur Kennungen, Severities, ob ein KEV-Finding ignoriert ist, sowie Project, Repo, Branch und Artifact.
 _Avoid_: Notification, Alert, Benachrichtigung
 
 **Alarm-Adresse**:
