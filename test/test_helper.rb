@@ -17,6 +17,9 @@ module ActiveSupport
 
     # Setup all fixtures in test/fixtures/*.yml for all tests in alphabetical order.
     fixtures :all
+
+    # The memory cache store outlives a test; rate-limit counters from one test would otherwise hit the next.
+    setup { Rails.cache.clear }
   end
 end
 

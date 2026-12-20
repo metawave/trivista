@@ -3,10 +3,6 @@ require "test_helper"
 class ApiSbomsTest < ActionDispatch::IntegrationTest
   SHOP_TOKEN = "shop-ci-secret"
 
-  setup do
-    Rails.cache.clear
-  end
-
   test "stores the projected SBOM and its ignore rules with the upload fields" do
     freeze_time do
       assert_difference -> { Sbom.count } do

@@ -3,10 +3,6 @@ require "test_helper"
 class ApiScansTest < ActionDispatch::IntegrationTest
   SHOP_TOKEN = "shop-ci-secret"
 
-  setup do
-    Rails.cache.clear
-  end
-
   test "imports a report and points to the new scan" do
     assert_difference -> { branches(:shop_backend_main).scans.count } do
       upload
