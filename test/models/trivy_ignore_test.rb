@@ -27,6 +27,7 @@ class TrivyIgnoreTest < ActiveSupport::TestCase
       "2024-03-01 10:00:00" => "2024-03-01T10:00:00Z",
       "'2024-03-01T10:00:00Z'" => "2024-03-01T10:00:00Z",
       %("2024-03-01T10:00:00.5+01:00") => "2024-03-01T09:00:00Z",
+      "9999-12-31T10:00:00-02:00" => "9999-12-31T12:00:00Z",
       "~" => nil,
       "" => nil
     }.each do |raw, expected|
@@ -60,6 +61,14 @@ class TrivyIgnoreTest < ActiveSupport::TestCase
     assert_raises(TrivyReport::UnsupportedReport) { TrivyIgnore.parse(yaml + rule) }
   end
 
+  test "rejects deeply nested flow collections before parsing, a flow-style file of full size still passes" do
+    rule = "  - {id: CVE-2024-0001, paths: [a], purls: [b]}\n"
+    yaml = "vulnerabilities:\n" + rule * ((TrivyIgnore::MAX_BYTES - 17) / rule.size)
+
+    assert_nothing_raised { TrivyIgnore.parse(yaml) }
+    assert_raises(TrivyReport::UnsupportedReport) { TrivyIgnore.parse("vulnerabilities: #{"[" * 10_001}\n") }
+  end
+
   test "rejects yaml aliases, also outside the vulnerability rules" do
     [
       "vulnerabilities:\n  - &rule\n    id: CVE-1\n  - *rule\n",
@@ -86,6 +95,12 @@ class TrivyIgnoreTest < ActiveSupport::TestCase
       "vulnerabilities:\n  - id: CVE-1\n    expired_at: '2024-01-01'\n",
       "vulnerabilities:\n  - id: CVE-1\n    expired_at: '2024-01-01T10:00:00'\n",
       "vulnerabilities:\n  - id: CVE-1\n    expired_at: -2024-01-01 10:00:00\n",
+      "vulnerabilities:\n  - id: CVE-1\n    expired_at: 9999-12-31T23:59:59-12:00\n",
+      "vulnerabilities:\n  - id: CVE-1\n    expired_at: '9999-12-31T23:59:59-12:00'\n",
+      "vulnerabilities:\n  - id: CVE-1\n    expired_at: '0000-01-01T00:00:00+01:00'\n",
+      "vulnerabilities:\n  - id: CVE-1\n    <<: {paths: [secret-value]}\n",
+      "vulnerabilities:\n  - <<: {id: CVE-1}\n",
+      "<<: {vulnerabilities: [{id: CVE-1}]}\n",
       "vulnerabilities:\n  - id: CVE-1\n    expired_at: !ruby/object:Time {}\n",
       "vulnerabilities:\n  - id: CVE-1\n    expired_at: !ruby/hash:Time {a: 1}\n",
       "vulnerabilities:\n  - id: CVE-1\n    expired_at: !ruby/array:Time [1]\n",

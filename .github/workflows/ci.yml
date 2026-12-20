@@ -44,7 +44,9 @@ jobs:
           add_shims_to_path: false
       # The tests run trivy in an empty directory, where no mise.toml selects a version for a shim
       - name: Put Trivy on PATH
-        run: dirname "$(mise which trivy)" >> "$GITHUB_PATH"
+        run: |
+          trivy=$(mise which trivy)
+          dirname "$trivy" >> "$GITHUB_PATH"
       # The tests compare two trivy runs against the same DB, so its age does not matter: one download per mise.toml,
       # never updated, keeps the tests off the network
       - name: Restore Trivy DB

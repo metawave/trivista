@@ -6,6 +6,9 @@
 # by YAML 1.1. Trivy reads with yaml.v3, where every scalar is a valid string (`statement: yes`), so does this.
 class TrivyIgnore
   MAX_BYTES = 64.kilobytes
+  # libyaml's time grows quadratically with flow nesting: 10,000 brackets take 0.3 s, 64 KB of them 4 s under the
+  # import lock. A full-size file written in flow style has about 4,000.
+  MAX_FLOW_BRACKETS = 10_000
   NULLS = [ "", "~", "null", "Null", "NULL" ].freeze
   STRING_TAG = "tag:yaml.org,2002:str"
   # yaml.v3 reads a quoted expired_at only in this form.
@@ -16,6 +19,8 @@ class TrivyIgnore
 
     def parse(yaml)
       raise TrivyReport::UnsupportedReport, "ignore file is larger than 64 KB" if yaml.bytesize > MAX_BYTES
+      # ponytail: counts brackets inside strings too; measure nesting depth if a real file hits the cap.
+      raise TrivyReport::UnsupportedReport, "ignore file nests too deeply" if yaml.count("[{") > MAX_FLOW_BRACKETS
 
       document = YAML.parse(yaml) or return { "vulnerabilities" => [] }
       reject_aliases(document)
@@ -47,7 +52,8 @@ class TrivyIgnore
 
         node.children.each_slice(2).with_object({}) do |(key, value), entries|
           key = string(key)
-          raise invalid if entries.key?(key)
+          # yaml.v3 merges `<<` into the mapping; reading it as a plain key would store a different rule.
+          raise invalid if key == "<<" || entries.key?(key)
 
           entries[key] = value
         end
@@ -73,9 +79,13 @@ class TrivyIgnore
         value = string(node) or return
         time = node.plain ? Psych::ScalarScanner.new(Psych::ClassLoader.new).tokenize(value) : (Time.iso8601(value) if RFC_3339.match?(value))
         time = Time.utc(time.year, time.month, time.day) if time.instance_of?(Date)
-        raise invalid unless time.instance_of?(Time) && time.year.between?(0, 9999)
+        raise invalid unless time.instance_of?(Time)
 
-        time.getutc.iso8601
+        # Checked in UTC, the form it is stored in: trivy reads four-digit years only.
+        time = time.getutc
+        raise invalid unless time.year.between?(0, 9999)
+
+        time.iso8601
       rescue ArgumentError
         raise invalid
       end

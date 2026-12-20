@@ -27,7 +27,7 @@ In PURLs bleiben nur die Qualifier `arch`, `distro`, `epoch` und `modularitylabe
 
 ## Ignore-Datei
 
-Aus `.trivyignore.yaml` bleiben nur die Einträge unter `vulnerabilities` mit `id`, `paths`, `purls`, `statement` und `expired_at` (`TrivyIgnore`); die übrigen Abschnitte wirken nur in der CI. Die Datei darf höchstens 64 KB groß sein, sonst `422`. Gelesen wird der YAML-Knotenbaum statt Ruby-Objekten, damit kein Tag ein Objekt erzeugt: Jeder Skalar ist ein String wie in yaml.v3, mit dem Trivy liest (`statement: yes`), Aliase ergeben `422`, andere Tags als `!!str` `400`. Werte bleiben, wie sie sind, auch leer, weil ein leerer Pfad eine Regel noch einschränkt. `expired_at` ist ein YAML-Datum, eine YAML-Zeit oder ein gequoteter RFC-3339-String mit Zone, wie Trivy es annimmt, und wird als RFC-3339-Zeit in UTC gespeichert, ein Datum als Mitternacht UTC. Das Ergebnis lässt sich unverändert als `.trivyignore.yaml` für Trivy schreiben; ein Test prüft mit `trivy sbom --show-suppressed`, dass es wie das Original wirkt, ein zweiter, dass Trivista es unverändert wieder einliest.
+Aus `.trivyignore.yaml` bleiben nur die Einträge unter `vulnerabilities` mit `id`, `paths`, `purls`, `statement` und `expired_at` (`TrivyIgnore`); die übrigen Abschnitte wirken nur in der CI. Die Datei darf höchstens 64 KB groß sein und höchstens 10 000 Klammern `[` und `{` enthalten, sonst `422`; libyaml braucht für tief verschachtelte Flow-Collections quadratisch Zeit. Gelesen wird der YAML-Knotenbaum statt Ruby-Objekten, damit kein Tag ein Objekt erzeugt: Jeder Skalar ist ein String wie in yaml.v3, mit dem Trivy liest (`statement: yes`), Aliase ergeben `422`, andere Tags als `!!str` und Merge-Keys `<<`, die yaml.v3 in die Regel einmischt, `400`. Werte bleiben, wie sie sind, auch leer, weil ein leerer Pfad eine Regel noch einschränkt. `expired_at` ist ein YAML-Datum, eine YAML-Zeit oder ein gequoteter RFC-3339-String mit Zone, wie Trivy es annimmt, und wird als RFC-3339-Zeit in UTC gespeichert, ein Datum als Mitternacht UTC; liegt das Jahr in UTC ausserhalb 0 bis 9999, gibt es `400`, weil Trivy nur vierstellige Jahre liest. Das Ergebnis lässt sich unverändert als `.trivyignore.yaml` für Trivy schreiben; ein Test prüft mit `trivy sbom --show-suppressed`, dass es wie das Original wirkt, ein zweiter, dass Trivista es unverändert wieder einliest.
 
 ## Längen
 
@@ -50,6 +50,6 @@ Vor der Projektion liegt der unbereinigte Report kurzzeitig im Speicher von Trae
 
 ## Consequences
 
-- Keine Code-Vorschau bei Secrets und Misconfigurations, keine Image-Konfiguration. Das Package-Inventar gibt es nur als SBOM-Projektion (ADR 0011), ohne Lizenzen, Hashes und Supplier.
+- Keine Code-Vorschau bei Secrets und Misconfigurations, keine Image-Konfiguration. Die Pakete gibt es nur in der SBOM-Projektion (ADR 0011), ohne Lizenzen, Hashes und Supplier.
 - Alte Scans lassen sich nicht neu importieren; Schemaänderungen arbeiten mit den gespeicherten Spalten.
 - Jede Erweiterung der Allowlist braucht eine Prüfung, ob das Feld Secret-Klartext enthalten kann. `Message` bei Misconfigurations ist bewusst nicht enthalten, weil Trivy-Checks dort Befehlszeilen aus dem gescannten Input einsetzen (z. B. DS025).
