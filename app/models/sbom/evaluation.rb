@@ -8,6 +8,9 @@ module Sbom::Evaluation
   class TrivyFailed < StandardError; end
 
   TRIVY_ERROR_LIMIT = 500
+  # trivy's JSON takes 3.7 KB per finding (measured at the findings limit). Bounding the output before the parse keeps
+  # its memory near that of the findings limit, which the parse only checks afterwards (ADR 0004).
+  OUTPUT_BYTES_PER_FINDING = 4.kilobytes
 
   class_methods do
     # The nightly run: evaluates every SBOM of a Default Branch again, after the evaluations of uploads, and deletes
@@ -28,6 +31,11 @@ module Sbom::Evaluation
     owner = branch.repo.project.owner
     artifact_name = artifact.name
     output = trivy_sbom
+    output_limit = Rails.configuration.x.max_findings_per_report * OUTPUT_BYTES_PER_FINDING
+    if output.bytesize > output_limit
+      raise TrivyReport::UnsupportedReport, "trivy output is larger than #{output_limit.to_fs(:human_size)}"
+    end
+
     ImportLock.synchronize do
       import(TrivyReport.parse(output, artifact_name:), owner:, trigger: trigger || self.trigger)
     end
@@ -43,7 +51,8 @@ module Sbom::Evaluation
         # times its size outside the import lock.
         File.write(File.join(dir, "sbom.json"), read_attribute_before_type_cast(:document))
         File.write(File.join(dir, "trivyignore.yaml"), ignore_rules.to_h.to_yaml)
-        env = { "TRIVY_TOKEN" => Rails.configuration.x.trivy_server_token }.compact
+        # GOMEMLIMIT makes Go collect earlier: about a third less memory for a dense SBOM (ADR 0004).
+        env = { "TRIVY_TOKEN" => Rails.configuration.x.trivy_server_token, "GOMEMLIMIT" => "512MiB" }.compact
         output, errors, status = Open3.capture3(env, "trivy", "sbom", "--server", Rails.configuration.x.trivy_server_url,
           "--format", "json", "--quiet", "--timeout", "5m", "--skip-version-check", "--disable-telemetry",
           "--show-suppressed", "--list-all-pkgs=false", "--cache-dir", dir, "--ignorefile", "trivyignore.yaml", "sbom.json",

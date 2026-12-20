@@ -36,7 +36,7 @@ class SbomEvaluationJobTest < ActiveJob::TestCase
     Rails.configuration.x.max_findings_per_report = 1
 
     assert_no_difference -> { Scan.count } do
-      assert_event_reported("trivista.sbom_evaluation_discarded", payload: { sbom_id: sbom.id, reason: "report has more than 1 findings" }) do
+      assert_event_reported("trivista.sbom_evaluation_discarded", payload: { sbom_id: sbom.id, reason: /\Atrivy output is larger than/ }) do
         assert_no_enqueued_jobs { SbomEvaluationJob.perform_now(sbom) }
       end
     end

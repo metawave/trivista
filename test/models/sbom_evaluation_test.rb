@@ -100,7 +100,8 @@ class SbomEvaluationTest < ActiveSupport::TestCase
       assert_equal "sbom.json\ntrivyignore.yaml\n", File.read(File.join(out, "files"))
       assert_no_match TrivyServer::TOKEN, File.read(File.join(out, "args"))
       env = File.read(File.join(out, "env")).lines.to_h { it.chomp.split("=", 2) }
-      assert_equal({ "TRIVY_TOKEN" => TrivyServer::TOKEN }, env.slice("TRIVY_TOKEN", "HOME", "PATH", "DATABASE_URL"))
+      assert_equal({ "TRIVY_TOKEN" => TrivyServer::TOKEN, "GOMEMLIMIT" => "512MiB" },
+        env.slice("TRIVY_TOKEN", "GOMEMLIMIT", "HOME", "PATH", "DATABASE_URL"))
     end
   end
 
@@ -128,6 +129,19 @@ class SbomEvaluationTest < ActiveSupport::TestCase
       assert_equal 500, error.length
       assert error.start_with?("now\tFATAL\t000")
     end
+  end
+
+  # Bounds the memory of the parse before it starts; the finding limit is only checked after the parse.
+  test "rejects a trivy output above 4 KB per allowed finding before parsing it" do
+    sbom = store_sbom
+    limit = Rails.configuration.x.max_findings_per_report
+    Rails.configuration.x.max_findings_per_report = 1
+
+    error = assert_raises(TrivyReport::UnsupportedReport) { sbom.evaluate }
+    assert_equal "trivy output is larger than 4 KB", error.message
+    assert_not sbom.artifact.scans.exists?
+  ensure
+    Rails.configuration.x.max_findings_per_report = limit
   end
 
   test "the nightly run evaluates every Default Branch SBOM with the schedule trigger after the evaluations of uploads" do
