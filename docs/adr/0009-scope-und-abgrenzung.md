@@ -9,7 +9,7 @@ Trivista ist bewusst schmal: Es sammelt Trivy-Reports per Push und zeigt sie an.
 - Pull-Scanning: Trivista führt Trivy nie selbst aus.
 - Andere Scanner als Trivy.
 - Triage, Kommentare, `.trivyignore`- oder VEX-Export (Kandidat für Phase 2).
-- Export und Benachrichtigungen.
+- Export und Benachrichtigungen außer der Alarm-Mail bei `CRITICAL`- und KEV-Findings (ADR 0011).
 - Vergleich beliebiger Scans; der Diff gilt nur zum Predecessor.
 - `trivy k8s`-Reports im MVP (Phase 2, siehe ADR 0008).
 - Owner-Transfer von Projects (Phase 2). Ein Owner-Wechsel geschieht im MVP durch Uploads in den neuen Namensraum; die Historie bleibt beim alten Project. Team-Projects überleben Austritte über Group-Service-Accounts.

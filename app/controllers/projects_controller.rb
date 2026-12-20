@@ -29,10 +29,16 @@ class ProjectsController < ApplicationController
 
   def update
     @project = manageable_projects.find(params[:id])
-    if @project.update(params.expect(project: [ :visibility, :visibility_group ]))
-      Rails.event.notify("trivista.visibility_changed", project_id: @project.id, visibility: @project.visibility,
-        visibility_group: @project.visibility_group)
-      redirect_to edit_project_path(@project), notice: "Visibility updated."
+    if @project.update(params.expect(project: [ :visibility, :visibility_group, :alarm_email ]))
+      if @project.saved_change_to_visibility? || @project.saved_change_to_visibility_group?
+        Rails.event.notify("trivista.visibility_changed", project_id: @project.id, visibility: @project.visibility,
+          visibility_group: @project.visibility_group)
+      end
+      # Without the address itself: it can be personal data, and a payload key containing "email" is filtered anyway.
+      if @project.saved_change_to_alarm_email?
+        Rails.event.notify("trivista.alarm_email_changed", project_id: @project.id, alarms_enabled: @project.alarm_email?)
+      end
+      redirect_to edit_project_path(@project), notice: "Settings saved."
     else
       render :edit, status: :unprocessable_content
     end

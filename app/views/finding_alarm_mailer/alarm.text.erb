@@ -1,0 +1,13 @@
+New CRITICAL or known exploited findings on a default branch.
+
+Project:  <%= @project.name %>
+Repo:     <%= @scan.branch.repo.name %>
+Branch:   <%= @scan.branch.name %>
+Artifact: <%= @scan.artifact.name %>
+
+<% width = @findings.map { it.first.length }.max -%>
+<% @findings.each do |identifier, severity| -%>
+<%= [ identifier.ljust(width), severity.ljust(8), ("KEV" if @known_exploited.include?(identifier)) ].join("  ").rstrip %>
+<% end -%>
+
+KEV: listed in CISA's catalog of Known Exploited Vulnerabilities.

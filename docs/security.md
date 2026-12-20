@@ -86,11 +86,12 @@ Trivista scans itself nightly and after every build. The maintainer of this repo
 
 ## Logs
 
-- Every request is logged with its request id; parameters such as tokens, secrets, the report, the SBOM, the ignore file, OIDC `code` and `state` are filtered, and report and SBOM content never enters a log (ADR 0003).
+- Every request is logged with its request id; parameters such as tokens, secrets, the report, the SBOM, the ignore file, the alarm address, OIDC `code` and `state` are filtered, and report and SBOM content never enters a log (ADR 0003).
 - Log lines are single lines in UTC; line breaks in values are escaped.
-- Audit events are JSON lines with the actor (`user_id` or `upload_token_id` and `service_account_id`): `trivista.login`, `login_rejected`, `login_failed`, `logout`, `session_ended`, `sessions_ended`, `token_created`, `token_revoked`, `service_account_created`, `visibility_changed`, `default_branch_changed`, `deleted`, `user_deactivated`, `user_reactivated`, `not_found`, `scan_uploaded`, `sbom_uploaded`, `upload_rejected`.
+- Audit events are JSON lines with the actor (`user_id` or `upload_token_id` and `service_account_id`): `trivista.login`, `login_rejected`, `login_failed`, `logout`, `session_ended`, `sessions_ended`, `token_created`, `token_revoked`, `service_account_created`, `visibility_changed`, `alarm_email_changed` (without the address), `default_branch_changed`, `deleted`, `user_deactivated`, `user_reactivated`, `not_found`, `scan_uploaded`, `sbom_uploaded`, `upload_rejected`.
 - Logs go to stdout and are collected by VictoriaLogs and kept for 21 days, together with the logs of all other pods (Traefik, CrowdSec, PostgreSQL) and the host journal. The log UI sits behind oauth2-proxy, which admits only the `operators` group.
 - `RAILS_LOG_LEVEL=debug` writes SQL with report values to the log; use it only briefly and never in normal operation.
+- A failed alarm mail logs the reply of the mail server, which can name the alarm address.
 - Times come from the host clock, which NTP keeps in sync.
 - The operator looks at the audit events when something is reported or seems off; there is no automatic alerting.
 
@@ -109,6 +110,8 @@ Trivista connects only to PostgreSQL and to the OIDC issuer (discovery, token, u
 | Findings, occurrences, scans | Confidential: they show where systems are weak | Details 90 days (`RETENTION_DAYS`), counts as long as the project exists |
 | SBOMs: packages with versions and PURLs, ignore rules with their reasons | Confidential: they show which components run where and which findings are accepted | Until the next upload for the same branch and artifact replaces them, or until branch, repo or project are deleted |
 | Upload token digests | Secret | Until the service account is deleted |
+| Alarm addresses of projects | Personal: an address can name a person | Until a manager changes it or the project is deleted |
+| Alarm mails: finding identifiers, severities, names of project, repo, branch and artifact | Confidential, but no finding details, versions or paths (ADR 0011) | In the recipients' mailboxes, outside Trivista |
 | Users: issuer, subject, name, groups | Personal | Until deleted by an admin |
 | Sessions: IP address, browser | Personal | Until they end; expired rows are removed nightly |
 

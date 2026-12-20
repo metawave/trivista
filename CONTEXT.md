@@ -92,6 +92,20 @@ _Avoid_: History, Chart
 Löscht die Occurrences von Scans, die älter als die Aufbewahrungsdauer sind; der Scan behält seine Zähler für den Trend, Detail und Diff entfallen. Der neueste Scan pro Branch und Artifact bleibt immer vollständig.
 _Avoid_: Cleanup, Archivierung
 
+### Alarm
+
+**Alarm**:
+Mail an die Alarm-Adresse eines Projects, wenn die Auswertung einer SBOM auf einem Default Branch ein Finding findet, das `CRITICAL` und nicht ignoriert ist oder im KEV-Katalog steht, und das für dieses Artifact aus diesem Grund noch nicht alarmiert hat. Nennt nur Kennungen, Severities, Project, Repo, Branch und Artifact.
+_Avoid_: Notification, Alert, Benachrichtigung
+
+**Alarm-Adresse**:
+E-Mail-Adresse eines Projects, an die seine Alarme gehen; Verwaltungsberechtigte setzen sie. Ohne Alarm-Adresse gibt es keinen Alarm.
+_Avoid_: Notification email, Kontakt
+
+**KEV**:
+Der Katalog der Known Exploited Vulnerabilities der CISA: CVEs, die nachweislich ausgenutzt werden. Trivista lädt ihn jede Nacht und ergänzt seine Liste nur.
+_Avoid_: Exploit-Liste
+
 ### Zugriff
 
 **User**:
