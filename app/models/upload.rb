@@ -29,8 +29,9 @@ class Upload
       owner = owner_within_quota(adding: 0)
       branch = branch_of(owner)
       artifact = branch.repo.project.artifacts.create_or_find_by!(category: "cyclonedx", name: sbom.artifact_name)
-      # ponytail: loads the stored SBOM before overwriting it; upsert if memory at the body limit gets tight.
-      record = Sbom.find_or_initialize_by(branch:, artifact:)
+      # Leaves the stored document unloaded: reading it and comparing it with the new one costs hundreds of MB at the
+      # body limit. Assigning the unloaded attribute still writes it.
+      record = Sbom.select(Sbom.column_names - %w[document]).find_or_initialize_by(branch:, artifact:)
       raise QuotaExceeded, "SBOM limit of #{sbom_limit} per owner is reached" if record.new_record? && owner.sbom_count >= sbom_limit
 
       record.update!(service_account:, commit_sha: commit, tag:, trigger:, document: sbom.document, ignore_rules:,

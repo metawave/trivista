@@ -44,14 +44,17 @@ class ApiSbomsTest < ActionDispatch::IntegrationTest
   test "a new upload overwrites the SBOM of the branch and artifact, and without ignore file drops the rules" do
     upload
     sbom = Sbom.last
+    changed = JSON.parse(file_fixture("trivy/sbom.cdx.json").read)
+    changed["components"].first["version"] = "9.9.9"
 
     travel 1.hour do
       assert_no_difference -> { Sbom.count } do
-        upload(params: upload_params.except(:ignore).merge(commit: "4567cdef", trigger: "schedule"))
+        upload(params: upload_params.except(:ignore).merge(sbom: file_part(changed.to_json), commit: "4567cdef", trigger: "schedule"))
       end
 
       sbom.reload
       assert_equal [ "4567cdef", "schedule", nil, Time.current ], [ sbom.commit_sha, sbom.trigger, sbom.ignore_rules, sbom.uploaded_at ]
+      assert_equal TrivySbom.parse(changed.to_json).document, sbom.document
     end
   end
 
