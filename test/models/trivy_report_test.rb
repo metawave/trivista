@@ -160,16 +160,92 @@ class TrivyReportTest < ActiveSupport::TestCase
     assert_predicate license.observation[:location], :present?
   end
 
-  test "suppressed findings are ignored" do
-    report = TrivyReport.parse(file_fixture("trivy/fs.json").read)
+  test "findings ignored in trivy carry their statement, reported ones are not ignored" do
+    findings = TrivyReport.parse(file_fixture("trivy/fs-ignored.json").read).findings
+    ignored = findings.select { it.observation[:ignored] }
 
-    assert_not report.findings.any? { it.attributes[:identifier] == "CVE-2021-23337" }
-    assert_not report.findings.any? { it.attributes[:identifier] == "aws-access-key-id" }
+    assert_equal({ "vulnerability" => [ "CVE-2021-23337", "lodash templates are not used" ],
+      "misconfiguration" => [ "DS-0002", "the image drops privileges at runtime" ],
+      "secret" => [ "aws-access-key-id", "fake key of a test fixture" ],
+      "license" => [ "GPL-3.0-only", "internal tool, not distributed" ] },
+      ignored.to_h { [ it.finding_type, [ it.attributes[:identifier], it.observation[:ignore_statement] ] ] })
+    assert_equal 4, ignored.size
+    assert_equal [ false ], (findings - ignored).map { it.observation[:ignored] }.uniq
+  end
+
+  # Otherwise a new ignore rule would show the finding as new and no longer reported in the diff.
+  test "an ignored finding has the fingerprint and values it has when reported" do
+    document = JSON.parse(file_fixture("trivy/fs-ignored.json").read)
+    ignored = TrivyReport.new(document).findings.select { it.observation[:ignored] }
+    document["Results"].each do |result|
+      result.delete("ExperimentalModifiedFindings").to_a.each { (result[it["Type"].capitalize.pluralize] ||= []) << it["Finding"] }
+    end
+    reported = TrivyReport.new(document).findings
+
+    assert_equal 4, ignored.size
+    assert_empty ignored.map { it.with(observation: it.observation.merge(ignored: false, ignore_statement: nil)) } - reported
+  end
+
+  test "an empty statement is no statement, other statuses are dropped" do
+    entries = [ { "Type" => "vulnerability", "Status" => "ignored", "Statement" => "", "Finding" => vulnerability },
+      { "Type" => "vulnerability", "Status" => "not_affected", "Statement" => "vex", "Finding" => vulnerability("PkgName" => "other") },
+      { "Type" => "future", "Status" => "ignored", "Finding" => {} } ]
+    report = parse(build_report("Results" => [ { "Target" => "pom.xml", "Class" => "lang-pkgs", "Type" => "pom",
+      "ExperimentalModifiedFindings" => entries } ]))
+
+    assert_equal [ [ "pkg", true, nil ] ], report.findings.map { [ it.attributes[:pkg_name], *it.observation.values_at(:ignored, :ignore_statement) ] }
+  end
+
+  test "ignored findings count toward the findings limit" do
+    entries = Array.new(3) { { "Type" => "vulnerability", "Status" => "ignored", "Finding" => vulnerability("PkgName" => "pkg#{it}") } }
+    report = build_report("Results" => [ { "Target" => "pom.xml", "Class" => "lang-pkgs", "Type" => "pom",
+      "Vulnerabilities" => [ vulnerability ], "ExperimentalModifiedFindings" => entries } ])
+    previous = Rails.configuration.x.max_findings_per_report
+    Rails.configuration.x.max_findings_per_report = 3
+
+    assert_raises(TrivyReport::UnsupportedReport) { parse(report) }
+  ensure
+    Rails.configuration.x.max_findings_per_report = previous
+  end
+
+  test "an evaluation takes the given artifact name for the report and the scanned file in every target" do
+    report = TrivyReport.parse(file_fixture("trivy/sbom-evaluation.json").read, artifact_name: "registry.example.com/alpine")
+
+    assert_equal "cyclonedx", report.artifact_category
+    assert_equal [ "registry.example.com/alpine" ] * 2, [ report.artifact_name, report.reported_artifact_name ]
+    assert_equal [ "registry.example.com/alpine (alpine 3.18.0)" ], report.findings.map { it.attributes[:target] }.uniq
+    assert_equal 3, report.findings.count { it.observation[:ignored] }
+  end
+
+  test "without an artifact name the evaluation keeps the scanned file" do
+    report = TrivyReport.parse(file_fixture("trivy/sbom-evaluation.json").read)
+
+    assert_equal "sbom.json", report.artifact_name
+    assert_equal [ "sbom.json (alpine 3.18.0)" ], report.findings.map { it.attributes[:target] }.uniq
+  end
+
+  test "language targets of an evaluation stay" do
+    report = parse(build_report("ArtifactType" => "cyclonedx", "ArtifactName" => "sbom.json",
+      "Results" => [ { "Target" => "Gemfile.lock", "Class" => "lang-pkgs", "Type" => "bundler", "Vulnerabilities" => [ vulnerability ] } ]),
+      artifact_name: "shop")
+
+    assert_equal "Gemfile.lock", report.findings.sole.attributes[:target]
+  end
+
+  test "an overlong artifact name is rejected" do
+    assert_raises(TrivyReport::UnsupportedReport) { parse(build_report, artifact_name: "a" * 1001) }
+  end
+
+  test "reads the update time of the vulnerability DB of trivy server" do
+    report = TrivyReport.parse(file_fixture("trivy/sbom-evaluation.json").read)
+
+    assert_equal Time.iso8601("2026-12-19T07:05:14.796755081Z"), report.vulnerability_db_updated_at
+    assert_nil TrivyReport.parse(file_fixture("trivy/fs.json").read).vulnerability_db_updated_at
   end
 
   private
-    def parse(report)
-      TrivyReport.parse(report.to_json)
+    def parse(report, artifact_name: nil)
+      TrivyReport.parse(report.to_json, artifact_name:)
     end
 
     def build_report(overrides = {})

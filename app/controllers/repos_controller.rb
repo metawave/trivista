@@ -12,11 +12,17 @@ class ReposController < ApplicationController
     @last_scans = Scan.where(branch: @branches).group(:branch_id).maximum(:created_at)
     return unless @branch
 
+    @sboms = Sbom.listed.where(branch: @branches).includes(:branch, :artifact)
+      .sort_by { [ it.branch_id == @repo.default_branch_id ? 0 : 1, it.branch.name, it.artifact.name ] }
     @current_scans = Scan.current(@branch).includes(:artifact).to_a
     @latest_scan = @branch.scans.order(created_at: :desc, id: :desc).first
     @scan_count = @branch.scans.count
     @finding_type = Finding::TYPES.include?(params[:type]) ? params[:type] : default_finding_type
-    params[:view] == "scans" ? load_scans : load_findings
+    case params[:view]
+    when "scans" then load_scans
+    when "sboms" # listed above, they also feed the warnings of every view
+    else load_findings
+    end
   end
 
   def update

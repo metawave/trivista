@@ -13,5 +13,5 @@ Gemessen wird gegen die Anforderungen von ASVS 5.0.0 mit ihren IDs. Was der Iden
 ## Consequences
 
 - Neue Funktionen und ADRs prüfen die betroffenen ASVS-Kapitel mit; eine Abweichung wird mit Begründung in `docs/security.md` festgehalten, nicht stillschweigend in Kauf genommen.
-- Für Standardanliegen wie Sessions, CSP oder Rate-Limiting gelten die Rails-Bordmittel (AGENTS.md).
+- Für Standardanliegen wie Sessions, CSP oder Rate-Limiting gelten die Rails-Bordmittel (AGENTS.md). Deckt ein Rails-Bordmittel eine Anforderung nicht vollständig ab, wird die Lücke als Abweichung in `docs/security.md` begründet, statt eigenen Code zu bauen. Eigenbau nur, wo es kein Bordmittel gibt.
 - Eine vollständige Verifikation gegen ASVS wird wiederholt, wenn sich Authentisierung, Upload-Pfad oder Deployment wesentlich ändern.

@@ -1,3 +1,10 @@
 {
-  "$schema": "https://docs.renovatebot.com/renovate-schema.json"
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "packageRules": [
+    {
+      "description": "One pull request for trivy in the image, the security workflow and mise; the trivy client must match the trivy server of the deployment (ADR 0011)",
+      "matchDepNames": ["docker.io/aquasec/trivy", "aquasec/trivy", "trivy"],
+      "groupName": "trivy"
+    }
+  ]
 }

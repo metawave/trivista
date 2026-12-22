@@ -53,6 +53,7 @@ group :test do
 end
 
 gem "solid_cache", "~> 1.0"
+gem "solid_queue", "~> 1.7"
 
 gem "omniauth_openid_connect", "~> 0.8.0"
 gem "omniauth-rails_csrf_protection", "~> 2.0"

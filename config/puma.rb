@@ -34,6 +34,14 @@ port ENV.fetch("PORT", 3000)
 # Allow puma to be restarted by `bin/rails restart` command.
 plugin :tmp_restart
 
+# Solid Queue runs as threads in this process with one worker thread (config/queue.yml), so only one trivy runs
+# at a time and ImportLock also covers the import of an evaluation (ADR 0011). The app stays at one Puma process.
+# The image and mise.toml set SOLID_QUEUE_IN_PUMA.
+if ENV["SOLID_QUEUE_IN_PUMA"]
+  plugin :solid_queue
+  solid_queue_mode :async
+end
+
 # Specify the PID file. Defaults to tmp/pids/server.pid in development.
 # In other environments, only set the PID file if requested.
 pidfile ENV["PIDFILE"] if ENV["PIDFILE"]

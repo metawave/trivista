@@ -64,5 +64,11 @@ class AuditEventsTest < ActionDispatch::IntegrationTest
     assert_event_reported("trivista.upload_rejected", payload: { reason: "token" }) do
       post api_scans_path, headers: { "Authorization" => "Bearer trv_unknown" }
     end
+
+    event = assert_event_reported("trivista.sbom_uploaded", payload: { project_id: projects(:shop).id }) do
+      post api_sboms_path, headers: { "Authorization" => "Bearer shop-ci-secret" },
+        params: { sbom: file_part(file_fixture("trivy/sbom.cdx.json").read), project: "shop", repo: "backend", branch: "main", commit: "abc" }
+    end
+    assert_equal [ Sbom.last.id, upload_tokens(:shop_ci_token).id ], [ event[:payload][:sbom_id], event[:context][:upload_token_id] ]
   end
 end

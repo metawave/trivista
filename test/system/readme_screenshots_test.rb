@@ -18,6 +18,7 @@ class ReadmeScreenshotsTest < ApplicationSystemTestCase
     capture "project", project_path(@project), chart: true
     capture "repo", repo_path(repo)
     capture "repo-scans", repo_path(repo, view: "scans"), chart: true
+    capture "repo-sboms", repo_path(repo, view: "sboms")
     capture "scan", scan_path(repo.default_branch.scans.order(:created_at).last)
     capture "findings", search_findings_path(q: "CVE-2026")
   end
@@ -58,6 +59,10 @@ class ReadmeScreenshotsTest < ApplicationSystemTestCase
       import(api, "release/2.4", image, image_findings.first(40), ci, 20, at: 3.days.ago, trigger: "tag", tag: "v2.4.1")
       import(project.repos.create!(name: "platform-worker"), "develop", source, source_findings, ci, 21, at: 1.day.ago, trigger: "push")
       import(billing.repos.create!(name: "billing-service"), "main", source, source_findings.first(30), ci, 22, at: 5.hours.ago, trigger: "schedule")
+      sbom(api, "main", "platform-api", ci, 11, at: 2.hours.ago)
+      sbom(api, "main", "ghcr.io/acme/platform-api", ci, 11, at: 2.hours.ago)
+      sbom(api, "release/2.4", "ghcr.io/acme/platform-api", ci, 23, at: 6.hours.ago)
+      KevDownload.create!(created_at: 7.hours.ago)
       project
     end
 
@@ -66,6 +71,12 @@ class ReadmeScreenshotsTest < ApplicationSystemTestCase
       report.instance_variable_set(:@findings, findings)
       ScanImporter.new(branch:, service_account:, commit_sha: Digest::SHA1.hexdigest("demo#{index}"), tag:, trigger:)
         .import(report).update!(created_at: at)
+    end
+
+    def sbom(repo, branch_name, artifact_name, service_account, index, at:)
+      Sbom.create!(branch: repo.branches.find_by!(name: branch_name), service_account:, commit_sha: Digest::SHA1.hexdigest("demo#{index}"),
+        artifact: repo.project.artifacts.find_or_create_by!(category: "cyclonedx", name: artifact_name),
+        trigger: "push", document: {}, uploaded_at: at, vulnerability_db_updated_at: at - 4.hours)
     end
 
     def report(name)

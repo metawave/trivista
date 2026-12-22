@@ -25,7 +25,30 @@ class ScanImporterTest < ActiveSupport::TestCase
 
     assert_equal [ "4.17.15", "4.17.20" ], lodash.distinct.pluck(:installed_version).sort
     assert_operator lodash.count, :>, lodash.distinct.count(:finding_id)
-    assert_equal scan.occurrences.distinct.count(:finding_id), scan.counts.values.sum { it.values.sum }
+    assert_equal scan.occurrences.where(ignored: false).distinct.count(:finding_id), scan.counts.values.sum { it.values.sum }
+  end
+
+  test "ignored findings are stored with their statement and left out of the counts" do
+    scan = import(fixture_report("fs-ignored"))
+    ignored = scan.occurrences.where(ignored: true).joins(:finding)
+
+    assert_equal [ [ "CVE-2021-23337", "lodash templates are not used" ], [ "DS-0002", "the image drops privileges at runtime" ],
+      [ "GPL-3.0-only", "internal tool, not distributed" ], [ "aws-access-key-id", "fake key of a test fixture" ] ],
+      ignored.pluck("findings.identifier", :ignore_statement).sort
+    assert_equal({ "vulnerability" => { "HIGH" => 1, "MEDIUM" => 2 }, "misconfiguration" => { "LOW" => 1 } }, scan.counts)
+    assert_equal scan.occurrences.where(ignored: false).distinct.count(:finding_id), scan.counts.values.sum { it.values.sum }
+  end
+
+  test "a finding counts with the highest severity of its occurrences that are not ignored" do
+    report = report_with_vulnerabilities({ "InstalledVersion" => "1.0.0", "Severity" => "LOW" })
+    report["Results"].first["ExperimentalModifiedFindings"] = [ { "Type" => "vulnerability", "Status" => "ignored", "Statement" => "unused",
+      "Finding" => { "VulnerabilityID" => "CVE-2024-0001", "PkgName" => "pkg", "InstalledVersion" => "2.0.0", "Severity" => "CRITICAL" } } ]
+
+    scan = import(report)
+
+    assert_equal({ "vulnerability" => { "LOW" => 1 } }, scan.counts)
+    assert_equal [ [ "1.0.0", false, nil ], [ "2.0.0", true, "unused" ] ],
+      scan.occurrences.order(:installed_version).pluck(:installed_version, :ignored, :ignore_statement)
   end
 
   test "counts use the highest severity per finding" do
@@ -84,6 +107,7 @@ class ScanImporterTest < ActiveSupport::TestCase
   test "no secret from the report ends up in the database" do
     import(plant_leaks(fixture_report("fs")))
     import(plant_leaks(fixture_report("image")))
+    import(plant_leaks(fixture_report("fs-ignored")))
     import(plant_leaks(fixture_report("fs").merge("ArtifactType" => "repository",
       "ArtifactName" => "https://user:#{LEAK}@git.example.com/org/repo.git?token=#{LEAK}#{LEAK}")))
 
@@ -131,7 +155,11 @@ class ScanImporterTest < ActiveSupport::TestCase
           secret.merge!("Match" => LEAK, "Code" => { "Lines" => [ { "Content" => LEAK, "Highlighted" => LEAK } ] })
         end
         Array(result["Licenses"]).each { it.merge!("Text" => LEAK, "Link" => "https://l.example.com/?k=#{LEAK}") }
-        result["ExperimentalModifiedFindings"] = [ { "Type" => "secret", "Finding" => { "Match" => LEAK } } ]
+        # Ignored findings pass the same allowlist; the source of the rule is a path and stays out as well.
+        result["ExperimentalModifiedFindings"] = Array(result["ExperimentalModifiedFindings"]).each { |modified|
+          modified["Source"] = LEAK
+          modified["Finding"].merge!("Match" => LEAK, "NewField" => LEAK, "Code" => { "Lines" => [ { "Content" => LEAK } ] })
+        } + [ { "Type" => "secret", "Finding" => { "Match" => LEAK } } ]
       end
       report
     end

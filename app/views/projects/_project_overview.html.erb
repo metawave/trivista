@@ -19,7 +19,14 @@
         <% @repos.each do |repo| %>
           <tr id="<%= dom_id(repo) %>">
             <td class="nowrap"><span class="with-icon"><%= icon(:repo) %><strong><%= link_to repo.name, repo, class: "mono" %></strong></span></td>
-            <td><% if repo.default_branch %><span class="chip chip--fill"><%= repo.default_branch.name %></span><% end %></td>
+            <td class="nowrap">
+              <% if repo.default_branch %>
+                <span class="chip chip--fill"><%= repo.default_branch.name %></span>
+                <% if @sboms.none? { it.branch_id == repo.default_branch_id } %>
+                  <span class="chip chip--dashed chip--plain" title="No nightly evaluation and no alarms">no SBOM</span>
+                <% end %>
+              <% end %>
+            </td>
             <% Finding::TYPES.each do |finding_type| %>
               <td class="<%= finding_type %>"><%= severity_counts(@repo_counts.dig(repo.id, finding_type)) %></td>
             <% end %>

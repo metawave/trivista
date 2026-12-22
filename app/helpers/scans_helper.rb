@@ -13,6 +13,11 @@ module ScansHelper
     [ finding.pkg_name, finding.target ].compact_blank.join(" · ")
   end
 
+  # The statement of the ignore rule (ADR 0011); a plain .trivyignore has none.
+  def ignore_reason(row)
+    row.ignore_statements.join("; ").presence || "no reason given"
+  end
+
   def severity_badge(severity, outline: false)
     tag.span(severity, class: [ "badge", "badge--#{severity.downcase}", ("badge--outline" if outline) ])
   end

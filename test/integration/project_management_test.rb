@@ -34,11 +34,10 @@ class ProjectManagementTest < ActionDispatch::IntegrationTest
     assert_equal "team-a", project.reload.visibility_group
   end
 
-  test "deletion needs the typed name and adjusts the owner quota" do
+  test "deletion needs the typed name and frees the owner quota" do
     sign_in(sub: "dave-sub")
     project = projects(:shop)
     finding_id = findings(:openssl_cve).id
-    owners(:team_a).update!(occurrence_count: 10)
 
     delete project_path(project), params: { confirmation: "wrong" }
     assert Project.exists?(project.id)
@@ -46,7 +45,7 @@ class ProjectManagementTest < ActionDispatch::IntegrationTest
     delete project_path(project), params: { confirmation: "shop" }
     assert_redirected_to root_path
     assert_not Project.exists?(project.id)
-    assert_equal 10 - 1, owners(:team_a).reload.occurrence_count
+    assert_equal 0, owners(:team_a).occurrence_count
     assert_not Finding.exists?(finding_id)
   end
 
@@ -59,14 +58,13 @@ class ProjectManagementTest < ActionDispatch::IntegrationTest
       commit_sha: "other", reported_artifact_type: "container_image", reported_artifact_name: "x")
     scan.occurrences.create!(finding: shared, severity: "HIGH")
     other_scan.occurrences.create!(finding: shared, severity: "HIGH")
-    owners(:team_a).update!(occurrence_count: 3)
 
     delete scan_path(scan)
 
     assert_not Scan.exists?(scan.id)
     assert_not Finding.exists?(orphan_id)
     assert Finding.exists?(shared.id)
-    assert_equal 1, owners(:team_a).reload.occurrence_count
+    assert_equal 1, owners(:team_a).occurrence_count
   end
 
   test "a manually set default branch can be chosen and falls back to the rule when deleted" do

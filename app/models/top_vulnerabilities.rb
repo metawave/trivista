@@ -1,5 +1,6 @@
 # Vulnerabilities in the current scans on the default branches (ADR 0008): highest severity first, then by the
 # number of projects reporting them. Findings are per project (ADR 0002), so the identifier joins them across projects.
+# Ignored occurrences stay out, like in the counts (ADR 0011).
 class TopVulnerabilities
   Row = Data.define(:identifier, :project_count, :severity, :packages, :primary_url)
 
@@ -24,6 +25,6 @@ class TopVulnerabilities
 
     def current_occurrences
       default_branches = Repo.where(project_id: projects.select(:id)).select(:default_branch_id)
-      Occurrence.where(scan: Scan.current(default_branches)).joins(:finding).where(findings: { finding_type: "vulnerability" })
+      Occurrence.where(scan: Scan.current(default_branches), ignored: false).joins(:finding).where(findings: { finding_type: "vulnerability" })
     end
 end

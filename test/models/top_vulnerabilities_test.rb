@@ -36,10 +36,20 @@ class TopVulnerabilitiesTest < ActiveSupport::TestCase
     assert_equal 1, rows.find { it.identifier == "CVE-2024-0001" }.project_count
   end
 
+  test "leaves out ignored occurrences" do
+    occur(scans(:shop_main_first), :shop, "CVE-2024-1001", "CRITICAL", ignored: true)
+    occur(scans(:alice_tools_first), :alice_tools, "CVE-2024-1001", "LOW")
+    occur(scans(:shop_main_first), :shop, "CVE-2024-1002", "CRITICAL", ignored: true)
+
+    rows = TopVulnerabilities.new(Project.all).top(limit: 5).select { it.identifier.start_with?("CVE-2024-1") }
+
+    assert_equal [ [ "CVE-2024-1001", "LOW", 1 ] ], rows.map { [ it.identifier, it.severity, it.project_count ] }
+  end
+
   private
-    def occur(scan, project, identifier, severity, finding_type: "vulnerability")
+    def occur(scan, project, identifier, severity, finding_type: "vulnerability", ignored: false)
       finding = projects(project).findings.create!(finding_type:, identifier:, pkg_name: "openssl",
         fingerprint: Digest::SHA256.hexdigest("#{project}#{identifier}"))
-      scan.occurrences.create!(finding:, severity:)
+      scan.occurrences.create!(finding:, severity:, ignored:)
     end
 end

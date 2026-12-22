@@ -1,0 +1,16 @@
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Trivy fixtures and the generator contain fake secrets"
+paths = [
+  '''(^|/)test/fixtures/files/trivy/''',
+  '''(^|/)script/generate_trivy_fixtures$''',
+]
+
+[[allowlists]]
+description = "Runtime logs and temp files can contain fixture secrets from tests"
+paths = [
+  '''(^|/)log/''',
+  '''(^|/)tmp/''',
+]

@@ -15,7 +15,7 @@
         <code class="token-secret"><%= @secret %></code>
         <button type="button" class="btn btn--primary" data-controller="clipboard" data-clipboard-text-value="<%= @secret %>" data-action="clipboard#copy"><%= icon(:copy) %>Copy</button>
       </div>
-      <span class="note">Expires on <span class="mono"><%= @upload_token.expires_at.to_date %></span>. Allows scan uploads only.</span>
+      <span class="note">Expires on <span class="mono"><%= @upload_token.expires_at.to_date %></span>. Allows uploads of scans and SBOMs only.</span>
     </div>
   </section>
   <p><%= link_to "← Back to #{@service_account.name}", @service_account %></p>

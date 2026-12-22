@@ -6,7 +6,6 @@ class RetentionTest < ActiveSupport::TestCase
     @image = artifacts(:shop_image)
     @owner = owners(:team_a)
     scans(:shop_main_first).destroy!
-    Owner.where(id: @owner.id).update_all(occurrence_count: 0)
   end
 
   test "removes the occurrences of expired scans and keeps their counts" do
@@ -20,25 +19,35 @@ class RetentionTest < ActiveSupport::TestCase
     assert_equal({ "vulnerability" => { "HIGH" => 2 } }, expired.counts)
   end
 
-  test "lowers the owner quota by the removed occurrences" do
+  test "lowers the occurrences counted for the owner quota" do
     scan(at: 100.days.ago, findings: [ finding("CVE-1"), finding("CVE-2") ])
     scan(at: 1.day.ago, findings: [ finding("CVE-2") ])
 
     Retention.new(days: 90).call
 
-    assert_equal 1, @owner.reload.occurrence_count
+    assert_equal 1, @owner.occurrence_count
   end
 
+  # Their alarms go with them (finding_alarms cascade), so a returning finding alarms again (ADR 0011).
   test "removes findings without remaining occurrences" do
     gone = finding("CVE-1")
     kept = finding("CVE-2")
     scan(at: 100.days.ago, findings: [ gone, kept ])
     scan(at: 1.day.ago, findings: [ kept ])
+    alarm = FindingAlarm.create!(artifact: @image, finding: gone, reason: "kev")
 
     Retention.new(days: 90).call
 
     assert_not Finding.exists?(gone.id)
+    assert_not FindingAlarm.exists?(alarm.id)
     assert Finding.exists?(kept.id)
+  end
+
+  test "reports what it removed" do
+    scan(at: 100.days.ago, findings: [ finding("CVE-1"), finding("CVE-2") ])
+    scan(at: 1.day.ago, findings: [ finding("CVE-2") ])
+
+    assert_event_reported("trivista.retention", payload: { scans: 1, occurrences: 2 }) { Retention.new(days: 90).call }
   end
 
   test "keeps the latest scan of a branch and artifact however old it is" do
@@ -75,7 +84,7 @@ class RetentionTest < ActiveSupport::TestCase
     scan(at: 1.day.ago, findings: [ finding("CVE-2") ])
     Retention.new(days: 90).call
 
-    assert_no_changes -> { [ @owner.reload.occurrence_count, expired.reload.occurrences_pruned_at ] } do
+    assert_no_changes -> { [ @owner.occurrence_count, expired.reload.occurrences_pruned_at ] } do
       travel(1.day) { Retention.new(days: 90).call }
     end
   end
@@ -110,7 +119,6 @@ class RetentionTest < ActiveSupport::TestCase
         reported_artifact_type: "container_image", reported_artifact_name: @image.name, created_at: at,
         counts: { "vulnerability" => { "HIGH" => findings.size } }).tap do |scan|
         findings.each { scan.occurrences.create!(finding: it, severity: "HIGH", installed_version: "1.0") }
-        Owner.where(id: @owner.id).update_all([ "occurrence_count = occurrence_count + ?", findings.size ])
       end
     end
 

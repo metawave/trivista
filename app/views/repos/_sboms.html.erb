@@ -1,0 +1,49 @@
+<% manageable = manageable?(repo.project) %>
+<section class="panel">
+  <% if @sboms.empty? %>
+    <p class="empty muted">No SBOMs yet. CI uploads them to <code>/api/sboms</code>.</p>
+  <% else %>
+    <div class="table-scroll">
+      <table class="table sboms">
+        <thead>
+          <tr>
+            <th>Branch</th><th>Artifact</th><th>Commit</th><th>Uploaded</th><th>Trivy DB</th>
+            <% if manageable %><th><span class="visually-hidden">Actions</span></th><% end %>
+          </tr>
+        </thead>
+        <tbody>
+          <% @sboms.each do |sbom| %>
+            <tr id="<%= dom_id(sbom) %>">
+              <td class="nowrap">
+                <span class="with-icon mono"><%= sbom.branch.name %><% if sbom.branch_id == repo.default_branch_id %><span class="chip chip--fill chip--plain">Default</span><% end %></span>
+              </td>
+              <td class="mono"><%= sbom.artifact.name %></td>
+              <td class="mono"><%= sbom.commit_sha.first(8) %></td>
+              <td class="mono nowrap"><%= sbom.uploaded_at.to_fs(:db) %></td>
+              <td class="nowrap">
+                <span class="with-icon">
+                  <% if sbom.vulnerability_db_updated_at %>
+                    <span class="mono"><%= sbom.vulnerability_db_updated_at.to_fs(:db) %></span>
+                  <% else %>
+                    <span class="chip chip--dashed chip--plain">not evaluated</span>
+                  <% end %>
+                  <% if sbom.outdated? %><%= icon(:warning, size: 14) %>outdated<% end %>
+                </span>
+              </td>
+              <% if manageable %>
+                <td class="num">
+                  <%= button_to "Delete", sbom, method: :delete, class: "btn btn--small btn--danger",
+                    aria: { label: "Delete SBOM #{sbom.artifact.name} of #{sbom.branch.name}" }, data: { turbo_confirm: "Delete this SBOM? Its scans stay." } %>
+                </td>
+              <% end %>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+  <% end %>
+  <div class="panel__foot">
+    One SBOM per branch and artifact, replaced by every upload. SBOMs of the Default Branch are evaluated every night,
+    those of other branches are deleted a day after their upload. Deleting an SBOM keeps its scans.
+  </div>
+</section>
