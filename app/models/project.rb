@@ -8,6 +8,10 @@ class Project < ApplicationRecord
 
   enum :visibility, { user: "user", group: "group", public: "public" }, prefix: :visible_to, validate: true
 
+  # Receives the alarm mails; one address, typically a list. It can be personal data (ADR 0011).
+  normalizes :alarm_email, with: -> { it.strip.presence }
+  validates :alarm_email, length: { maximum: 254 }, format: { with: URI::MailTo::EMAIL_REGEXP }, allow_nil: true
+
   # Owner user, members of the owner group and admins manage a project (ADR 0007).
   scope :manageable_by, ->(user) { user.admin? ? all : where(owner: Owner.managed_by(user)) }
   scope :visible_to, ->(user) {

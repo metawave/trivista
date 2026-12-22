@@ -7,3 +7,15 @@ pre-commit = "4.7.0"
 [env]
 DATABASE_URL = "postgres://postgres:postgres@127.0.0.1:55432"
 OIDC_LOGIN_GROUP = "trivista_users"
+# Jobs run in Puma as in production; SBOM evaluations need `mise run trivy:server`.
+SOLID_QUEUE_IN_PUMA = "1"
+TRIVY_SERVER_URL = "http://127.0.0.1:4954"
+# Every trivy run of this repository, tests and trivy server included, sends no telemetry and checks no versions.
+TRIVY_DISABLE_TELEMETRY = "true"
+TRIVY_SKIP_VERSION_CHECK = "true"
+
+# Uses the vulnerability DB from `trivy image --download-db-only` and never updates it, like the tests. The memory
+# scan cache keeps it from locking the cache directory that a second trivy server would share.
+[tasks."trivy:server"]
+description = "Run the trivy server that evaluates SBOMs in development"
+run = "trivy server --listen 127.0.0.1:4954 --skip-db-update --cache-backend memory"

@@ -33,6 +33,22 @@ class ScanDetailTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "lists ignored findings after the reported ones, muted and with the reason of the rule" do
+    accepted = finding("CVE-2024-4444")
+    @scan.occurrences.create!(finding: accepted, severity: "CRITICAL", installed_version: "1.0", ignored: true, ignore_statement: "not reachable")
+    @scan.occurrences.create!(finding: @unsafe, severity: "HIGH", installed_version: "2.0", ignored: true)
+
+    get scan_path(@scan)
+
+    assert_select "tbody.current tr:last-child#ignored_finding_#{@unsafe.id}.muted"
+    assert_select "tr#ignored_finding_#{accepted.id}.muted" do
+      assert_select ".badge--outline", text: "CRITICAL"
+      assert_select "td", text: /ignored\s+not reachable/
+    end
+    assert_select "tr#ignored_finding_#{@unsafe.id} td", text: /ignored\s+no reason given/
+    assert_select "tr#finding_#{@unsafe.id}:not(.muted) .badge--outline", 0
+  end
+
   test "links only http urls" do
     get scan_path(@scan)
 

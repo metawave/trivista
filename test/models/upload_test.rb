@@ -21,8 +21,7 @@ class UploadTest < ActiveSupport::TestCase
     results = Array.new(2) do
       Thread.new do
         ActiveRecord::Base.connection_pool.with_connection do
-          Upload.new(service_account: @service_account, project: "race", repo: "repo", branch: "main",
-            commit: "abc", report: @report, occurrence_quota: 1).import
+          upload(occurrence_quota: 1).import(@report)
           :imported
         rescue Upload::QuotaExceeded
           :rejected
@@ -33,4 +32,49 @@ class UploadTest < ActiveSupport::TestCase
     assert_equal [ :imported, :rejected ], results.sort
     assert_equal 1, @owner.reload.occurrence_count
   end
+
+  # Otherwise they could remove a finding without occurrences that a running import has just reused.
+  test "retention and deletion wait for an upload of the same owner" do
+    2.times { upload.import(@report) }
+    Scan.where(service_account: @service_account).order(:id).first.update_columns(created_at: 100.days.ago)
+    project = @owner.projects.sole
+
+    while_owner_locked do
+      assert_raises(ActiveRecord::LockWaitTimeout) { Retention.new(days: 90).call }
+      assert_raises(ActiveRecord::LockWaitTimeout) { Purge.new(project).call }
+    end
+  end
+
+  test "the import of an SBOM evaluation waits for an upload of the same owner" do
+    TrivyServer.use
+    sbom = upload.store_sbom(TrivySbom.parse(file_fixture("trivy/sbom.cdx.json").read)).reload
+
+    while_owner_locked do
+      assert_raises(ActiveRecord::LockWaitTimeout) { sbom.evaluate }
+    end
+  end
+
+  private
+    def upload(**)
+      Upload.new(service_account: @service_account, project: "race", repo: "repo", branch: "main", commit: "abc", **)
+    end
+
+    def while_owner_locked
+      locked, release = Queue.new, Queue.new
+      holder = Thread.new do
+        ActiveRecord::Base.connection_pool.with_connection do
+          @owner.with_lock do
+            locked << true
+            release.pop
+          end
+        end
+      end
+      locked.pop
+      ActiveRecord::Base.connection.execute("SET lock_timeout = '200ms'")
+      yield
+    ensure
+      ActiveRecord::Base.connection.execute("RESET lock_timeout")
+      release << true
+      holder.join
+    end
 end

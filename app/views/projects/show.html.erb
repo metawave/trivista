@@ -19,6 +19,8 @@
     <% end %>
   </section>
 
+  <%= sbom_warnings(@sboms) %>
+
   <nav class="tabs tabs--page" aria-label="Project view">
     <%= link_to "Overview", project_path(@project), class: "tab", aria: { current: ("page" unless @finding_type) } %>
     <% Finding::TYPES.each do |finding_type| %>

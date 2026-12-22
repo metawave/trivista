@@ -8,12 +8,14 @@ Rails.application.routes.draw do
 
   namespace :api do
     resources :scans, only: :create, format: false
+    resources :sboms, only: :create, format: false
   end
 
   resources :projects, only: %i[show edit update destroy]
   resources :repos, only: %i[show update destroy]
   resources :branches, only: %i[show destroy]
   resources :scans, only: %i[show destroy]
+  resources :sboms, only: :destroy
   resources :service_accounts, only: %i[index new create show] do
     resources :upload_tokens, only: :create, shallow: true
   end

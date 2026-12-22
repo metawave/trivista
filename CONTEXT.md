@@ -30,20 +30,32 @@ _Avoid_: Environment
 Die von Trivy erzeugte JSON-Datei, die hochgeladen wird.
 _Avoid_: Result, Output
 
+**SBOM**:
+Die von Trivy im CycloneDX-Format erzeugte Liste der Pakete eines Artifacts. Trivista hält pro Branch und Artifact die zuletzt hochgeladene, reduziert auf die Allowlist (ADR 0003), mit Service Account, Commit, Tag, Trigger und den Ignore-Regeln des Uploads.
+_Avoid_: BOM, Inventory, Stückliste
+
+**Ignore-Regel**:
+Ein Eintrag unter `vulnerabilities` in der `.trivyignore.yaml` eines Repos, mit ID und optional Pfaden, PURLs, Begründung und Ablaufdatum; nimmt ein Finding bewusst aus. Die CI schickt die Datei mit jeder SBOM mit.
+_Avoid_: Suppression, Exception, Allowlist, Whitelist
+
 **Scan**:
-Ein hochgeladener Trivy-Report für einen Branch zu einem Commit, oder für einen Cluster. Tag-Scans gehören zum Default Branch, PR-Scans zum Source-Branch.
+Ein hochgeladener Trivy-Report für einen Branch zu einem Commit, oder für einen Cluster, oder eine Auswertung. Tag-Scans gehören zum Default Branch, PR-Scans zum Source-Branch.
 _Avoid_: Run, Report
 
+**Auswertung**:
+Ein Scan, den Trivista selbst erzeugt, indem es eine gespeicherte SBOM samt ihren Ignore-Regeln mit Trivy prüft: nach jedem Upload und für Default Branches jede Nacht. Er liegt auf dem Artifact der SBOM und übernimmt deren Service Account, Commit und Tag. Ihr Import nimmt älteren Auswertungen desselben Branches und Artifacts ausser dem Predecessor die Occurrences.
+_Avoid_: Rescan, Re-Scan
+
 **Commit**:
-Der Git-Commit, auf dem ein Scan eines Branches basiert.
+Der Git-Commit, auf dem ein Scan oder eine SBOM eines Branches basiert.
 _Avoid_: Revision, SHA
 
 **Tag**:
-Optionale Release-Bezeichnung eines Scans.
+Optionale Release-Bezeichnung eines Scans oder einer SBOM.
 _Avoid_: Version, Label
 
 **Trigger**:
-Optionaler Auslöser eines Scans (`push`, `tag`, `schedule`, `manual`, `pr`), sonst `unknown`.
+Optionaler Auslöser eines Scans oder einer SBOM (`push`, `tag`, `schedule`, `manual`, `pr`), sonst `unknown`.
 _Avoid_: Source, Event
 
 **Artifact**:
@@ -57,7 +69,7 @@ Ein einzelner Trivy-Befund vom Typ Vulnerability, Misconfiguration, Secret oder 
 _Avoid_: Issue, Alert, Package
 
 **Occurrence**:
-Ein Auftreten eines Findings in einem Scan und Artifact, mit den dort beobachteten Werten wie installierter Version, Fundort und Severity.
+Ein Auftreten eines Findings in einem Scan und Artifact, mit den dort beobachteten Werten wie installierter Version, Fundort und Severity. Unterdrückt eine Ignore-Regel sie, ist sie ignoriert: Sie erscheint mit Begründung in Listen und Diff, aber nicht in Zählern, Trends und Top Vulnerabilities.
 _Avoid_: Instance, Hit
 
 **Severity**:
@@ -83,6 +95,20 @@ _Avoid_: History, Chart
 **Retention**:
 Löscht die Occurrences von Scans, die älter als die Aufbewahrungsdauer sind; der Scan behält seine Zähler für den Trend, Detail und Diff entfallen. Der neueste Scan pro Branch und Artifact bleibt immer vollständig.
 _Avoid_: Cleanup, Archivierung
+
+### Alarm
+
+**Alarm**:
+Mail an die Alarm-Adresse eines Projects, wenn die Auswertung einer SBOM auf einem Default Branch ein Finding findet, das `CRITICAL` und nicht ignoriert ist oder im KEV-Katalog steht, und das für dieses Artifact aus diesem Grund noch nicht alarmiert hat. Nennt nur Kennungen, Severities, ob ein KEV-Finding ignoriert ist, sowie Project, Repo, Branch und Artifact.
+_Avoid_: Notification, Alert, Benachrichtigung
+
+**Alarm-Adresse**:
+E-Mail-Adresse eines Projects, an die seine Alarme gehen; Verwaltungsberechtigte setzen sie. Ohne Alarm-Adresse gibt es keinen Alarm.
+_Avoid_: Notification email, Kontakt
+
+**KEV**:
+Der Katalog der Known Exploited Vulnerabilities der CISA: CVEs, die nachweislich ausgenutzt werden. Trivista lädt ihn jede Nacht und ergänzt seine Liste nur.
+_Avoid_: Exploit-Liste
 
 ### Zugriff
 
@@ -111,5 +137,5 @@ In Trivista angelegte, nicht anmeldefähige Identität eines Owners, die Upload 
 _Avoid_: Bot, Technical user, Service-User
 
 **Upload Token**:
-Einem Service Account zugeordnetes Geheimnis, das ausschließlich Scan-Uploads erlaubt.
+Einem Service Account zugeordnetes Geheimnis, das ausschließlich Uploads von Trivy-Reports und SBOMs erlaubt.
 _Avoid_: API key, PAT

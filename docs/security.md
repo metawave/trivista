@@ -2,7 +2,7 @@
 
 Trivista targets OWASP ASVS 5.0 Level 2 and mitigates the OWASP Top 10:2025 (ADR 0010). This page records where each part is met, which deviations are accepted, and the operating rules that ASVS asks to be documented. Requirement IDs refer to ASVS 5.0.0.
 
-The last full verification ran on 2026-10-15: one reviewer per ASVS chapter group against code, deployment and the live site, plus an independent OWASP Top 10 review.
+The last full verification ran on 2026-10-15: one reviewer per ASVS chapter group against code, deployment and the live site, plus an independent OWASP Top 10 review. ADR 0011 (SBOM evaluation, alarm mails) was checked against V1, V2, V5, V8 and V12–V16 on 2026-12-20.
 
 ## Where the requirements are met
 
@@ -24,9 +24,11 @@ The last full verification ran on 2026-10-15: one reviewer per ASVS chapter grou
 | V8.3.2 | Upload tokens a user created for a group keep working until that user's next sign-in after leaving the group (ADR 0005) | Trivista learns about group changes only at sign-in; offboarding deactivates the user in Trivista, which revokes the tokens at once |
 | V7.6.1 | Pocket ID keeps its own session (48 h) | Trivista asks for re-authentication via `max_age` (8 h) and ends its own session after 60 minutes idle |
 | V12.3.3 | Traefik talks to the pod over plain HTTP | Single-node cluster, traffic stays on the node behind default-deny NetworkPolicies |
+| V12.3.3 | The app talks to `trivy server` over plain HTTP (ADR 0011) | `trivy server` has no TLS of its own; it requires a token, NetworkPolicies admit only the Trivista pod, and the traffic stays on the node |
 | V15.1.2 | No separate SBOM document | `Gemfile.lock`, `config/importmap.rb` and the vendored Chart.js (`vendor/javascript/chart.js.js`, 4.5.1) are the component inventory; the nightly Trivy scans of source and image evaluate them |
 | V15.2.4 | Base and CI images are pinned by tag, not digest | Nightly image scans show base image CVEs; a stale digest would hide updates without a bot that bumps it |
 | V16.4.3 | Logs are stored on the same host (VictoriaLogs) | Single-node operation; no separate log host exists |
+| V16.2.5 | The log event of a failed SBOM evaluation (`trivista.sbom_evaluation_failed`) carries trivy's `FATAL` lines, cut to 500 characters; they can name packages and versions of the SBOM | Without them a wrong token, an unreachable `trivy server` and a broken SBOM look alike. The SBOM is reduced to its allowlist and holds no credentials (ADR 0003); logs are kept for 21 days behind oauth2-proxy. Exceptions and all other log lines stay generic |
 | V12.3.2, V12.3.4 | The PostgreSQL connection is encrypted (`sslmode=require`) but does not verify the server certificate | CNPG's CA lives in another namespace and renews itself; a copied CA would break the connection at renewal. Verification follows once the CA is distributed automatically (for example with trust-manager) |
 | V13.3.1 | Kubernetes secrets are not encrypted at rest in k3s | On a single node the encryption key would sit on the same disk as the datastore; the manifests in Git are encrypted with SOPS |
 | V3.7.4 | No HSTS preload | A decision for the whole domain, not for this app |
@@ -37,9 +39,10 @@ The last full verification ran on 2026-10-15: one reviewer per ASVS chapter grou
 | V15.3.2 | OIDC discovery follows redirects | The issuer is fixed by configuration and served over verified TLS; NetworkPolicies allow no other outbound host |
 | V12.3.1, V16.4.3 | Traffic from the log collector to VictoriaLogs is plain HTTP | Same as V12.3.3: single node, traffic stays on the node |
 | V2.4.1 | Read pages have no rate limit | Only signed-in members of the login group reach them; idle and absolute session limits bound a session |
+| V2.4.1 | The upload rate limit (Rails `rate_limit`) lets requests through when Solid Cache fails (ADR 0011) | ADR 0010 prefers the Rails built-in over a home-grown counter; Solid Cache lives in the application database, so most failures stop the upload as well, and Traefik limits requests below `/api` per client IP |
 | V9.2.1 | The ID token's `nbf` is not checked | `omniauth_openid_connect` checks signature, issuer, audience, expiry and nonce but not `nbf`; Pocket ID does not set it, and a token is redeemed seconds after it is issued |
 | V13.2.2 | The app's database role owns its schema and runs the migrations at start | One database per app; a separate migration role would add a second secret without a second boundary on a single node |
-| V5.2.2 | Uploads are not checked by file extension | The file name is never used; the content must parse as a Trivy JSON report (ADR 0003) |
+| V5.2.2 | Uploads are not checked by file extension | The file name is never used; the content must parse as a Trivy JSON report, a Trivy CycloneDX SBOM or an ignore file (ADR 0003) |
 | V3.4.4, V3.4.6 | Static files and error pages rendered outside the controller stack lack CSP, `frame-ancestors` and in part `nosniff` | They are static and contain no data or actions; adding the headers would need a home-grown middleware |
 
 ## Keys and secrets
@@ -50,6 +53,8 @@ The last full verification ran on 2026-10-15: one reviewer per ASVS chapter grou
 | Upload tokens (`trv_…`) | CI uploads | 40 base58 characters from `SecureRandom` (≈ 234 bit); only the SHA-256 digest is stored | Database (digest), CI secret store (plaintext) | Mandatory expiry, at most `TOKEN_MAX_LIFETIME_DAYS`; revoke on suspicion |
 | OIDC client secret | Token request to Pocket ID | `client_secret_basic` over TLS | SOPS secret `trivista`, Pocket ID | Yearly in Pocket ID, then update the secret |
 | Database password | PostgreSQL role `metawave_trivista_user` | SCRAM-SHA-256 | SOPS secrets `trivista`, `metawave-trivista-creds` | Yearly: change both secrets together, CNPG applies the role password |
+| `TRIVY_SERVER_TOKEN` | Requests of the trivy client to `trivy server` (header `Trivy-Token`) | Shared secret of at least 32 characters, plain HTTP inside the cluster | SOPS secret `trivy-server`, read by both deployments | Yearly or on suspicion: change the secret, then restart `trivy-server` and `trivista` |
+| SMTP password | Alarm mails, SMTP AUTH PLAIN after STARTTLS | Password of the mailbox `trivista@metawave.ch` | SOPS secret `trivista-smtp`, mail server | Yearly: change it at the mail server, then update the secret |
 | TLS certificate | HTTPS | ECDSA P-256 from Let's Encrypt | cert-manager | Automatic, 90-day certificates |
 | SOPS age key | Decrypting the manifests' secrets | X25519 (age) | Flux secret `sops-age`, operator workstation | On suspicion: new key, then new values for every secret, because the old ciphertexts stay in the Git history |
 
@@ -71,7 +76,7 @@ Trivista scans itself nightly and after every build. The maintainer of this repo
 ## Authentication
 
 - Signing in happens only at Pocket ID, with passkeys; Trivista stores no passwords.
-- Upload tokens have about 234 bit and cannot be guessed. Requests below `/api` are rate limited per client IP at Traefik, and uploads per token in the app.
+- Upload tokens have about 234 bit and cannot be guessed. Requests below `/api` are rate limited per client IP at Traefik, and uploads per token in the app, both upload endpoints together.
 - Nothing locks out an account or a token after failed attempts, so nobody can lock out someone else.
 
 ## Sessions
@@ -85,13 +90,15 @@ Trivista scans itself nightly and after every build. The maintainer of this repo
 
 ## Logs
 
-- Every request is logged with its request id; parameters such as tokens, secrets, the report, OIDC `code` and `state` are filtered, and report content never enters a log (ADR 0003).
+- Every request is logged with its request id; parameters such as tokens, secrets, the report, the SBOM, the ignore file, the alarm address, OIDC `code` and `state` are filtered, and report and SBOM content never enters a log (ADR 0003).
 - Log lines are single lines in UTC; line breaks in values are escaped.
-- Audit events are JSON lines with the actor (`user_id` or `upload_token_id` and `service_account_id`): `trivista.login`, `login_rejected`, `login_failed`, `logout`, `session_ended`, `sessions_ended`, `token_created`, `token_revoked`, `service_account_created`, `visibility_changed`, `default_branch_changed`, `deleted`, `user_deactivated`, `user_reactivated`, `not_found`, `scan_uploaded`, `upload_rejected`.
+- Audit events are JSON lines with the actor (`user_id` or `upload_token_id` and `service_account_id`): `trivista.login`, `login_rejected`, `login_failed`, `logout`, `session_ended`, `sessions_ended`, `token_created`, `token_revoked`, `service_account_created`, `visibility_changed`, `alarm_email_changed` (without the address), `default_branch_changed`, `deleted`, `user_deactivated`, `user_reactivated`, `not_found`, `scan_uploaded`, `sbom_uploaded`, `upload_rejected`.
 - Logs go to stdout and are collected by VictoriaLogs and kept for 21 days, together with the logs of all other pods (Traefik, CrowdSec, PostgreSQL) and the host journal. The log UI sits behind oauth2-proxy, which admits only the `operators` group.
+- Background jobs log JSON lines without an actor: `trivista.sbom_evaluation_failed`, `sbom_evaluation_discarded` and `retention` (with its counts). A failed SBOM evaluation logs trivy's `FATAL` lines, cut to 500 characters, which can name packages and versions of the SBOM (accepted deviation V16.2.5). An evaluation whose report cannot be imported logs `trivista.sbom_evaluation_discarded` with a generic reason.
 - `RAILS_LOG_LEVEL=debug` writes SQL with report values to the log; use it only briefly and never in normal operation.
+- A failed alarm mail logs the reply of the mail server, which can name the alarm address.
 - Times come from the host clock, which NTP keeps in sync.
-- The operator looks at the audit events when something is reported or seems off; there is no automatic alerting.
+- A failed SBOM evaluation and an alarm mail that stopped retrying raise an alert through Grafana and Alertmanager (rule `trivista-jobs-alert` in the deployment repository). Otherwise the operator looks at the audit events when something is reported or seems off.
 
 ## Browsers
 
@@ -99,16 +106,27 @@ Trivista needs a current browser (CSP nonces, `__Host-` cookies, import maps). O
 
 ## Outbound connections
 
-Trivista connects only to PostgreSQL and to the OIDC issuer (discovery, token, userinfo, JWKS). It never fetches URLs from reports; report links are shown as text unless they are absolute http(s) URLs.
+Trivista connects only to:
+
+- PostgreSQL and the OIDC issuer (discovery, token, userinfo, JWKS).
+- `trivy server` over plain HTTP inside the cluster, with the token (see *Accepted deviations*). The trivy client runs without the app's environment and in its own temporary directory that holds only the SBOM and its ignore rules, so it reads no configuration and no proxy and talks only to the server, which sends back findings for the package list.
+- The mail server for alarm mails on port 587: STARTTLS is required (`enable_starttls: :always`), the certificate is verified, and Trivista authenticates with AUTH PLAIN.
+- The CISA KEV catalog `https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json` (about 2 MB), fetched by `KevDownloadJob` with `Net::HTTP` through the allowlisting proxy in `http_proxy` (tinyproxy). The TLS certificate is verified, redirects are not followed, and only a 2xx answer counts. The proxy's allowlist is global for the cluster, so the pod could also reach hosts allowed for other pods; NetworkPolicies give it no other way out.
+
+`trivy server` downloads its vulnerability DB through the same proxy, only from `mirror.gcr.io`. Trivista never fetches URLs from reports; report links are shown as text unless they are absolute http(s) URLs.
 
 ## Data
 
 | Data | Class | Kept |
 |---|---|---|
 | Findings, occurrences, scans | Confidential: they show where systems are weak | Details 90 days (`RETENTION_DAYS`), counts as long as the project exists |
+| SBOMs: packages with versions and PURLs, ignore rules with their reasons | Confidential: they show which components run where and which findings are accepted | Until the next upload for the same branch and artifact replaces them, a manager deletes them, the nightly run removes them (branches other than the Default Branch, a day after the upload), or branch, repo or project are deleted |
 | Upload token digests | Secret | Until the service account is deleted |
+| Alarm addresses of projects | Personal: an address can name a person | Until a manager changes it or the project is deleted |
+| Alarm mails: finding identifiers, severities, whether a KEV finding is ignored, names of project, repo, branch and artifact | Confidential, but no finding details, versions or paths (ADR 0011) | In the recipients' mailboxes, outside Trivista |
 | Users: issuer, subject, name, groups | Personal | Until deleted by an admin |
 | Sessions: IP address, browser | Personal | Until they end; expired rows are removed nightly |
+| Background jobs (Solid Queue): job class, record IDs as GlobalIDs; failed jobs also the error message, which for an alarm mail can name the alarm address | Confidential | Finished jobs one day; failed jobs until discarded by hand (README, *Operations*) |
 
 Database backups (CNPG/barman) are kept 10 days in the object store; encrypted host backups (borg) up to 12 months. The database and the object store are not encrypted at rest; they live on the node's disk, and only the borg copies off the host are encrypted. Report content outside the allowlist never reaches the database and therefore no backup.
 
@@ -129,4 +147,6 @@ Kept in the deployment repository (`apps/trivista` in `metawave/server`):
 - Traefik removes a client-sent `Client-IP` header; Rails would answer it with 500 as a spoofing attempt.
 - `PGSSLMODE=require` encrypts the connection to PostgreSQL.
 - The certificate uses an ECDSA P-256 key; the TLS option allows TLS 1.2 only with forward-secret AEAD suites.
-- Pods run with `seccompProfile: RuntimeDefault` and `automountServiceAccountToken: false`; the retention CronJob gets only the secrets it needs.
+- Pods run with `seccompProfile: RuntimeDefault` and `automountServiceAccountToken: false`.
+- Retention and the removal of expired sessions run inside the app pod (`config/recurring.yml`); the retention CronJob is removed once that version runs (ADR 0011).
+- `trivy server` refuses to start without a token of at least 32 characters, and NetworkPolicies admit only the Trivista pod to it.

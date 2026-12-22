@@ -78,10 +78,10 @@ class ReviewFixesTest < ActiveSupport::TestCase
   test "the quota is checked before anything is imported" do
     report = TrivyReport.parse(report_with(vulnerability).to_json)
     upload = Upload.new(service_account: service_accounts(:shop_ci), project: "shop", repo: "backend", branch: "main",
-      commit: "abc", report:, occurrence_quota: owners(:team_a).occurrence_count)
+      commit: "abc", occurrence_quota: owners(:team_a).occurrence_count)
 
     assert_no_difference [ "Scan.count", "Finding.count", "Occurrence.count" ] do
-      assert_raises(Upload::QuotaExceeded) { upload.import }
+      assert_raises(Upload::QuotaExceeded) { upload.import(report) }
     end
   end
 

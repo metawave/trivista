@@ -18,6 +18,25 @@ class ScanFindingsTest < ActiveSupport::TestCase
     assert_equal [ source_scan.id ], rows.fetch(only_source).scan_ids
   end
 
+  test "ignored occurrences form their own row with their statements, after the reported rows" do
+    scan = scans(:shop_main_first)
+    mixed = finding("CVE-2024-2001")
+    ignored = finding("CVE-2024-2002")
+    scan.occurrences.create!(finding: mixed, installed_version: "1.0", severity: "LOW")
+    scan.occurrences.create!(finding: mixed, installed_version: "2.0", severity: "CRITICAL", ignored: true, ignore_statement: "not loaded")
+    scan.occurrences.create!(finding: ignored, installed_version: "1.0", severity: "CRITICAL", ignored: true)
+
+    page = ScanFindings.new(scan).page(limit: 10, finding_type: "vulnerability")
+
+    assert_equal [ [ "CVE-2024-2001", "LOW", false, [ "1.0" ], [] ], [ "CVE-2024-2001", "CRITICAL", true, [ "2.0" ], [ "not loaded" ] ],
+      [ "CVE-2024-2002", "CRITICAL", true, [ "1.0" ], [] ] ],
+      page.rows.map { [ it.finding.identifier, it.severity, it.ignored, it.installed_versions, it.ignore_statements ] }
+        .select { it.first.start_with?("CVE-2024-2") }
+    assert_equal scan.occurrences.distinct.count(:finding_id) + 1, page.total
+    assert_equal [ [ "CVE-2024-2001", false ] ],
+      ScanFindings.new(scan).page(limit: 10, severities: [ "LOW" ]).rows.map { [ it.finding.identifier, it.ignored ] }
+  end
+
   private
     def finding(identifier)
       projects(:shop).findings.create!(finding_type: "vulnerability", identifier:, fingerprint: Digest::SHA256.hexdigest(identifier))

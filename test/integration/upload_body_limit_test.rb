@@ -7,7 +7,8 @@ class UploadBodyLimitTest < ActiveSupport::TestCase
   setup do
     @port = free_port
     @pid = Process.spawn(
-      { "PORT" => @port.to_s, "UPLOAD_MAX_BYTES" => LIMIT.to_s, "RAILS_ENV" => "test" },
+      # Without Solid Queue, which would register its processes in the shared test database.
+      { "PORT" => @port.to_s, "UPLOAD_MAX_BYTES" => LIMIT.to_s, "RAILS_ENV" => "test", "SOLID_QUEUE_IN_PUMA" => nil },
       "bundle", "exec", "puma", "-C", "config/puma.rb", "config.ru",
       chdir: Rails.root.to_s, out: File::NULL, err: File::NULL
     )

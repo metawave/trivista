@@ -1,4 +1,4 @@
-# Deletes a project, repo, branch or scan with its findings data and keeps the owner quota in sync (ADR 0007).
+# Deletes a project, repo, branch or scan with its findings data (ADR 0007), or an SBOM, whose scans stay (ADR 0011).
 class Purge
   def initialize(record)
     @record = record
@@ -6,13 +6,12 @@ class Purge
 
   def call
     Scan.transaction do
-      owner = project.owner.lock!
-      removed_occurrences = Occurrence.where(scan: scans).count
+      # Keeps uploads out, so removing findings without occurrences cannot race an import that reuses them.
+      project.owner.lock!
       repo = record.repo if record.is_a?(Branch)
 
       record.destroy!
-      project.findings.where.missing(:occurrences).delete_all unless record.is_a?(Project)
-      owner.update!(occurrence_count: owner.occurrence_count - removed_occurrences)
+      project.findings.where.missing(:occurrences).delete_all unless record.is_a?(Project) || record.is_a?(Sbom)
       reapply_default_branch(repo) if repo
     end
     Rails.event.notify("trivista.deleted", record: record.class.name, id: record.id, project_id: project.id)
@@ -26,16 +25,7 @@ class Purge
       when Project then record
       when Repo then record.project
       when Branch then record.repo.project
-      when Scan then record.branch.repo.project
-      end
-    end
-
-    def scans
-      case record
-      when Project then Scan.where(branch: Branch.where(repo: record.repos))
-      when Repo then Scan.where(branch: record.branches)
-      when Branch then record.scans
-      when Scan then Scan.where(id: record.id)
+      when Scan, Sbom then record.branch.repo.project
       end
     end
 

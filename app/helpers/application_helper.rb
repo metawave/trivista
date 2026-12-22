@@ -55,4 +55,26 @@ module ApplicationHelper
   def with_icon(name, text)
     tag.span(icon(name, size: 14) + text, class: "with-icon")
   end
+
+  def warning(message)
+    tag.p(icon(:warning) + tag.span(message), class: "flash flash--warning", role: "status")
+  end
+
+  # Where findings come from SBOM evaluations: outdated vulnerability data and KEV catalog (ADR 0011).
+  def sbom_warnings(sboms)
+    return if sboms.empty?
+
+    messages = []
+    outdated = sboms.count(&:outdated?)
+    if outdated.positive?
+      messages << "No evaluation with a Trivy DB from the last 48 hours for #{pluralize(outdated, "SBOM")}: " \
+        "new vulnerabilities may be missing from the findings."
+    end
+    kev_downloaded_at = KevDownload.last_at
+    if kev_downloaded_at.nil? || kev_downloaded_at.before?(Sbom::OUTDATED_AFTER.ago)
+      status = kev_downloaded_at ? "was last downloaded #{time_ago_in_words(kev_downloaded_at)} ago" : "has not been downloaded yet"
+      messages << "The KEV catalog #{status}: alarms for known exploited vulnerabilities may be missing."
+    end
+    safe_join(messages.map { warning(it) })
+  end
 end

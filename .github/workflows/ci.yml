@@ -1,4 +1,4 @@
-# pre-commit, gitleaks dir and bin/ci on every pull request and push to main; on main, the arm64 image is pushed and scanned (security.yml)
+# pre-commit and bin/ci on every pull request and push to main; on main, the arm64 image is pushed and scanned (security.yml)
 name: CI
 on:
   push:
@@ -22,6 +22,8 @@ jobs:
     env:
       DATABASE_URL: postgres://postgres:postgres@localhost:5432
       OIDC_LOGIN_GROUP: trivista_users
+      TRIVY_DISABLE_TELEMETRY: "true"
+      TRIVY_SKIP_VERSION_CHECK: "true"
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -34,19 +36,30 @@ jobs:
       - name: Pre-commit
         # The gitleaks hook scans staged commits; a CI checkout has none.
         run: SKIP=gitleaks pre-commit run --all-files
-      - name: Install gitleaks
+      # The tests run `trivy sbom`, `trivy fs` and `trivy server` (trivy_compatibility_test.rb, the job tests). Only Trivy comes from mise.toml;
+      # its [env] holds development settings, so the action exports none
+      - name: Install Trivy
+        uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+        with:
+          install_args: trivy
+          env: false
+          add_shims_to_path: false
+      # The tests run trivy in an empty directory, where no mise.toml selects a version for a shim
+      - name: Put Trivy on PATH
         run: |
-          case "$(uname -m)" in
-            x86_64) asset=linux_x64; checksum=551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb ;;
-            aarch64) asset=linux_arm64; checksum=e4a487ee7ccd7d3a7f7ec08657610aa3606637dab924210b3aee62570fb4b080 ;;
-            *) echo "unsupported architecture: $(uname -m)" >&2; exit 1 ;;
-          esac
-          curl -fsSL -o /tmp/gitleaks.tgz "https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_${asset}.tar.gz"
-          echo "${checksum}  /tmp/gitleaks.tgz" | sha256sum -c -
-          tar -xzf /tmp/gitleaks.tgz -C /tmp gitleaks
-          sudo install -m 0755 /tmp/gitleaks /usr/local/bin/gitleaks
-      - name: Gitleaks
-        run: gitleaks dir . --redact --no-banner --verbose
+          trivy=$(mise which trivy)
+          dirname "$trivy" >> "$GITHUB_PATH"
+      # The tests compare two trivy runs against the same DB, so its age does not matter: one download per mise.toml,
+      # never updated, keeps the tests off the network
+      - name: Restore Trivy DB
+        id: trivy-db
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/trivy/db
+          key: trivy-db-${{ hashFiles('mise.toml') }}
+      - name: Download Trivy DB
+        if: steps.trivy-db.outputs.cache-hit != 'true'
+        run: trivy image --download-db-only --no-progress
       - name: Test (bin/ci)
         run: bin/ci
 

@@ -10,6 +10,11 @@
 # Keep in sync with .ruby-version: Renovate bumps both in one PR (group ruby)
 # renovate: datasource=ruby-version depName=ruby
 ARG RUBY_VERSION=4.0.10
+
+# The trivy client for SBOM evaluations (ADR 0011). Same tag and digest as the trivy server in the deployment
+# (metawave/server apps/trivista): client and server are updated in step.
+FROM docker.io/aquasec/trivy:0.77.0@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36 AS trivy
+
 FROM docker.io/library/ruby:$RUBY_VERSION-slim AS base
 
 # Rails app lives here
@@ -22,7 +27,9 @@ RUN apt-get update -qq && \
     rm -rf /var/lib/apt/lists /var/cache/apt/archives
 
 # Set production environment variables and enable jemalloc for reduced memory usage and latency.
+# Solid Queue runs inside Puma (config/puma.rb).
 ENV RAILS_ENV="production" \
+    SOLID_QUEUE_IN_PUMA="1" \
     BUNDLE_DEPLOYMENT="1" \
     BUNDLE_PATH="/usr/local/bundle" \
     BUNDLE_WITHOUT="development:test" \
@@ -72,6 +79,7 @@ ENV TMPDIR="/tmp"
 # Copy built artifacts: gems, application
 COPY --chown=rails:rails --from=build "${BUNDLE_PATH}" "${BUNDLE_PATH}"
 COPY --chown=rails:rails --from=build /rails /rails
+COPY --from=trivy /usr/local/bin/trivy /usr/local/bin/trivy
 
 # Entrypoint prepares the database.
 ENTRYPOINT ["/rails/bin/docker-entrypoint"]
