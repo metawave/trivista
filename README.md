@@ -70,7 +70,7 @@ The app expects TLS to be terminated in front of it (`assume_ssl`).
 | `SBOM_LIMIT_PER_OWNER` | `200` | Stored SBOMs per owner; above it, an upload for a new branch and artifact is rejected (507) |
 | `TOKEN_MAX_LIFETIME_DAYS` | `365` | Upper bound for token expiry |
 | `MAX_FINDINGS_PER_REPORT` | `50000` | Larger reports are rejected (422) before they are processed |
-| `ARTIFACT_ACTIVITY_DAYS` | `30` | Artifacts without a scan in this window drop out of the project list counts |
+| `ARTIFACT_ACTIVITY_DAYS` | `30` | Artifacts without a scan in this window drop out of the project list counts; without nightly CI scans, use `365`, since evaluations keep only SBOM artifacts active |
 | `RETENTION_DAYS` | `90` | The nightly retention removes the details (occurrences) of older scans and keeps their counts for the trends; the newest scan per branch and artifact stays complete; `0` turns it off |
 | `TRIVY_SERVER_URL` | required in production | `trivy server` that evaluates the SBOMs, for example `http://trivy-server:4954`; the app does not start in production without it |
 | `TRIVY_SERVER_TOKEN` | required in production | Token of that `trivy server`; the app does not start in production without it |
@@ -98,7 +98,7 @@ Trivista does not learn about offboarding in the identity provider. When someone
 - **Failed jobs**: a job that has used up its retries stays in `solid_queue_failed_executions` with its error until someone removes it; the error of an alarm can hold the SMTP server's reply with the alarm address. List them with `bin/rails runner 'SolidQueue::FailedExecution.includes(:job).find_each { puts [it.id, it.job.class_name, it.created_at, it.exception_class, it.message].join(" | ") }'`, retry one with `SolidQueue::FailedExecution.find(id).retry`, remove all with `SolidQueue::FailedExecution.discard_all_in_batches`.
 - **After a deploy** that changes the trivy server, the proxy or SMTP: run `bin/rails runner 'KevDownloadJob.perform_now'` in the pod (KEV catalog over the proxy), upload an SBOM and check that its evaluation shows the date of the vulnerability DB (trivy server), and give a test project an alarm address and upload an SBOM with a critical vulnerability on its default branch (SMTP).
 - **Health**: use `GET /up` for liveness and readiness probes. The image has no Docker `HEALTHCHECK`, Kubernetes ignores it anyway.
-- **Retention**: runs nightly inside the app; `bin/rails trivista:retention` runs it by hand. Repeated scans of the same commit, such as nightly CI scans, store their findings again; retention keeps the occurrence quota from filling up.
+- **Retention**: runs nightly inside the app; `bin/rails trivista:retention` runs it by hand. Repeated scans of the same commit, such as the nightly evaluations of an SBOM, store their findings again; retention keeps the occurrence quota from filling up.
 - **Database**: one database for app, cache and jobs. The database user needs `CREATEDB` only if the database does not exist yet.
 
 ## Uploading scans
