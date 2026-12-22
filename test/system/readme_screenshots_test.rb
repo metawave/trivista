@@ -52,7 +52,12 @@ class ReadmeScreenshotsTest < ApplicationSystemTestCase
       source = report("fs.json")
       image_sbom = report("sbom-evaluation.json", artifact_name: "ghcr.io/acme/platform-api")
       source_sbom = report("sbom-evaluation.json", artifact_name: "platform-api")
-      image_findings, source_findings, image_sbom_findings = image.findings, source.findings, image_sbom.findings
+      image_findings, source_findings = image.findings, source.findings
+      # The CRITICAL busybox CVE the fixture ignores stays open, so the trends keep it after the switch; a LOW one is ignored
+      image_sbom_findings = image_sbom.findings.map do |finding|
+        ignored = finding.attributes[:identifier] == "CVE-2024-9143"
+        finding.with(observation: finding.observation.merge(ignored:, ignore_statement: ("no explicit GF(2^m) curve parameters" if ignored)))
+      end
       image_without_vulnerabilities = image_findings.reject { it.finding_type == "vulnerability" }
       source_vulnerabilities = source_findings.select { it.finding_type == "vulnerability" }
 
