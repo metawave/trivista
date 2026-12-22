@@ -27,7 +27,7 @@ Ein Kubernetes-Cluster, abgebildet als eigenes Project.
 _Avoid_: Environment
 
 **Trivy-Report**:
-Die von Trivy erzeugte JSON-Datei, die hochgeladen wird.
+Die von Trivy erzeugte JSON-Datei, die hochgeladen wird. Sie enthält keine Vulnerabilities, die ermittelt Trivista in der Auswertung der SBOM.
 _Avoid_: Result, Output
 
 **SBOM**:

@@ -14,4 +14,4 @@ Trivista ist bewusst schmal: Es sammelt Trivy-Reports und SBOMs per Push und zei
 
 ## Consequences
 
-Trivy scannt per Default nur `vuln,secret`. Für alle Finding-Typen muss die CI `--scanners vuln,misconfig,secret,license` setzen. Trivista kennt die Scan-Konfiguration nicht und zeigt deshalb "nicht mehr gemeldet" statt "behoben"; die README empfiehlt eine gleichbleibende Konfiguration pro Artifact.
+Trivy scannt per Default nur `vuln,secret`. Für die übrigen Finding-Typen setzt die CI `--scanners misconfig,secret,license`; Vulnerabilities ermittelt Trivista aus der SBOM (ADR 0011). Trivista kennt die Scan-Konfiguration nicht und zeigt deshalb "nicht mehr gemeldet" statt "behoben"; die README empfiehlt eine gleichbleibende Konfiguration pro Artifact.

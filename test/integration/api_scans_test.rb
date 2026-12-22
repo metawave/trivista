@@ -11,6 +11,7 @@ class ApiScansTest < ActionDispatch::IntegrationTest
     assert_response :created
     assert_equal scan_url(Scan.last), response.location
     assert_equal "push", Scan.last.trigger
+    assert Scan.last.occurrences.exists?(ignored: true), "ignored findings other than vulnerabilities are accepted"
   end
 
   test "rejects missing, unknown, expired and revoked tokens" do
@@ -73,13 +74,28 @@ class ApiScansTest < ActionDispatch::IntegrationTest
   end
 
   test "rejects CycloneDX reports, which only evaluations of uploaded SBOMs produce" do
-    report = JSON.parse(file_fixture("trivy/fs.json").read).merge("ArtifactType" => "cyclonedx")
+    report = JSON.parse(file_fixture("trivy/fs-without-vulnerabilities.json").read).merge("ArtifactType" => "cyclonedx")
 
     assert_no_difference [ "Scan.count", "Artifact.count" ] do
       upload(params: upload_params.merge(report: file_part(report.to_json)))
     end
     assert_response :unprocessable_content
     assert_match(%r{/api/sboms}, response.parsed_body["error"])
+  end
+
+  test "rejects reports with vulnerabilities, also ignored ones, which Trivista evaluates from the SBOM" do
+    only_ignored = JSON.parse(file_fixture("trivy/fs-ignored.json").read)
+    only_ignored["Results"].each { it.delete("Vulnerabilities") }
+
+    [ file_fixture("trivy/fs.json").read, only_ignored.to_json ].each do |report|
+      assert_no_difference [ "Scan.count", "Project.count" ] do
+        assert_event_reported("trivista.upload_rejected",
+          payload: { reason: "reports with vulnerabilities are not accepted, upload the SBOM to /api/sboms", status: 422 }) do
+          upload(params: upload_params.merge(project: "new-project", report: file_part(report)))
+        end
+      end
+      assert_response :unprocessable_content
+    end
   end
 
   test "rejects kubernetes reports and other schema versions" do
@@ -91,7 +107,7 @@ class ApiScansTest < ActionDispatch::IntegrationTest
   end
 
   test "rejects reports with an identifying value over the text limit without storing anything" do
-    report = JSON.parse(file_fixture("trivy/fs.json").read)
+    report = JSON.parse(file_fixture("trivy/fs-without-vulnerabilities.json").read)
     report["Results"].first["Target"] = "a" * 1_001
 
     assert_no_difference [ "Scan.count", "Project.count", "Finding.count" ] do
@@ -163,7 +179,7 @@ class ApiScansTest < ActionDispatch::IntegrationTest
 
   test "never writes report content to the log" do
     marker = "TRIVISTA-LOG-MARKER"
-    report = JSON.parse(file_fixture("trivy/fs.json").read).merge("Unknown" => marker)
+    report = JSON.parse(file_fixture("trivy/fs-without-vulnerabilities.json").read).merge("Unknown" => marker)
     log = StringIO.new
 
     with_logger(Logger.new(log)) do
@@ -240,7 +256,7 @@ class ApiScansTest < ActionDispatch::IntegrationTest
   end
 
   test "rejects reports with values outside the database ranges" do
-    report = JSON.parse(file_fixture("trivy/fs.json").read)
+    report = JSON.parse(file_fixture("trivy/fs-without-vulnerabilities.json").read)
     secret = report["Results"].flat_map { it["Secrets"] || [] }.first
     [ { "StartLine" => 2**40 }, { "Title" => "a\u0000b" } ].each do |values|
       secret.merge!(values)
@@ -251,7 +267,7 @@ class ApiScansTest < ActionDispatch::IntegrationTest
   end
 
   test "rejects reports with text that is not UTF-8" do
-    report = file_fixture("trivy/fs.json").read.b.sub('"Title": "'.b, "\"Title\": \"\xFF".b)
+    report = file_fixture("trivy/fs-without-vulnerabilities.json").read.b.sub('"Title": "'.b, "\"Title\": \"\xFF".b)
 
     upload(params: upload_params.merge(report: file_part(report)))
 
@@ -310,7 +326,7 @@ class ApiScansTest < ActionDispatch::IntegrationTest
     end
 
     def upload_params
-      { report: file_part(file_fixture("trivy/fs.json").read), project: "shop", repo: "backend",
+      { report: file_part(file_fixture("trivy/fs-without-vulnerabilities.json").read), project: "shop", repo: "backend",
         branch: "main", commit: "0123abcd", trigger: "push" }
     end
 

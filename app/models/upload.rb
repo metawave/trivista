@@ -15,7 +15,12 @@ class Upload
     @sbom_limit = sbom_limit
   end
 
+  # A CI report brings no vulnerabilities: Trivista evaluates them from the SBOM, and scans of the cyclonedx category
+  # are such evaluations (ADR 0011).
   def import(report)
+    raise TrivyReport::UnsupportedReport, "CycloneDX reports are not accepted, upload the SBOM to /api/sboms" if report.artifact_category == "cyclonedx"
+    raise TrivyReport::UnsupportedReport, "reports with vulnerabilities are not accepted, upload the SBOM to /api/sboms" if report.vulnerabilities?
+
     Scan.transaction do
       owner = owner_within_quota(adding: report.occurrence_count)
       ScanImporter.new(branch: branch_of(owner), service_account:, commit_sha: commit, tag:, trigger:).import(report)

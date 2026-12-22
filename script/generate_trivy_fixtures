@@ -51,6 +51,10 @@ IGNORE
   --show-suppressed --include-non-failures --trace \
   --output "$out_dir/fs.json" .)
 
+# What CI uploads to /api/scans: no vulnerabilities, Trivista evaluates them from the SBOM (ADR 0011)
+(cd "$source_dir" && trivy fs --quiet --format json --scanners misconfig,secret,license --list-all-pkgs=false \
+  --show-suppressed --output "$out_dir/fs-without-vulnerabilities.json" .)
+
 cat > "$work_dir/Dockerfile.image" <<'DOCKERFILE'
 FROM alpine:3.18.0
 ENV AWS_SECRET_ACCESS_KEY=FakeImageEnvSecretFakeImageEnvSecret1234

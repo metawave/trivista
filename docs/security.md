@@ -71,7 +71,7 @@ Trivista scans itself after every build and evaluates its SBOMs every night. The
 | MEDIUM | 90 days |
 | LOW, UNKNOWN | With the next dependency update |
 
-`bundler-audit --update`, `importmap audit` and Brakeman run in every CI pipeline and fail it on any known vulnerability in gems and JavaScript packages; findings in the image's system packages come from the Trivy scans and are triaged in Trivista. Renovate (`renovate.json`) proposes dependency updates; they are merged by hand.
+`bundler-audit --update`, `importmap audit` and Brakeman run in every CI pipeline and fail it on any known vulnerability in gems and JavaScript packages; findings in the image's system packages come from Trivista's evaluation of the image SBOM and are triaged there. Renovate (`renovate.json`) proposes dependency updates; they are merged by hand.
 
 ## Authentication
 

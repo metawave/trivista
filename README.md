@@ -104,10 +104,10 @@ Trivista does not learn about offboarding in the identity provider. When someone
 ## Uploading scans
 
 1. Create a service account under *Service accounts*, owned by you or by one of your groups, and create a token. The token is shown once.
-2. Run Trivy in CI and upload the JSON report:
+2. Run Trivy in CI without its vulnerability scanner and upload the JSON report. Vulnerabilities come from the SBOM, which CI uploads as well (*Uploading SBOMs*):
 
 ```sh
-trivy fs --format json --scanners vuln,misconfig,secret,license --ignorefile .trivyignore.yaml --list-all-pkgs=false --output trivy.json .
+trivy fs --format json --scanners misconfig,secret,license --ignorefile .trivyignore.yaml --list-all-pkgs=false --output trivy.json .
 
 curl --fail-with-body -X POST "$TRIVISTA_URL/api/scans" \
   -H "Authorization: Bearer $TRIVISTA_TOKEN" \
@@ -127,12 +127,12 @@ Without `--ignorefile`, Trivy reads only `.trivyignore`; leave the option out if
 | `trigger` | no | `push`, `tag`, `schedule`, `manual`, `pr` or `unknown` (default) |
 | `tag` | no | Release tag |
 
-The response is `201` with the scan URL in `Location`. Errors with a JSON body `{"error": "…"}`: `400` invalid input (names up to 255, `commit` up to 64, `tag` up to 255 characters, no control characters; report text must be valid UTF-8), `422` unsupported report (`trivy k8s`, `SchemaVersion` other than 2, `ArtifactType` `cyclonedx`, too many findings, more than 5 million arrays, objects and commas, an identifying value such as `Target` or `PkgPath` longer than 1000 characters), `507` quota exceeded. Errors without a body: `401` token (with `WWW-Authenticate`), `413` too large (from Puma), `415` not multipart, `429` rate limit.
+The response is `201` with the scan URL in `Location`. Errors with a JSON body `{"error": "…"}`: `400` invalid input (names up to 255, `commit` up to 64, `tag` up to 255 characters, no control characters; report text must be valid UTF-8), `422` unsupported report (`trivy k8s`, `SchemaVersion` other than 2, `ArtifactType` `cyclonedx`, any vulnerability including ignored ones (upload the SBOM instead), too many findings, more than 5 million arrays, objects and commas, an identifying value such as `Target` or `PkgPath` longer than 1000 characters), `507` quota exceeded. Errors without a body: `401` token (with `WWW-Authenticate`), `413` too large (from Puma), `415` not multipart, `429` rate limit.
 
 Recommendations:
 
 - Send text fields with `--form-string`: with `-F`, curl reads a local file when a value such as a branch name starts with `@` or `<`.
-- Trivy scans only vulnerabilities and secrets by default; pass `--scanners vuln,misconfig,secret,license` for all finding types.
+- Trivy scans only vulnerabilities and secrets by default; pass `--scanners misconfig,secret,license` for the other finding types and leave out `vuln`.
 - Keep the scan configuration of an artifact stable. Trivista cannot tell a fixed finding from one that is no longer scanned for, so the diff says *no longer reported*.
 - Scan with `trivy fs .` from the checkout root. Paths containing build IDs create a new artifact per build.
 - With `--show-suppressed`, findings suppressed by an ignore rule are uploaded too. Trivista lists them as ignored with the rule's `statement`, keeps them in the diff and leaves them out of counts, trends and top vulnerabilities; they count toward the findings limit.

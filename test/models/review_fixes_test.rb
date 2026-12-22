@@ -76,7 +76,7 @@ class ReviewFixesTest < ActiveSupport::TestCase
   end
 
   test "the quota is checked before anything is imported" do
-    report = TrivyReport.parse(report_with(vulnerability).to_json)
+    report = TrivyReport.parse(result_with("Secrets" => [ { "RuleID" => "aws-access-key-id", "StartLine" => 1 } ]).to_json)
     upload = Upload.new(service_account: service_accounts(:shop_ci), project: "shop", repo: "backend", branch: "main",
       commit: "abc", occurrence_quota: owners(:team_a).occurrence_count)
 

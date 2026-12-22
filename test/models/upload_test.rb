@@ -7,8 +7,8 @@ class UploadTest < ActiveSupport::TestCase
     @owner = Owner.create!(group_name: "quota-race")
     @service_account = ServiceAccount.create!(owner: @owner, name: "ci")
     @report = TrivyReport.parse({ "SchemaVersion" => 2, "ArtifactName" => ".", "ArtifactType" => "filesystem",
-      "Results" => [ { "Target" => "Gemfile.lock", "Class" => "lang-pkgs", "Type" => "bundler",
-        "Vulnerabilities" => [ { "VulnerabilityID" => "CVE-2024-0001", "PkgName" => "pkg", "Severity" => "HIGH" } ] } ] }.to_json)
+      "Results" => [ { "Target" => "config/settings.env", "Class" => "secret",
+        "Secrets" => [ { "RuleID" => "aws-access-key-id", "StartLine" => 1, "Severity" => "CRITICAL" } ] } ] }.to_json)
   end
 
   teardown do

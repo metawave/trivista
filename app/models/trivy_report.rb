@@ -111,6 +111,11 @@ class TrivyReport
     findings.map(&:occurrence_key).uniq.size
   end
 
+  # Ignored vulnerabilities count as well.
+  def vulnerabilities?
+    findings.any? { it.finding_type == "vulnerability" }
+  end
+
   private
     # Bounds memory before findings are projected; many tiny entries fit into a small upload (ADR 0004).
     def reject_oversized(results)
