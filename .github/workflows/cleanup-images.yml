@@ -1,0 +1,31 @@
+# Deletes old ghcr.io/metawave/trivista images: main-* tags older than 30 days beyond the newest 3, and untagged
+# versions that no kept image index references (script/cleanup_ghcr_images)
+name: Cleanup images
+on:
+  schedule:
+    - cron: '17 3 * * 0'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: Only list what would be deleted
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  cleanup:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Set up Ruby
+        uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973 # v1.349.0
+      # Scheduled runs always delete; a manual run deletes only when dry_run is unchecked
+      - name: Clean up GHCR images
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run || 'false' }}
+        run: script/cleanup_ghcr_images
