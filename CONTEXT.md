@@ -107,7 +107,7 @@ E-Mail-Adresse eines Projects, an die seine Alarme gehen; Verwaltungsberechtigte
 _Avoid_: Notification email, Kontakt
 
 **KEV**:
-Der Katalog der Known Exploited Vulnerabilities der CISA: CVEs, die nachweislich ausgenutzt werden. Trivista lädt ihn jede Nacht und ergänzt seine Liste nur.
+Der Katalog der Known Exploited Vulnerabilities der CISA: CVEs, die nachweislich ausgenutzt werden. Trivista lädt ihn jede Nacht über die NVD-API des NIST und ergänzt seine Liste nur.
 _Avoid_: Exploit-Liste
 
 ### Zugriff
