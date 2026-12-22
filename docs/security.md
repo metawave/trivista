@@ -62,7 +62,7 @@ New secrets come from `bin/rails secret` or `openssl rand`; a replaced value is 
 
 ## Fixing vulnerabilities
 
-Trivista scans itself nightly and after every build. The maintainer of this repository triages new findings in Trivista and fixes them within these deadlines after they become known:
+Trivista scans itself after every build and evaluates its SBOMs every night. The maintainer of this repository triages new findings in Trivista and fixes them within these deadlines after they become known:
 
 | Severity | Deadline |
 |---|---|

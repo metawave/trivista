@@ -4,3 +4,5 @@ scan:
     - test/fixtures/files/trivy
   skip-files:
     - script/generate_trivy_fixtures
+# Exceptions with their statements (applied by every scan of this repository).
+ignorefile: .trivyignore.yaml
