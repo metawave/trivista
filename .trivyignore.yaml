@@ -1,0 +1,5 @@
+# Trivy's exceptions for this repository. CI applies all of them (trivy.yaml) and sends the file with every SBOM;
+# Trivista keeps only the `vulnerabilities` entries (ADR 0011). Every entry needs a statement.
+misconfigurations:
+  - id: DS-0026
+    statement: Kubernetes liveness and readiness probes on /up replace a Dockerfile HEALTHCHECK (see README, Operations).
