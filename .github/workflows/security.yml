@@ -16,6 +16,8 @@ permissions:
 
 jobs:
   scan:
+    # Uploads go to the main branch only (ADR 0011, step 3); a manual run elsewhere would file latest under that branch
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-26.04-arm
     env:
       IMAGE: ghcr.io/metawave/trivista:${{ inputs.tag || 'latest' }}
