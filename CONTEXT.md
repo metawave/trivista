@@ -1,17 +1,17 @@
 # Trivista
 
-Sammelt Trivy-Reports pro Project und zeigt die Historie der Findings über Zeit, read-only.
+Sammelt Trivy-Reports und SBOMs aus der CI pro Project, ermittelt die Vulnerabilities aus den SBOMs und zeigt die Historie der Findings über Zeit, read-only.
 
 ## Language
 
 ### Struktur
 
 **Project**:
-Oberste Einheit, gehört einem Owner und hat eine Visibility. Enthält Repos oder, für einen Cluster, direkt Scans.
+Oberste Einheit, gehört einem Owner und hat eine Visibility. Enthält Repos.
 _Avoid_: Application, Product, Projekt
 
 **Repo**:
-Ein Source-Repository innerhalb eines Projects.
+Ein Source-Repository innerhalb eines Projects, im Project eines Clusters ein Image-Repository.
 _Avoid_: Repository, Codebase
 
 **Branch**:
@@ -23,11 +23,11 @@ Der Branch eines Repos, der den aktuellen Stand des Repos in der Projektübersic
 _Avoid_: Main branch, Hauptbranch
 
 **Cluster**:
-Ein Kubernetes-Cluster, abgebildet als eigenes Project.
+Ein Kubernetes-Cluster, abgebildet als eigenes Project mit einem Repo pro Image-Repository seiner laufenden Images und dem Branch `live` als Default Branch.
 _Avoid_: Environment
 
 **Trivy-Report**:
-Die von Trivy erzeugte JSON-Datei, die hochgeladen wird. Sie enthält keine Vulnerabilities, die ermittelt Trivista in der Auswertung der SBOM.
+Die von Trivy erzeugte JSON-Datei, die hochgeladen wird. Sie darf keine Vulnerabilities enthalten, auch keine ignorierten; die ermittelt Trivista in der Auswertung der SBOM.
 _Avoid_: Result, Output
 
 **SBOM**:
@@ -39,7 +39,7 @@ Ein Eintrag unter `vulnerabilities` in der `.trivyignore.yaml` eines Repos, mit 
 _Avoid_: Suppression, Exception, Allowlist, Whitelist
 
 **Scan**:
-Ein hochgeladener Trivy-Report für einen Branch zu einem Commit, oder für einen Cluster, oder eine Auswertung. Tag-Scans gehören zum Default Branch, PR-Scans zum Source-Branch.
+Ein hochgeladener Trivy-Report für einen Branch zu einem Commit oder eine Auswertung. Tag-Scans gehören zum Default Branch, PR-Scans zum Source-Branch.
 _Avoid_: Run, Report
 
 **Auswertung**:
@@ -81,7 +81,7 @@ Stabile Identität eines Findings innerhalb eines Projects über Scans hinweg.
 _Avoid_: Hash, Key
 
 **Predecessor**:
-Der letzte Scan desselben Branches bzw. Cluster-Projects und Artifacts vor einem Scan.
+Der letzte Scan desselben Branches und Artifacts vor einem Scan.
 _Avoid_: Previous, Baseline
 
 **Diff**:
@@ -89,7 +89,7 @@ Neue und nicht mehr gemeldete Findings eines Scans gegenüber seinem Predecessor
 _Avoid_: Comparison, Delta
 
 **Trend**:
-Verlauf der Finding-Anzahl pro Typ und Severity über die Scans eines Branches bzw. Cluster-Projects und Artifacts. Für ein oder mehrere Projects pro Tag summiert über den jeweils letzten Scan pro Artifact auf den Default Branches.
+Verlauf der Finding-Anzahl pro Typ und Severity über die Scans eines Branches und Artifacts. Für ein oder mehrere Projects pro Tag summiert über den jeweils letzten Scan pro Artifact auf den Default Branches.
 _Avoid_: History, Chart
 
 **Retention**:

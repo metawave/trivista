@@ -1,6 +1,6 @@
 # Trivista
 
-Rails 8 / PostgreSQL app that collects Trivy reports from CI and shows the finding history per project. Vocabulary lives in `CONTEXT.md`, decisions in `docs/adr/`: read the ADR of an area before changing it, and record a decision that departs from an ADR as a new or updated ADR.
+Rails 8 / PostgreSQL app that collects Trivy reports and SBOMs from CI, evaluates the SBOMs for vulnerabilities and shows the finding history per project. Vocabulary lives in `CONTEXT.md`, decisions in `docs/adr/`: read the ADR of an area before changing it, and record a decision that departs from an ADR as a new or updated ADR.
 
 ## Commands
 

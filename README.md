@@ -1,6 +1,6 @@
 # <img src="public/icon.svg" width="32" height="32" alt=""> Trivista
 
-Collects [Trivy](https://trivy.dev) reports from CI pipelines and shows the history of findings per project: vulnerabilities, misconfigurations, secrets and licenses, as trends per branch and as a diff to the previous scan, and mails an alarm for new CRITICAL and known exploited vulnerabilities in uploaded SBOMs. Read-only, login via OIDC, uploads via service account tokens.
+Collects [Trivy](https://trivy.dev) reports and SBOMs from CI pipelines and shows the history of findings per project: vulnerabilities from its own evaluation of the SBOMs, misconfigurations, secrets and licenses from the reports, as trends per branch and as a diff to the previous scan. It mails an alarm for new CRITICAL and known exploited vulnerabilities. Read-only, login via OIDC, uploads via service account tokens.
 
 Design decisions are documented in [`docs/adr/`](docs/adr), the vocabulary in [`CONTEXT.md`](CONTEXT.md).
 
@@ -129,13 +129,15 @@ Without `--ignorefile`, Trivy reads only `.trivyignore`; leave the option out if
 
 The response is `201` with the scan URL in `Location`. Errors with a JSON body `{"error": "…"}`: `400` invalid input (names up to 255, `commit` up to 64, `tag` up to 255 characters, no control characters; report text must be valid UTF-8), `422` unsupported report (`trivy k8s`, `SchemaVersion` other than 2, `ArtifactType` `cyclonedx`, any vulnerability including ignored ones (upload the SBOM instead), too many findings, more than 5 million arrays, objects and commas, an identifying value such as `Target` or `PkgPath` longer than 1000 characters), `507` quota exceeded. Errors without a body: `401` token (with `WWW-Authenticate`), `413` too large (from Puma), `415` not multipart, `429` rate limit.
 
+When upgrading from a version that still accepted vulnerabilities in scans, switch CI to scans without vulnerabilities plus the SBOM upload first and roll out the new version afterwards; otherwise every CI scan upload fails with `422`.
+
 Recommendations:
 
 - Send text fields with `--form-string`: with `-F`, curl reads a local file when a value such as a branch name starts with `@` or `<`.
 - Trivy scans only vulnerabilities and secrets by default; pass `--scanners misconfig,secret,license` for the other finding types and leave out `vuln`.
 - Keep the scan configuration of an artifact stable. Trivista cannot tell a fixed finding from one that is no longer scanned for, so the diff says *no longer reported*.
 - Scan with `trivy fs .` from the checkout root. Paths containing build IDs create a new artifact per build.
-- With `--show-suppressed`, findings suppressed by an ignore rule are uploaded too. Trivista lists them as ignored with the rule's `statement`, keeps them in the diff and leaves them out of counts, trends and top vulnerabilities; they count toward the findings limit.
+- With `--show-suppressed`, misconfigurations, secrets and licenses suppressed by an ignore rule are uploaded too; vulnerabilities are rejected even when ignored, the SBOM evaluation lists them. Trivista lists them as ignored with the rule's `statement`, keeps them in the diff and leaves them out of counts, trends and top vulnerabilities; they count toward the findings limit.
 - `--list-all-pkgs=false` makes reports smaller; the package list of a report is not stored, packages come with the SBOM.
 - Tag scans belong to the default branch: send the default branch as `branch` and the tag as `tag`. Pull request scans belong to their source branch.
 
