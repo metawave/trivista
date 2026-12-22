@@ -1,5 +1,5 @@
-# Trivy scans of the checkout and the image, uploaded to Trivista itself: nightly against latest, and against every
-# new image from ci.yml
+# Trivy scans and SBOMs of the checkout and the image, uploaded to Trivista itself: nightly against latest, and against
+# every new image from ci.yml. The scans leave out vulnerabilities: Trivista evaluates the SBOMs itself (ADR 0011).
 name: Security
 on:
   schedule:
@@ -16,6 +16,8 @@ permissions:
 
 jobs:
   scan:
+    # Uploads go to the main branch only (ADR 0011, step 3); a manual run elsewhere would file latest under that branch
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-26.04-arm
     env:
       IMAGE: ghcr.io/metawave/trivista:${{ inputs.tag || 'latest' }}
@@ -28,14 +30,22 @@ jobs:
         uses: docker://aquasec/trivy:0.77.0@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36
         with:
           args: >-
-            fs --quiet --format json --scanners vuln,misconfig,secret,license --list-all-pkgs=false
+            fs --quiet --format json --scanners misconfig,secret,license --list-all-pkgs=false
             --output trivy-source.json .
+      - name: SBOM of source
+        uses: docker://aquasec/trivy:0.77.0@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36
+        with:
+          args: fs --quiet --format cyclonedx --output sbom-source.cdx.json .
       - name: Scan image
         uses: docker://aquasec/trivy:0.77.0@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36
         with:
           args: >-
-            image --platform linux/arm64 --quiet --format json --scanners vuln,misconfig,secret,license --list-all-pkgs=false
+            image --platform linux/arm64 --quiet --format json --scanners misconfig,secret,license --list-all-pkgs=false
             --output trivy-image.json ${{ env.IMAGE }}
+      - name: SBOM of image
+        uses: docker://aquasec/trivy:0.77.0@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36
+        with:
+          args: image --platform linux/arm64 --quiet --format cyclonedx --output sbom-image.cdx.json ${{ env.IMAGE }}
       - name: Upload to Trivista
         env:
           TRIVISTA_TOKEN: ${{ secrets.TRIVISTA_TOKEN }}
@@ -45,19 +55,23 @@ jobs:
             workflow_dispatch) trigger=manual ;;
             *) trigger=push ;;
           esac
-          for report in trivy-source.json trivy-image.json; do
-            echo "==> $report ($(du -h $report | cut -f1), limit 50 MB) → Trivista · $trigger on $GITHUB_REF_NAME @ ${GITHUB_SHA::8}"
+          # Each scan before its SBOM; the fields go as --form-string, -F would read a file for a value starting with @ or <
+          for upload in scans:report:trivy-source.json sboms:sbom:sbom-source.cdx.json \
+                        scans:report:trivy-image.json sboms:sbom:sbom-image.cdx.json; do
+            IFS=: read -r endpoint part file <<< "$upload"
+            echo "==> $file ($(du -h $file | cut -f1), limit 50 MB) → Trivista /api/$endpoint · $trigger on $GITHUB_REF_NAME @ ${GITHUB_SHA::8}"
             # Some GitHub runner IPs (Azure) are on CrowdSec blocklists and the server's firewall drops them; a retry
             # from the same runner can't help. Only an unreachable Trivista is tolerated, an HTTP error still fails.
             status=0
-            curl --fail-with-body -sS --connect-timeout 20 -X POST https://trivista.metawave.ch/api/scans \
+            curl --fail-with-body -sS --connect-timeout 20 -X POST "https://trivista.metawave.ch/api/$endpoint" \
               -H "Authorization: Bearer $TRIVISTA_TOKEN" \
-              -F report=@$report -F project=trivista -F repo=trivista \
-              -F branch=$GITHUB_REF_NAME -F commit=$GITHUB_SHA -F trigger=$trigger || status=$?
+              -F "$part=@$file" --form-string project=trivista --form-string repo=trivista \
+              --form-string "branch=$GITHUB_REF_NAME" --form-string "commit=$GITHUB_SHA" --form-string "trigger=$trigger" \
+              || status=$?
             echo
             case $status in
               0) ;;
-              7|28) echo "↷ Trivista unreachable from this runner (curl exit $status, its IP is likely on a CrowdSec blocklist): reports not uploaded"; break ;;
+              7|28) echo "↷ Trivista unreachable from this runner (curl exit $status, its IP is likely on a CrowdSec blocklist): nothing more uploaded"; break ;;
               *) exit $status ;;
             esac
           done
