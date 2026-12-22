@@ -351,7 +351,7 @@ code, .mono { font-family: var(--font-mono); }
 .btn--small { height: var(--control-height-s); padding: 0 12px; font-size: 13px; }
 .btn--icon { width: 28px; height: 28px; padding: 0; color: var(--text-2); }
 
-input[type="text"], input[type="search"], input[type="date"], select {
+input[type="text"], input[type="email"], input[type="search"], input[type="date"], select {
   height: var(--control-height);
   padding: 0 10px;
   border: 1px solid var(--border-strong);
