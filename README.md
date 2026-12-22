@@ -107,7 +107,7 @@ Trivista does not learn about offboarding in the identity provider. When someone
 2. Run Trivy in CI and upload the JSON report:
 
 ```sh
-trivy fs --format json --scanners vuln,misconfig,secret,license --list-all-pkgs=false --output trivy.json .
+trivy fs --format json --scanners vuln,misconfig,secret,license --ignorefile .trivyignore.yaml --list-all-pkgs=false --output trivy.json .
 
 curl --fail-with-body -X POST "$TRIVISTA_URL/api/scans" \
   -H "Authorization: Bearer $TRIVISTA_TOKEN" \
@@ -116,6 +116,8 @@ curl --fail-with-body -X POST "$TRIVISTA_URL/api/scans" \
   --form-string branch="$BRANCH" --form-string commit="$COMMIT" \
   --form-string trigger="$TRIGGER" --form-string tag="$TAG"
 ```
+
+Without `--ignorefile`, Trivy reads only `.trivyignore`; leave the option out if the repo has no `.trivyignore.yaml`.
 
 | Field | Required | Meaning |
 |---|---|---|
