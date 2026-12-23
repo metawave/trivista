@@ -11,7 +11,7 @@ Ledger: dense, read-only developer UI, table-first; severity owns the warm colou
 - **Answer first, then the evidence.** A page whose question has a one-sentence answer opens with it (see Verdict); the tables below are the evidence.
 - **Counts, not scores.** Risk shows as Findings per Severity, plus fixable (and KEV once it exists). No weighted score, no grade.
 - **Appeared and disappeared stay apart.** `+1 M −1 C −3 H`, never a net `−3`.
-- **Never a zero that isn't one.** Where an SBOM or a Scan is missing, the place shows a gap and every count that includes it is a lower bound, `C 1+?` ("1 or more CRITICAL"); an unknown count is `?`. A pending evaluation makes counts a lower bound too.
+- **Never a zero that isn't one.** Where an SBOM or a Scan is missing, the place shows a gap and every count that includes it is a lower bound, `C 1+?` ("1 or more CRITICAL"); an unknown count is `?`. An SBOM that is not evaluated makes counts a lower bound too.
 - **Glossary words in the UI**, capitalised as in `CONTEXT.md`: Product, Repo, Branch, Default Branch, Commit, Next State, Findings Diff, Inventory Diff, Ignore Rule, Service Account, Upload Token, Owner.
 - **Owner beside every name** (ADR 0019): two Owners can have a Product of the same name.
 - **Links are filters.** Filters, sorting and views of one record are links with one query param each, preserving the others, the current one `aria-current="page"`; no `<select>` with an Apply button.
@@ -23,7 +23,7 @@ Ledger: dense, read-only developer UI, table-first; severity owns the warm colou
 - Severity: `--sev-<c|h|m|l|u>` with `--sev-<level>-on` for its letter. The heavier, the more a mark stands out from the panel: dark CRITICAL to light LOW on the light page, light CRITICAL to dark LOW on the dark one, UNKNOWN least, so the order survives greyscale in both modes. Every mark carries its letter or word, a zero too where no column header names it (`C 0`, outlined).
 - One accent (`--accent`, text on it `--accent-on`) for links, primary actions, focus, the current filter's underline and what appeared.
 - What disappeared or does not count (an ignored Finding) is neutral grey with its severity outlined; never a severity fill, never a success green, because gone is not safe.
-- Gaps are amber (`--warn-*`), dashed, with the warning icon, and say what is missing. Pending (an evaluation that has not run yet) is neutral, dashed, with a clock: it resolves itself and needs nobody, so it is no gap.
+- Gaps are amber (`--warn-*`), dashed, with the warning icon, and say what is missing. "Not evaluated" (an evaluation that has not run yet or failed) is neutral, dashed, with a clock, and no gap: a pending one resolves itself, and until failures are stored (slice 5) a failed one looks the same.
 - Destructive actions are buttons with text in `--danger-text`; red fills stay with severity.
 - The logo's square is `--logo-bg`; in dark mode it drops out and the three bars are the mark.
 
@@ -40,7 +40,7 @@ Ledger: dense, read-only developer UI, table-first; severity owns the warm colou
 A verdict is one sentence in `h1.verdict` (or `.verdict__sub` under a name), then `.verdict__sub` with the context. Each is a helper that is a small decision table with its own tests, the tricky case first:
 
 - Commit page (`findings_diff_verdict`, `findings_diff_context`): what the Commit removes and brings per Severity, "Removes 1 HIGH and 2 MEDIUM, brings 1 new MEDIUM.", "Changes no Findings.", or why there is nothing to compare (no Predecessor, or what each side is missing or has not evaluated: "this Commit has no Scan; its Predecessor has no SBOM."); then what was not compared, the one direct Package update ("rails 8.0.2 → 8.1.1 and 13 other Packages", else the counts of the Inventory Diff, "3 Packages changed, 1 added"), the Predecessor and why it is that one, and whether the Commit is in the Next State, only on its Branch or no longer a tip.
-- Product page (`risk_verdict`): CRITICAL and HIGH of the Risk and how many are fixable ("4 CRITICAL and 8 HIGH in the Next State, 4 of them fixable."), else the lighter severities, else "No Findings"; "known" and a gap clause when part is unknown, and pending Evaluations.
+- Product page (`risk_verdict`): CRITICAL and HIGH of the Risk and how many are fixable ("4 CRITICAL and 8 HIGH in the Next State, 4 of them fixable."), else the lighter severities, else "No Findings"; "known" and a gap clause when part is unknown, and the Branch tips not evaluated.
 - Severity words take no plural; a Finding is counted once, so overlaps (a CRITICAL that is also KEV) are named as such ("2 CRITICAL, one of them known exploited").
 
 ## Tables

@@ -105,7 +105,7 @@ module ApplicationHelper
   end
 
   # Transient and needs nobody, such as an evaluation that has not run yet: neutral, not a gap.
-  def pending(text = "Evaluation pending")
+  def pending(text = "Not evaluated")
     tag.span(icon(:clock, size: 14) + text, class: "pending")
   end
 

@@ -83,7 +83,7 @@
   </section>
 
   <section class="panel" aria-labelledby="gaps-h">
-    <header class="panel__head"><h2 id="gaps-h">Gaps, pending and freshness</h2><p>A gap is amber and says what is missing; pending is neutral and needs nobody</p></header>
+    <header class="panel__head"><h2 id="gaps-h">Gaps, not evaluated and freshness</h2><p>A gap is amber and says what is missing; not evaluated is neutral and no gap</p></header>
     <div class="panel__body stack">
       <div class="line"><%= gap("No SBOM") %><%= gap("2 gaps") %><%= gap("3 days old · 20 Dec") %><%= pending %><span class="ok"><%= icon(:notice, size: 14) %>Reported 5 h ago</span></div>
       <div class="line"><span class="fresh"><%= icon(:notice, size: 14) %>Evaluated 03:14<span class="fresh__long">&#160;· vulnerability DB and KEV of 23 Dec</span></span><span class="fresh"><%= gap("Not evaluated yet") %></span></div>

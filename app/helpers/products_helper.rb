@@ -38,6 +38,6 @@ module ProductsHelper
       gaps = risk.gaps.size
       pending = risk.pending.size
       [ ("#{pluralize(gaps, "gap")} #{gaps == 1 ? "leaves" : "leave"} part of it unknown." if gaps.positive?),
-        ("The Evaluation of #{pluralize(pending, "Branch tip")} is pending." if pending.positive?) ].compact.join(" ").presence
+        ("#{pluralize(pending, "Branch tip")} #{pending == 1 ? "is" : "are"} not evaluated." if pending.positive?) ].compact.join(" ").presence
     end
 end

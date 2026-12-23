@@ -22,7 +22,7 @@ class ProductsHelperTest < ActionView::TestCase
   test "says what leaves part of the risk unknown" do
     commit = Commit.new
     assert_equal "No Findings known in the Next State. 1 gap leaves part of it unknown.", risk_verdict(risk({}, gaps: [ [ commit, "Scan" ] ]))
-    assert_equal "Nothing CRITICAL or HIGH known in the Next State, 2 LOW. 2 gaps leave part of it unknown. The Evaluation of 1 Branch tip is pending.",
+    assert_equal "Nothing CRITICAL or HIGH known in the Next State, 2 LOW. 2 gaps leave part of it unknown. 1 Branch tip is not evaluated.",
       risk_verdict(risk({ "LOW" => 2 }, gaps: [ [ commit, "SBOM" ], [ commit, "Scan" ] ], pending: [ commit ]))
   end
 

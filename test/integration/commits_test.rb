@@ -33,7 +33,7 @@ class CommitsTest < ActionDispatch::IntegrationTest
 
     get commit_path(commit)
 
-    assert_select ".pending", text: "Evaluation pending"
+    assert_select ".pending", text: "Not evaluated"
     assert_select ".gap", text: "No Scan"
     assert_select "section[aria-labelledby=inventory-diff-h] .empty", text: "No Predecessor is stored: nothing to compare with."
   end
