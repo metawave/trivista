@@ -1,0 +1,405 @@
+{
+  "SchemaVersion": 2,
+  "Trivy": {
+    "Version": "0.77.0"
+  },
+  "ReportID": "01a2a37e-fca7-7606-819e-ba102c25268d",
+  "CreatedAt": "2026-12-23T16:22:18.151396+01:00",
+  "ArtifactName": ".",
+  "ArtifactType": "filesystem",
+  "Results": [
+    {
+      "Target": "gradle.lockfile",
+      "Class": "lang-pkgs",
+      "Type": "gradle",
+      "Packages": [
+        {
+          "ID": "org.apache.logging.log4j:log4j-api:2.17.1",
+          "Name": "org.apache.logging.log4j:log4j-api",
+          "Identifier": {
+            "PURL": "pkg:maven/org.apache.logging.log4j/log4j-api@2.17.1",
+            "UID": "bb75416fd0d4d2de"
+          },
+          "Version": "2.17.1",
+          "Locations": [
+            {
+              "StartLine": 2,
+              "EndLine": 2
+            }
+          ],
+          "AnalyzedBy": "gradle-lockfile"
+        },
+        {
+          "ID": "org.apache.logging.log4j:log4j-core:2.17.1",
+          "Name": "org.apache.logging.log4j:log4j-core",
+          "Identifier": {
+            "PURL": "pkg:maven/org.apache.logging.log4j/log4j-core@2.17.1",
+            "UID": "efdc450cc043bed7"
+          },
+          "Version": "2.17.1",
+          "Locations": [
+            {
+              "StartLine": 3,
+              "EndLine": 3
+            }
+          ],
+          "AnalyzedBy": "gradle-lockfile"
+        }
+      ]
+    },
+    {
+      "Target": "package-lock.json",
+      "Class": "lang-pkgs",
+      "Type": "npm",
+      "Packages": [
+        {
+          "ID": "gpl-lib@1.0.0",
+          "Name": "gpl-lib",
+          "Identifier": {
+            "PURL": "pkg:npm/gpl-lib@1.0.0",
+            "UID": "5487d839a7c81ee"
+          },
+          "Version": "1.0.0",
+          "Licenses": [
+            "GPL-3.0-only"
+          ],
+          "Relationship": "direct",
+          "Locations": [
+            {
+              "StartLine": 9,
+              "EndLine": 9
+            }
+          ],
+          "AnalyzedBy": "npm"
+        },
+        {
+          "ID": "legacy@1.0.0",
+          "Name": "legacy",
+          "Identifier": {
+            "PURL": "pkg:npm/legacy@1.0.0",
+            "UID": "2ef2f0a32af91e61"
+          },
+          "Version": "1.0.0",
+          "Relationship": "direct",
+          "DependsOn": [
+            "lodash@4.17.15"
+          ],
+          "Locations": [
+            {
+              "StartLine": 7,
+              "EndLine": 7
+            }
+          ],
+          "AnalyzedBy": "npm"
+        },
+        {
+          "ID": "lodash@4.17.21",
+          "Name": "lodash",
+          "Identifier": {
+            "PURL": "pkg:npm/lodash@4.17.21",
+            "UID": "38087003fe72df92"
+          },
+          "Version": "4.17.21",
+          "Licenses": [
+            "MIT"
+          ],
+          "Relationship": "direct",
+          "Locations": [
+            {
+              "StartLine": 6,
+              "EndLine": 6
+            }
+          ],
+          "AnalyzedBy": "npm"
+        },
+        {
+          "ID": "lodash@4.17.15",
+          "Name": "lodash",
+          "Identifier": {
+            "PURL": "pkg:npm/lodash@4.17.15",
+            "UID": "5a689caa6b95deb9"
+          },
+          "Version": "4.17.15",
+          "Indirect": true,
+          "Relationship": "indirect",
+          "Locations": [
+            {
+              "StartLine": 8,
+              "EndLine": 8
+            }
+          ],
+          "AnalyzedBy": "npm"
+        }
+      ]
+    },
+    {
+      "Target": "Dockerfile",
+      "Class": "config",
+      "Type": "dockerfile",
+      "MisconfSummary": {
+        "Successes": 24,
+        "Failures": 2
+      },
+      "Misconfigurations": [
+        {
+          "Type": "Dockerfile Security Check",
+          "ID": "DS-0002",
+          "Title": "Image user should not be 'root'",
+          "Description": "Running containers with 'root' user can lead to a container escape situation. It is a best practice to run containers as non-root users, which can be done by adding a 'USER' statement to the Dockerfile.",
+          "Message": "Specify at least 1 USER command in Dockerfile with non-root user as argument",
+          "Namespace": "builtin.dockerfile.DS002",
+          "Query": "data.builtin.dockerfile.DS002.deny",
+          "Resolution": "Add 'USER \u003cnon root user name\u003e' line to the Dockerfile",
+          "Severity": "HIGH",
+          "PrimaryURL": "https://avd.aquasec.com/misconfig/ds-0002",
+          "References": [
+            "https://docs.docker.com/develop/develop-images/dockerfile_best-practices/",
+            "https://avd.aquasec.com/misconfig/ds-0002"
+          ],
+          "Status": "FAIL",
+          "CauseMetadata": {
+            "Provider": "Dockerfile",
+            "Service": "general"
+          }
+        },
+        {
+          "Type": "Dockerfile Security Check",
+          "ID": "DS-0025",
+          "Title": "'apk add' is missing '--no-cache'",
+          "Description": "You should use 'apk add' with '--no-cache' to clean package cached data and reduce image size.",
+          "Message": "'--no-cache' is missed: export GITHUB_TOKEN=ghp_FAKEFAKEFAKEFAKEFAKEFAKEFAKEFAKE1234 \u0026\u0026 apk add curl",
+          "Namespace": "builtin.dockerfile.DS025",
+          "Query": "data.builtin.dockerfile.DS025.deny",
+          "Resolution": "Add '--no-cache' to 'apk add' in Dockerfile",
+          "Severity": "HIGH",
+          "PrimaryURL": "https://avd.aquasec.com/misconfig/ds-0025",
+          "References": [
+            "https://github.com/gliderlabs/docker-alpine/blob/master/docs/usage.md#disabling-cache",
+            "https://avd.aquasec.com/misconfig/ds-0025"
+          ],
+          "Status": "FAIL",
+          "CauseMetadata": {
+            "Provider": "Dockerfile",
+            "Service": "general",
+            "StartLine": 2,
+            "EndLine": 2,
+            "Code": {
+              "Lines": [
+                {
+                  "Number": 2,
+                  "Content": "RUN export GITHUB_TOKEN=ghp_FAKEFAKEFAKEFAKEFAKEFAKEFAKEFAKE1234 \u0026\u0026 apk add curl",
+                  "IsCause": true,
+                  "Annotation": "",
+                  "Truncated": false,
+                  "Highlighted": "\u001b[38;5;64mRUN\u001b[0m \u001b[38;5;33mexport\u001b[0m \u001b[38;5;33mGITHUB_TOKEN\u001b[0m\u001b[38;5;245m=\u001b[0mghp_FAKEFAKEFAKEFAKEFAKEFAKEFAKEFAKE1234 \u001b[38;5;245m\u0026\u0026\u001b[0m apk add curl",
+                  "FirstCause": true,
+                  "LastCause": true
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "ExperimentalModifiedFindings": [
+        {
+          "Type": "misconfiguration",
+          "Status": "ignored",
+          "Statement": "Kubernetes probes check the health",
+          "Source": ".trivyignore.yaml",
+          "Finding": {
+            "Type": "Dockerfile Security Check",
+            "ID": "DS-0026",
+            "Title": "No HEALTHCHECK defined",
+            "Description": "You should add HEALTHCHECK instruction in your docker container images to perform the health check on running containers.",
+            "Message": "Add HEALTHCHECK instruction in your Dockerfile",
+            "Namespace": "builtin.dockerfile.DS026",
+            "Query": "data.builtin.dockerfile.DS026.deny",
+            "Resolution": "Add HEALTHCHECK instruction in Dockerfile",
+            "Severity": "LOW",
+            "PrimaryURL": "https://avd.aquasec.com/misconfig/ds-0026",
+            "References": [
+              "https://blog.aquasec.com/docker-security-best-practices",
+              "https://avd.aquasec.com/misconfig/ds-0026"
+            ],
+            "Status": "FAIL",
+            "CauseMetadata": {
+              "Provider": "Dockerfile",
+              "Service": "general"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "Target": "Dockerfile",
+      "Class": "secret",
+      "Secrets": [
+        {
+          "RuleID": "github-pat",
+          "Category": "GitHub",
+          "Severity": "CRITICAL",
+          "Title": "GitHub Personal Access Token",
+          "StartLine": 2,
+          "EndLine": 2,
+          "Code": {
+            "Lines": [
+              {
+                "Number": 1,
+                "Content": "FROM alpine:3.18.0",
+                "IsCause": false,
+                "Annotation": "",
+                "Truncated": false,
+                "Highlighted": "FROM alpine:3.18.0",
+                "FirstCause": false,
+                "LastCause": false
+              },
+              {
+                "Number": 2,
+                "Content": "RUN export GITHUB_TOKEN=**************************************** \u0026\u0026 apk add curl",
+                "IsCause": true,
+                "Annotation": "",
+                "Truncated": false,
+                "Highlighted": "RUN export GITHUB_TOKEN=**************************************** \u0026\u0026 apk add curl",
+                "FirstCause": true,
+                "LastCause": true
+              },
+              {
+                "Number": 3,
+                "Content": "ADD app.tar.gz /app",
+                "IsCause": false,
+                "Annotation": "",
+                "Truncated": false,
+                "Highlighted": "ADD app.tar.gz /app",
+                "FirstCause": false,
+                "LastCause": false
+              }
+            ]
+          },
+          "Match": "RUN export GITHUB_TOKEN=**************************************** \u0026\u0026 apk add curl",
+          "Offset": 43
+        }
+      ]
+    },
+    {
+      "Target": "config/settings.env",
+      "Class": "secret",
+      "Secrets": [
+        {
+          "RuleID": "aws-secret-access-key",
+          "Category": "AWS",
+          "Severity": "CRITICAL",
+          "Title": "AWS Secret Access Key",
+          "StartLine": 4,
+          "EndLine": 4,
+          "Code": {
+            "Lines": [
+              {
+                "Number": 2,
+                "Content": "DATABASE_PASSWORD=context-line-password-not-masked",
+                "IsCause": false,
+                "Annotation": "",
+                "Truncated": false,
+                "Highlighted": "DATABASE_PASSWORD=context-line-password-not-masked",
+                "FirstCause": false,
+                "LastCause": false
+              },
+              {
+                "Number": 3,
+                "Content": "AWS_ACCESS_KEY_ID=********************",
+                "IsCause": false,
+                "Annotation": "",
+                "Truncated": false,
+                "Highlighted": "AWS_ACCESS_KEY_ID=********************",
+                "FirstCause": false,
+                "LastCause": false
+              },
+              {
+                "Number": 4,
+                "Content": "AWS_SECRET_ACCESS_KEY=****************************************",
+                "IsCause": true,
+                "Annotation": "",
+                "Truncated": false,
+                "Highlighted": "AWS_SECRET_ACCESS_KEY=****************************************",
+                "FirstCause": true,
+                "LastCause": true
+              },
+              {
+                "Number": 5,
+                "Content": "",
+                "IsCause": false,
+                "Annotation": "",
+                "Truncated": false,
+                "FirstCause": false,
+                "LastCause": false
+              }
+            ]
+          },
+          "Match": "AWS_SECRET_ACCESS_KEY=****************************************",
+          "Offset": 138
+        }
+      ],
+      "ExperimentalModifiedFindings": [
+        {
+          "Type": "secret",
+          "Status": "ignored",
+          "Statement": "fake key of a test fixture",
+          "Source": ".trivyignore.yaml",
+          "Finding": {
+            "RuleID": "aws-access-key-id",
+            "Category": "AWS",
+            "Severity": "CRITICAL",
+            "Title": "AWS Access Key ID",
+            "StartLine": 3,
+            "EndLine": 3,
+            "Code": {
+              "Lines": [
+                {
+                  "Number": 1,
+                  "Content": "DATABASE_HOST=db.internal",
+                  "IsCause": false,
+                  "Annotation": "",
+                  "Truncated": false,
+                  "Highlighted": "DATABASE_HOST=db.internal",
+                  "FirstCause": false,
+                  "LastCause": false
+                },
+                {
+                  "Number": 2,
+                  "Content": "DATABASE_PASSWORD=context-line-password-not-masked",
+                  "IsCause": false,
+                  "Annotation": "",
+                  "Truncated": false,
+                  "Highlighted": "DATABASE_PASSWORD=context-line-password-not-masked",
+                  "FirstCause": false,
+                  "LastCause": false
+                },
+                {
+                  "Number": 3,
+                  "Content": "AWS_ACCESS_KEY_ID=********************",
+                  "IsCause": true,
+                  "Annotation": "",
+                  "Truncated": false,
+                  "Highlighted": "AWS_ACCESS_KEY_ID=********************",
+                  "FirstCause": true,
+                  "LastCause": true
+                },
+                {
+                  "Number": 4,
+                  "Content": "AWS_SECRET_ACCESS_KEY=****************************************",
+                  "IsCause": false,
+                  "Annotation": "",
+                  "Truncated": false,
+                  "Highlighted": "AWS_SECRET_ACCESS_KEY=****************************************",
+                  "FirstCause": false,
+                  "LastCause": false
+                }
+              ]
+            },
+            "Match": "AWS_ACCESS_KEY_ID=********************",
+            "Offset": 95
+          }
+        }
+      ]
+    }
+  ]
+}
