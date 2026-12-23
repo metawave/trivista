@@ -152,6 +152,22 @@ class ProductsTest < ActionDispatch::IntegrationTest
     assert_select ".verdict__sub", text: /1 gap leaves part of it unknown\. 1 Branch tip and 1 Image Version are not evaluated\./
   end
 
+  # The source part of the next state misses a default branch that has no uploaded commit yet while other branches
+  # have one, as after an image built from main before main's commit upload.
+  test "a default branch without an uploaded commit is a gap while other branches have one" do
+    upload_image(digest("a"), commit: sha("b"), scan: "scan-image.json").evaluation.evaluate!
+    assert_empty products(:shop).risk.gaps, "a repo known only from image uploads"
+
+    upload(sha("a"), branch: "feature", scan: "scan.json").evaluation.evaluate!
+    sign_in_as users(:dave)
+
+    get product_path(products(:shop))
+
+    assert_select ".gaplist li", text: /No Commit\s+Default Branch main in web: no Commit uploaded yet.*source is missing from the Risk\. CI of Repo web uploads the Commit\./m
+    assert_select ".verdict__sub", text: /1 gap leaves part of it unknown/
+    assert %w[vulnerability license misconfiguration secret].all? { products(:shop).risk.partial?(it) }
+  end
+
   test "a product with only third-party images shows them" do
     upload_image(digest("a"), image: "docker.io/library/redis", product: "cache")
     sign_in_as users(:dave)

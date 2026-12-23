@@ -129,14 +129,16 @@
         <header class="panel__head"><h2 id="gaps-h">Gaps</h2><p>What is missing, and who can fix it</p></header>
         <ul class="gaplist">
           <% @risk.gaps.each do |record, missing| %>
-            <% repo = record.is_a?(Commit) ? record.repo : record.commit.repo %>
+            <% repo = record.is_a?(Repo) ? record : (record.is_a?(Commit) ? record.repo : record.commit.repo) %>
             <li>
-              <% if record.is_a?(Commit) %>
+              <% if record.is_a?(Repo) %>
+                <span><%= gap("No Commit") %> Default Branch <span class="mono"><%= repo.default_branch_name %></span> in <span class="mono"><%= repo.name %></span>: no Commit uploaded yet</span>
+              <% elsif record.is_a?(Commit) %>
                 <span><%= gap("No #{missing}") %> Commit <%= link_to short_sha(record), record, class: "mono" %>, tip of <span class="mono"><%= record.branch.name %></span> in <span class="mono"><%= repo.name %></span></span>
               <% else %>
                 <span><%= gap("No #{missing}") %> Image Version <%= link_to image_version_label(record), record %>, built from <span class="mono"><%= short_sha(record.commit) %></span> in <span class="mono"><%= repo.name %></span></span>
               <% end %>
-              <span class="fix"><%= missing == "SBOM" ? "Its vulnerabilities and licenses are missing from the Risk." : "Its misconfigurations and secrets are missing from the Risk." %> CI of Repo <%= repo.name %> uploads the <%= missing %>.</span>
+              <span class="fix"><%= { "SBOM" => "Its vulnerabilities and licenses are missing from the Risk.", "Scan" => "Its misconfigurations and secrets are missing from the Risk." }.fetch(missing, "Its source is missing from the Risk.") %> CI of Repo <%= repo.name %> uploads the <%= missing %>.</span>
             </li>
           <% end %>
         </ul>

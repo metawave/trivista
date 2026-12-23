@@ -3,11 +3,12 @@
 # would remove and what leaves part of it unknown. A package in both the source and the image inventory of the same
 # commit counts once, with the commit, unless the commit ignores it and the image version does not.
 class Risk
-  attr_reader :commits, :image_versions
+  attr_reader :commits, :image_versions, :repos_missing_default_tip
 
-  def initialize(commits, image_versions = [])
+  def initialize(commits, image_versions = [], repos_missing_default_tip = [])
     @commits = commits
     @image_versions = image_versions
+    @repos_missing_default_tip = repos_missing_default_tip
   end
 
   # Per type and severity.
@@ -36,7 +37,7 @@ class Risk
   end
 
   def gaps
-    (commits + image_versions).flat_map { |record| record.gaps.map { [ record, it ] } }
+    (commits + image_versions).flat_map { |record| record.gaps.map { [ record, it ] } } + repos_missing_default_tip.map { [ it, "Commit" ] }
   end
 
   def pending
@@ -44,10 +45,13 @@ class Risk
   end
 
   # A gap or a pending evaluation leaves part of the Risk unknown, so those counts are a lower bound: without an
-  # evaluated SBOM the vulnerabilities and licenses, without a scan the misconfigurations and secrets.
+  # evaluated SBOM the vulnerabilities and licenses, without a scan the misconfigurations and secrets, without the
+  # default branch's commit all of them.
   def partial?(kind = nil)
     unknown = gaps.map(&:last).push(*("SBOM" if pending.any?)).uniq
-    unknown_kinds = unknown.flat_map { it == "SBOM" ? %w[vulnerability license] : %w[misconfiguration secret] }
+    unknown_kinds = unknown.flat_map do
+      { "SBOM" => %w[vulnerability license], "Scan" => %w[misconfiguration secret] }.fetch(it, %w[vulnerability license misconfiguration secret])
+    end
     kind ? unknown_kinds.include?(kind) : unknown_kinds.any?
   end
 
