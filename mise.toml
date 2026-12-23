@@ -12,6 +12,8 @@ OIDC_REDIRECT_URI = "http://localhost:3000/auth/openid_connect/callback"
 OIDC_GROUP_PREFIX = "trivista_"
 OIDC_LOGIN_GROUP = "trivista_users"
 OIDC_ADMIN_GROUP = "trivista_admins"
+# Jobs run on Solid Queue in Puma as in production (ADR 0018).
+SOLID_QUEUE_IN_PUMA = "1"
 # Every trivy run of this repository, tests included, sends no telemetry and checks no versions.
 TRIVY_DISABLE_TELEMETRY = "true"
 TRIVY_SKIP_VERSION_CHECK = "true"

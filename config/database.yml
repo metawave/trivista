@@ -17,7 +17,9 @@ default: &default
   encoding: unicode
   # For details on connection pooling, see Rails configuration guide
   # https://guides.rubyonrails.org/configuring.html#database-pooling
-  max_connections: <%= ENV.fetch("RAILS_MAX_THREADS") { 5 } %>
+  # Puma threads plus the threads Solid Queue runs in the same process on the same pool (ADR 0018): worker,
+  # dispatcher, scheduler and heartbeats. Connections open on demand.
+  max_connections: <%= Integer(ENV.fetch("RAILS_MAX_THREADS", 3)) + 10 %>
 
 
 development:
@@ -84,17 +86,9 @@ test:
 # Read https://guides.rubyonrails.org/configuring.html#configuring-a-database
 # for a full overview on how database connection configuration can be specified.
 #
+# One database: Solid Cache and Solid Queue live in it as well (ADR 0018).
 production:
-  primary: &primary_production
-    <<: *default
-    database: trivista_production
-    username: trivista
-    password: <%= ENV["TRIVISTA_DATABASE_PASSWORD"] %>
-  cache:
-    <<: *primary_production
-    database: trivista_production_cache
-    migrations_paths: db/cache_migrate
-  queue:
-    <<: *primary_production
-    database: trivista_production_queue
-    migrations_paths: db/queue_migrate
+  <<: *default
+  database: trivista_production
+  username: trivista
+  password: <%= ENV["TRIVISTA_DATABASE_PASSWORD"] %>

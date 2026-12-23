@@ -8,11 +8,11 @@ The vocabulary is in [`CONTEXT.md`](CONTEXT.md), the decisions in [`docs/adr/`](
 
 ## Configuration
 
-Trivista ships as one Docker image (`Dockerfile`, pushed by CI as `ghcr.io/metawave/trivista`) and needs PostgreSQL; migrations run on container start. It expects TLS to be terminated in front of it (`assume_ssl`).
+Trivista ships as one Docker image (`Dockerfile`, pushed by CI as `ghcr.io/metawave/trivista`) and needs a PostgreSQL database; migrations run on container start. It expects TLS to be terminated in front of it (`assume_ssl`).
 
 | Variable | Default | Purpose |
 |---|---|---|
-| `DATABASE_URL`, `CACHE_DATABASE_URL`, `QUEUE_DATABASE_URL` | | PostgreSQL connections of the app, Solid Cache and Solid Queue ([ADR 0018](docs/adr/0018-rails-and-postgres-as-generated.md)) |
+| `DATABASE_URL` | | PostgreSQL connection; one database holds app, cache and jobs ([ADR 0018](docs/adr/0018-rails-and-postgres-one-database.md)) |
 | `SECRET_KEY_BASE` | | Signs cookies; generate with `bin/rails secret` |
 | `OIDC_ISSUER` | | Issuer URL of the identity provider, discovery is used |
 | `OIDC_CLIENT_ID`, `OIDC_CLIENT_SECRET` | | OIDC client: code flow with PKCE, scopes `openid profile groups`, ID tokens signed with RS256 |
@@ -20,7 +20,6 @@ Trivista ships as one Docker image (`Dockerfile`, pushed by CI as `ghcr.io/metaw
 | `OIDC_GROUP_PREFIX` | required | Only groups starting with it count; the app does not boot without it ([ADR 0017](docs/adr/0017-oidc-sign-in-and-group-prefix.md)) |
 | `OIDC_LOGIN_GROUP` | required | Only members may sign in; must start with the prefix |
 | `OIDC_ADMIN_GROUP` | none | Members are admins; must start with the prefix |
-| `RAILS_MAX_THREADS` | `3` | Puma threads; also the size of the database pool (default `5`) |
+| `RAILS_MAX_THREADS` | `3` | Puma threads; the database pool holds ten more for Solid Queue |
 | `SOLID_QUEUE_IN_PUMA` | `1` in the image | Runs the background jobs inside Puma; unset, no job runs |
-| `JOB_CONCURRENCY` | `1` | Solid Queue worker processes |
 | `RAILS_LOG_LEVEL` | `info` | |

@@ -21,6 +21,7 @@ Trivista is being rebuilt slice by slice along `docs/rebuild-plan.md` (ADR 0012)
 
 - The app does not boot without `OIDC_GROUP_PREFIX` and an `OIDC_LOGIN_GROUP` that starts with it (ADR 0017), tests included; `mise.toml` sets both for development and tests, the CI workflow for CI.
 - Minitest 6 has no `stub`; swap the collaborator explicitly (for example `Rails.cache = ActiveSupport::Cache::NullStore.new`, restored in `ensure`).
+- Jobs run in Solid Queue inside Puma on the app's database connection, so `perform_later` inside a transaction commits or rolls back with it (ADR 0018); `ApplicationJob` keeps `enqueue_after_transaction_commit` false.
 - Puma validates `config/recurring.yml` at start: a task whose job class is missing stops Puma.
 - Puma enforces the upload body limit before Rails; Rails-level size checks come too late.
 - Production assumes TLS (`assume_ssl`); signing in to the production image over plain http fails the CSRF origin check.

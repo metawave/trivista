@@ -31,11 +31,21 @@ class BootTest < ActiveSupport::TestCase
     assert status.success?, output
   end
 
+  # A job commits or rolls back with the transaction that enqueued it only while Solid Queue writes through the app's
+  # connection pool (ADR 0018); the test environment cannot show how production connects.
+  test "production runs Solid Queue on the app's connection pool" do
+    output, status = boot({ "RAILS_ENV" => "production", "SECRET_KEY_BASE" => "secret" },
+      'print "shared pool: #{SolidQueue::Record.connection_pool.equal?(ActiveRecord::Base.connection_pool)}"')
+
+    assert status.success?, output
+    assert_includes output, "shared pool: true"
+  end
+
   private
-    def boot(env = {})
+    def boot(env = {}, script = "nil")
       Open3.capture2e(
         { "OIDC_GROUP_PREFIX" => "trivista_", "OIDC_LOGIN_GROUP" => "trivista_users", "OIDC_ADMIN_GROUP" => "trivista_admins", **env },
-        "bin/rails", "runner", "nil", chdir: Rails.root.to_s
+        "bin/rails", "runner", script, chdir: Rails.root.to_s
       )
     end
 end
