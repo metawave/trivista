@@ -1,5 +1,7 @@
 # Design System
 
+Written for the removed app (history up to `ab41534`): slice 0 brings back the CSS, `/design` and fonts named here, and each slice rewrites the rules it touches in the new vocabulary.
+
 Dense, read-only developer UI: severity first, structure through borders. Three places hold it:
 
 - `app/assets/stylesheets/application.css` is the source of truth in code. Values (colors, sizes, radii) live only there as `:root` tokens; reference tokens and existing classes, add a token before adding a raw value.

@@ -1,5 +1,7 @@
 # Nur Allowlist-Felder speichern, kein Roh-JSON
 
+Im Neubau bleibt nur die Datenminimierung (ADR 0013, 0016), bis ein englisches ADR dieses ersetzt; die Details beschreiben das entfernte System.
+
 Trivy-Reports können Secrets an vielen Stellen im Klartext enthalten: in den Kontextzeilen von Secret-Findings (`Code`, Trivy maskiert nur den Regeltreffer), in Image-Konfiguration und Build-Befehlen (`ImageConfig`, `Layer.CreatedBy`), in Code-Vorschauen und Rego-Traces von Misconfigurations (`CauseMetadata.Code`, `RenderedCause`, `Traces`) und in Repo-URLs mit Zugangsdaten. Dasselbe gilt für SBOMs (`repository_url` in PURLs) und Ignore-Dateien (ADR 0011). Deshalb liest der Upload-Request aus dem Trivy-Report ausschließlich die Felder einer Allowlist und speichert sie in Spalten von Scan, Finding und Occurrence; aus SBOM und Ignore-Datei speichert er nur die Projektion auf ihre Allowlist. Alles andere wird verworfen, auch Felder künftiger Trivy-Versionen. Ein Roh-JSON wird nicht gespeichert. Trivista hält damit keine Kopie von Secrets in DB, Backups oder Dumps.
 
 ## Allowlist
