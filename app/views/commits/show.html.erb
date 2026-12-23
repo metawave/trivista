@@ -5,7 +5,7 @@
   <div class="head">
     <div>
       <nav class="crumbs" aria-label="Breadcrumb">
-        <%= link_to "Overview", root_path %><span aria-hidden="true">/</span><%= link_to product.name, product %><span aria-hidden="true">/</span><span>Repo <span class="mono"><%= @commit.repo.name %></span></span><span aria-hidden="true">/</span><span class="mono" aria-current="page"><%= @commit.branch.name %></span>
+        <%= link_to "Overview", root_path %><span aria-hidden="true">/</span><%= link_to product.name, product %><span aria-hidden="true">/</span><span>Repo <span class="mono"><%= @commit.repo.name %></span></span><span aria-hidden="true">/</span><span class="mono"><%= @commit.branch.name %></span>
       </nav>
       <p class="eyebrow">
         <b>Commit <span class="mono" title="<%= @commit.sha %>"><%= short_sha(@commit) %></span></b>

@@ -59,6 +59,14 @@ class ServiceAccountsTest < ActionDispatch::IntegrationTest
     assert_select "tbody tr", 2
     assert_select "tbody tr", text: /Dave.*#{upload_tokens(:shop_ci).expires_on}.*2026-12-20 08:15/m
     assert_select "tbody tr", text: /expired/
+
+    upload_tokens(:shop_ci).update!(expires_on: Date.current)
+    get service_account_path(service_accounts(:shop_ci))
+    assert_select ".gap", text: "Expires today"
+
+    upload_tokens(:shop_ci).update!(expires_on: Date.current + 3)
+    get service_account_path(service_accounts(:shop_ci))
+    assert_select ".gap", text: "Expires in 3 days"
   end
 
   test "a new token is shown in plain text once and stored for its creator" do

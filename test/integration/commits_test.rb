@@ -47,6 +47,7 @@ class CommitsTest < ActionDispatch::IntegrationTest
     get commit_path(commit)
 
     assert_select "a[href=?]", commit_path(commit.predecessor)
+    assert_select ".crumbs [aria-current]", count: 0
     assert_select "h1.verdict", text: /\ARemoves \d+ CRITICAL.*\.\z/
     assert_select "h1.verdict", text: /brings/, count: 0
     assert_select "tr.is-gone", text: /CVE-2021-44228/

@@ -26,7 +26,7 @@
             <%= table_cell label: "Expires" do %>
               <span class="mono"><%= upload_token.expires_on %></span>
               <% if upload_token.expired? %><span class="muted">expired</span>
-              <% elsif upload_token.expires_on <= 14.days.from_now.to_date %><%= gap("Expires in #{pluralize((upload_token.expires_on - Date.current).to_i, "day")}") %><% end %>
+              <% elsif upload_token.expires_on <= 14.days.from_now.to_date %><%= gap(upload_token.expires_on == Date.current ? "Expires today" : "Expires in #{pluralize((upload_token.expires_on - Date.current).to_i, "day")}") %><% end %>
             <% end %>
             <%= table_cell (upload_token.last_used_at&.to_fs(:db)&.first(16) || tag.span("never", class: "muted")), label: "Last used", class: "mono" %>
             <%= table_cell class: "num" do %>
