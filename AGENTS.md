@@ -1,6 +1,8 @@
 # Trivista
 
-Rails 8 / PostgreSQL app that collects Trivy reports from CI and shows the finding history per project. Vocabulary lives in `CONTEXT.md`, decisions in `docs/adr/`: read the ADR of an area before changing it, and record a decision that departs from an ADR as a new or updated ADR.
+Rails 8 / PostgreSQL app that shows the risk of each product across its source, images and environments, and how it moves over time. Vocabulary lives in `CONTEXT.md`, decisions in `docs/adr/`: read the ADR of an area before changing it, and record a decision that departs from an ADR as a new or updated ADR.
+
+Trivista is being rebuilt (ADR 0012). `CONTEXT.md` and ADR 0012–0016 describe the target; the code and ADR 0001–0011 describe the system being replaced.
 
 ## Commands
 
@@ -11,10 +13,9 @@ Rails 8 / PostgreSQL app that collects Trivy reports from CI and shows the findi
 
 ## Conventions
 
-- Code and specs move together. The specs are `CONTEXT.md`, `docs/adr/`, `docs/design-system.md` and the README sections on configuration and the upload API. A change to behavior or vocabulary updates code, tests and every affected spec in the same commit, and a spec change brings code and tests along; search the specs for the changed term before committing. `docs/plan.md` is the completed MVP plan and stays as written.
-- Security target is OWASP ASVS 5.0 Level 2 (ADR 0010): a change to authentication, sessions, the upload path or deployment checks the affected ASVS chapters, and a deliberate deviation goes into `docs/security.md`.
-- Rails built-ins first, above all for security: sessions, CSRF, CSP, cookies, rate limiting, encryption, validations and the like use what Rails ships or generates (for example the session part of `bin/rails generate authentication`) as is, changing only what the app forces. Home-grown security code is hard to maintain and tends to open new holes; where Rails has nothing, keep it minimal, explain in a comment why the framework does not cover it, and test it.
-- Test-first. Every security- or data-relevant rule (authorization, allowlist, locks, quota) has a test that turns red when the rule is removed; confirm it by removing the rule once.
+- Code and specs move together. The specs are `CONTEXT.md`, `docs/adr/`, `docs/design-system.md` and the README sections on configuration and the upload API. A change to behavior or vocabulary updates code, tests and every affected spec in the same commit, and a spec change brings code and tests along; search the specs for the changed term before committing. Specs are written in English. `docs/plan.md` is the completed MVP plan and stays as written.
+- Rails way first (ADR 0016): sessions, CSRF, CSP, cookies, encryption, validations, jobs and the like use what Rails ships or generates (for example the session part of `bin/rails generate authentication`) as is, changing only what the app forces. Where Rails has nothing, keep the code minimal, explain in a comment why the framework does not cover it, and test it. Security beyond Rails is a separate hardening step at the end, recorded in `docs/security.md`.
+- Test-first. Every rule that guards data (authorization, data minimization, data lifetime) has a test that turns red when the rule is removed; confirm it by removing the rule once.
 - Authorization goes through scopes: `Project.visible_to` / `manageable_by`, nested records through their own `visible_to`. Records outside the scope answer 404.
 - Trivy data enters only through the allowlists of `TrivyReport`, `TrivySbom` and `TrivyIgnore` (ADR 0003); logs and error messages carry generic text, file content stays out of them (exception: trivy's FATAL line of a failed SBOM evaluation, docs/security.md).
 - Failures surface: explicit status codes and exceptions; DB constraints and counters stay strict instead of being clamped.
