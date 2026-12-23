@@ -51,8 +51,8 @@
         <h2 id="findings-diff-h">Findings Diff</h2>
         <p class="diffsum"><span><%= change_mark(:new) %> <%= appeared.size %> appeared</span><span><%= change_mark(:gone) %> <%= disappeared.size %> disappeared</span></p>
       </header>
-      <% if !predecessor %>
-        <p class="empty">No Predecessor is stored: nothing to compare with.</p>
+      <% if !(@commit.evaluations_compared? || @commit.scans_compared?) %>
+        <p class="empty"><%= findings_diff_verdict(@commit, appeared, disappeared) %></p>
       <% elsif appeared.any? || disappeared.any? %>
         <%= render "findings", findings: appeared, change: :new if appeared.any? %>
         <%= render "findings", findings: disappeared, change: :gone if disappeared.any? %>

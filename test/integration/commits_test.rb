@@ -68,6 +68,18 @@ class CommitsTest < ActionDispatch::IntegrationTest
     assert_select ".empty", text: "No Predecessor is stored: nothing to compare with."
   end
 
+  test "the findings diff says what the verdict says when nothing is compared" do
+    upload(sha("a"))
+    commit = upload(sha("b"), sbom: "sbom-updated.cdx.json")
+    sign_in_as users(:dave)
+
+    get commit_path(commit)
+
+    verdict = "Nothing to compare: this Commit has no Scan and is not evaluated; its Predecessor has no Scan and is not evaluated."
+    assert_select "h1.verdict", text: verdict
+    assert_select "section[aria-labelledby=findings-diff-h] .empty", text: verdict
+  end
+
   test "the inventory lists the packages with license and dependency" do
     commit = upload(sha("a"))
     sign_in_as users(:dave)
