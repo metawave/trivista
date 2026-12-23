@@ -65,7 +65,7 @@ The **Image Versions** in the latest **Environment Reports** of all **Environmen
 _Avoid_: Production, Live
 
 **Next State**:
-What the next deployment brings: the **Running State** with the **Image Versions** built from the **Product**'s **Repos** replaced by those most recently built from its **Default Branches**, and their **Commits** by the tips of the **Default Branches**; **Third-party Images** stay as they run. Without an **Environment**, the tips of the **Default Branches** and the **Image Versions** most recently built from them.
+What the next deployment brings: the tips of the **Default Branches** of a **Product**, the **Image Versions** most recently built from them, whether they run yet or not, and the **Third-party Images** of its **Environments** as they run.
 _Avoid_: Staging, Main
 
 ### Inventory
