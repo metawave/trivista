@@ -18,7 +18,7 @@ The next state is the running state with the image versions built from the produ
 
 ## Daily counts and trend
 
-Every night after the evaluation, Trivista stores the daily count of every product, every system and every environment without a product: the number of findings per type and severity, and for products whether it comes from the running or the next state. The trend reads only these rows; daily counts are kept for good. A quarter costs 90 small rows per product. The system page shows the trend per environment, so the lifecycle of a shared service such as PocketID or Postgres stays visible without making it a product.
+Every night after the evaluation, Trivista stores the daily count of every product, every system and every environment without a product: the number of findings per type and severity, and for products whether it comes from the running or the next state. The trend reads only these rows; daily counts of products and systems are kept for good (ADR 0015). A quarter costs 90 small rows per product. The system page shows the trend of each environment without a product, so the lifecycle of a shared service such as PocketID or Postgres stays visible without making it a product.
 
 ## Alarm
 

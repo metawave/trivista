@@ -49,7 +49,7 @@ A runtime platform with **Environments**, such as a Kubernetes cluster or a Dock
 _Avoid_: Cluster, Platform, Infrastructure
 
 **Environment**:
-A named part of a **System** in which **Image Versions** run, such as a namespace or a Compose project. Not a stage: test and production of a **Product** are two Environments. Belongs to a **Product**, or without one only to the **System**, such as a shared service like PocketID or Postgres, or a **Third-party Image** run as is.
+A named part of a **System** in which **Image Versions** run, such as a namespace or a Compose project. Not a stage: test and production of a **Product** are two Environments. Belongs to a **Product**, or without one only to the **System**, such as a shared service like PocketID or Postgres, or a third-party app run as is.
 _Avoid_: Namespace, Stage, Deployment
 
 **Environment Report**:
@@ -125,7 +125,7 @@ An entry with a justification in a `.trivyignore.yaml` that comes with an **SBOM
 _Avoid_: Suppression, Exception, Allowlist
 
 **Risk**:
-The **Findings** of a **Product** in its **Running State** that are not ignored, counted per **Location**; without an **Environment**, those in its **Next State**. An **Image Version** running in several **Environments** counts once, and so does a **Package** in both the source and the image **Inventory** of the same **Commit**. The Risk of a **System** is the **Findings** of its **Environments** without a **Product**.
+The **Findings** of a **Product** in its **Running State** that are not ignored, counted per **Location**; without an **Environment**, those in its **Next State**. An **Image Version** running in several **Environments** of the **Product** counts once, and so does a **Package** in both the source and the image **Inventory** of the same **Commit**. The Risk of an **Environment** without a **Product** is the **Findings** of its **Image Versions**; the Risk of a **System** is that of all its **Environments** without a **Product**.
 _Avoid_: Score, Exposure
 
 **Daily Count**:
