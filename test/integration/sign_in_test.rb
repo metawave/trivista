@@ -1,0 +1,63 @@
+require "test_helper"
+
+# Sign-in only via OIDC, users from sign-in, only groups with the prefix (ADR 0017).
+class SignInTest < ActionDispatch::IntegrationTest
+  test "pages require a signed-in user" do
+    get root_path
+
+    assert_redirected_to new_session_path
+  end
+
+  test "the first sign-in creates the user and keeps only the groups with the prefix" do
+    sign_in_with_oidc(sub: "carol-sub", groups: [ "trivista_users", "staff", "trivista_team_c", "team_trivista_x" ], "name" => "Carol")
+
+    assert_redirected_to root_url
+    user = User.find_by!(iss: "https://idp.example.com", sub: "carol-sub")
+    assert_equal "Carol", user.name
+    assert_equal [ "trivista_users", "trivista_team_c" ], user.groups
+    assert_not user.admin?
+  end
+
+  test "every sign-in takes the groups and the admin role from the claims" do
+    sign_in_with_oidc(groups: [ "trivista_users", "trivista_admins" ])
+    assert_equal [ "trivista_users", "trivista_admins" ], users(:alice).reload.groups
+    assert users(:alice).admin?
+
+    sign_in_with_oidc(groups: [ "trivista_users" ])
+    assert_equal [ "trivista_users" ], users(:alice).reload.groups
+    assert_not users(:alice).admin?
+  end
+
+  test "a user outside the login group is refused and not created" do
+    assert_no_difference "User.count" do
+      sign_in_with_oidc(sub: "mallory-sub", groups: [ "trivista_team_a", "users" ])
+    end
+
+    assert_response :forbidden
+  end
+
+  test "a known user outside the login group is refused and keeps the stored groups" do
+    assert_no_changes -> { users(:alice).reload.attributes } do
+      sign_in_with_oidc(groups: nil)
+    end
+
+    assert_response :forbidden
+  end
+
+  test "signing out ends the session" do
+    sign_in_with_oidc
+    delete session_path
+
+    get root_path
+    assert_redirected_to new_session_path
+  end
+
+  test "the sign-in request requires a CSRF token" do
+    ActionController::Base.allow_forgery_protection = true
+    post "/auth/openid_connect"
+
+    assert_redirected_to %r{\A/auth/failure\?message=ActionController%3A%3AInvalidAuthenticityToken}
+  ensure
+    ActionController::Base.allow_forgery_protection = false
+  end
+end

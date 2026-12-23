@@ -3,10 +3,15 @@ ruby = "4.0.10"
 trivy = "0.77.0"
 pre-commit = "4.7.0"
 
-# Local development defaults; override in mise.local.toml.
+# Local development defaults; override in mise.local.toml, which also holds OIDC_CLIENT_ID and OIDC_CLIENT_SECRET of
+# the identity provider client meant for development.
 [env]
 DATABASE_URL = "postgres://postgres:postgres@127.0.0.1:55432"
+OIDC_ISSUER = "https://auth.metawave.ch"
+OIDC_REDIRECT_URI = "http://localhost:3000/auth/openid_connect/callback"
+OIDC_GROUP_PREFIX = "trivista_"
 OIDC_LOGIN_GROUP = "trivista_users"
+OIDC_ADMIN_GROUP = "trivista_admins"
 # Jobs run in Puma as in production.
 SOLID_QUEUE_IN_PUMA = "1"
 # Every trivy run of this repository, tests included, sends no telemetry and checks no versions.

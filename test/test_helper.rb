@@ -3,6 +3,13 @@ require_relative "../config/environment"
 require "rails/test_help"
 require_relative "test_helpers/session_test_helper"
 
+Rails.configuration.x.oidc.tap do |oidc|
+  oidc.group_prefix = "trivista_"
+  oidc.login_group = "trivista_users"
+  oidc.admin_group = "trivista_admins"
+end
+OmniAuth.config.test_mode = true
+
 module ActiveSupport
   class TestCase
     # Run tests in parallel with specified workers

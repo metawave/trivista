@@ -24,6 +24,22 @@
   </head>
 
   <body>
+    <% if Current.user %>
+      <header class="app-header">
+        <div class="app-header__inner">
+          <div class="app-header__start">
+            <%= link_to root_path, class: "brand" do %><%= logo %>Trivista<% end %>
+            <nav class="main-nav" aria-label="Main">
+              <% if Current.user.admin? %><%= nav_link "Users", admin_users_path, active: controller_path.start_with?("admin/") %><% end %>
+            </nav>
+          </div>
+          <div class="app-header__end">
+            <span><%= Current.user.name || Current.user.sub %></span>
+            <%= button_to "Sign out", session_path, method: :delete, class: "btn btn--small" %>
+          </div>
+        </div>
+      </header>
+    <% end %>
     <% if flash.any? %>
       <div class="flash-area">
         <% flash.each do |type, message| %>

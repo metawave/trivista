@@ -1,6 +1,16 @@
 class User < ApplicationRecord
-  has_secure_password
   has_many :sessions, dependent: :destroy
 
-  normalizes :email_address, with: ->(e) { e.strip.downcase }
+  # Users come from sign-in (ADR 0017): the first one creates the user, and every one takes name, groups and the admin
+  # role from the verified claims. Groups without the prefix do not exist for Trivista and are never stored; without
+  # the login group there is no sign-in.
+  def self.sign_in(claims)
+    oidc = Rails.configuration.x.oidc
+    groups = Array(claims["groups"]).select { it.start_with?(oidc.group_prefix) }
+    return unless groups.include?(oidc.login_group)
+
+    find_or_initialize_by(iss: claims.fetch("iss"), sub: claims.fetch("sub")).tap do |user|
+      user.update!(name: claims["name"].presence || claims["preferred_username"], groups:, admin: groups.include?(oidc.admin_group))
+    end
+  end
 end

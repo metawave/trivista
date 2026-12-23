@@ -1,9 +1,12 @@
-<% password_digest = BCrypt::Password.create("password") %>
+alice:
+  iss: https://idp.example.com
+  sub: alice-sub
+  name: Alice
+  groups: [ "trivista_team_a", "trivista_users" ]
 
-one:
-  email_address: one@example.com
-  password_digest: <%= password_digest %>
-
-two:
-  email_address: two@example.com
-  password_digest: <%= password_digest %>
+root:
+  iss: https://idp.example.com
+  sub: root-sub
+  name: Root
+  groups: [ "trivista_admins", "trivista_users" ]
+  admin: true
