@@ -94,3 +94,27 @@ class EnvironmentTest < ActiveSupport::TestCase
       environment.reported_image_versions.with_image_version.order(:id).map(&:image_version)
     end
 end
+
+# Parallel reports to a system read its environments; the system's lock lines them up (AGENTS.md). Needs committed
+# data, which the waiting report's own connection can see.
+class EnvironmentLockTest < ActiveSupport::TestCase
+  self.use_transactional_tests = false
+
+  teardown { System.where(owner: owners(:team_a)).delete_all }
+
+  test "a report waits for the system's lock, then finds the environment created meanwhile and replaces its report" do
+    system = owners(:team_a).find_or_create_system!("k3s")
+    waiting = nil
+
+    System.transaction do
+      system.lock!
+      waiting = Thread.new { report("prod", [ [ "docker.io/library/redis", digest("b") ] ]) }
+      # Long enough for a report that does not wait to finish.
+      sleep 0.5
+      system.environments.create!(name: "prod", reported_at: Time.current).reported_image_versions.create!(image_name: "redis", digest: digest("a"))
+    end
+
+    assert_equal Environment.find_by!(name: "prod"), waiting.value
+    assert_equal [ digest("b") ], waiting.value.reported_image_versions.pluck(:digest)
+  end
+end
