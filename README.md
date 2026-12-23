@@ -109,11 +109,11 @@ What an image upload does:
 - `--show-suppressed` reports the misconfigurations and secrets that the ignore file ignores; Trivista shows them as ignored with the rule's statement instead of hiding them.
 - `--list-all-pkgs=false` keeps the scan small; the packages come with the SBOM.
 - Scan from the checkout root, so that paths stay the same from commit to commit, and images by digest.
-- Tag pipelines belong to the default branch: send it as `branch`.
+- A tag pipeline uploads its commit with the default branch as `branch`, since a commit lands on a branch, and its images with `tag` instead of `branch`, so that the tag's build joins the next state.
 
-| CI | `branch` | `commit` |
-|---|---|---|
-| GitLab | `${CI_MERGE_REQUEST_SOURCE_BRANCH_NAME:-${CI_COMMIT_BRANCH:-$CI_DEFAULT_BRANCH}}` | `$CI_COMMIT_SHA` |
-| GitHub Actions | `${{ github.head_ref \|\| (github.ref_type == 'tag' && github.event.repository.default_branch) \|\| github.ref_name }}` | `${{ github.sha }}` |
-| Forgejo Actions | as GitHub Actions | `${{ github.sha }}` |
-| Woodpecker | `${CI_COMMIT_SOURCE_BRANCH:-${CI_COMMIT_BRANCH:-$CI_REPO_DEFAULT_BRANCH}}` | `$CI_COMMIT_SHA` |
+| CI | `branch` of a commit | `branch` or `tag` of an image version | `commit` |
+|---|---|---|---|
+| GitLab | `${CI_MERGE_REQUEST_SOURCE_BRANCH_NAME:-${CI_COMMIT_BRANCH:-$CI_DEFAULT_BRANCH}}` | `tag=$CI_COMMIT_TAG` in tag pipelines, else `branch=${CI_MERGE_REQUEST_SOURCE_BRANCH_NAME:-$CI_COMMIT_BRANCH}` | `$CI_COMMIT_SHA` |
+| GitHub Actions | `${{ github.head_ref \|\| (github.ref_type == 'tag' && github.event.repository.default_branch) \|\| github.ref_name }}` | `${{ github.ref_type }}=${{ github.head_ref \|\| github.ref_name }}` | `${{ github.sha }}` |
+| Forgejo Actions | as GitHub Actions | as GitHub Actions | `${{ github.sha }}` |
+| Woodpecker | `${CI_COMMIT_SOURCE_BRANCH:-${CI_COMMIT_BRANCH:-$CI_REPO_DEFAULT_BRANCH}}` | `tag=$CI_COMMIT_TAG` in tag pipelines, else `branch=${CI_COMMIT_SOURCE_BRANCH:-$CI_COMMIT_BRANCH}` | `$CI_COMMIT_SHA` |
