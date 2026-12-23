@@ -17,7 +17,7 @@
       <%= stacked_table "Product", *severity_columns(severities), [ tag.abbr("Fixable", title: "CRITICAL and HIGH Findings with a fixed version"), { class: "num" } ], "Data" do %>
         <% @products.each do |product| %>
           <% risk = @risks.fetch(product) %>
-          <% gaps = risk.gaps.size + product.environments.sum { it.report_gaps.size } %>
+          <% gaps = (risk.gaps | @next_risks.fetch(product).gaps).size + product.environments.sum { it.report_gaps.size } %>
           <%= table_row do %>
             <%= row_header tag.div(link_to(product.name, product, class: "name") + owner_label(product.owner), class: "line") %>
             <%= severity_cells(risk.counts, severities, partial: risk.partial?) %>

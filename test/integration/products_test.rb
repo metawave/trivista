@@ -286,7 +286,7 @@ class ProductRunningStateTest < ActionDispatch::IntegrationTest
     assert_select "tr", text: %r{registry.example.com/shop/web.*web@bbbbbbbbbbbb}m
 
     get root_path
-    assert_select "tr", text: /shop.*4 gaps/m
+    assert_select "tr", text: /shop.*5 gaps/m, message: "the Overview counts the gaps of both states, as the product page"
     assert running.reload.last_seen_running_at
   end
 
