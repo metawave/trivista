@@ -27,13 +27,12 @@ class ImageVersion < ApplicationRecord
 
     transaction do
       product = owner.find_or_create_product!(product)
-      built_from = product.find_or_create_repo!(repo).find_or_create_commit!(commit) if repo
       image = product.find_or_create_image!(image)
       image.with_lock do
         version = image.versions.find_or_initialize_by(digest:)
         if version.new_record?
           version.assign_attributes(predecessor: image.versions.order(:uploaded_at, :id).last, uploaded_at: Time.current,
-            commit: built_from, branch_name: branch, git_tag: tag)
+            commit: (product.find_or_create_repo!(repo).find_or_create_commit!(commit) if repo), branch_name: branch, git_tag: tag)
         end
         version.store_files!(owner, service_account:, **files)
         version

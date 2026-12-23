@@ -69,7 +69,9 @@ class ImageVersionTest < ActiveSupport::TestCase
     assert_equal [ nil, "v1.0" ], [ tagged.branch_name, tagged.git_tag ]
     assert_nil on_branch.commit.branch
 
-    retagged = upload_image(digest("a"), commit: sha("b"), tag: "v1.1")
+    retagged = assert_no_difference(%w[Repo.count Commit.count], "a repo or commit the upload does not set is not created") do
+      upload_image(digest("a"), repo: "api", commit: sha("b"), tag: "v1.1")
+    end
     assert_equal [ on_branch, sha("a"), "feature", nil ], [ retagged, retagged.commit.sha, retagged.branch_name, retagged.git_tag ],
       "the first upload of a digest says where it was built from; a later tag retags that build"
     assert_equal [ "feature", nil ], upload_image(digest("a"), sbom: nil, scan: "scan-image.json").values_at(:branch_name, :git_tag)
