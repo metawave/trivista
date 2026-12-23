@@ -56,24 +56,37 @@ class Commit < ApplicationRecord
     [ evaluation, predecessor&.evaluation ].compact.uniq.each { EvaluationJob.perform_later(it) }
   end
 
-  def findings
-    Finding.where(evaluation_id: [ evaluation_id ].compact).or(Finding.where(scan_id: [ scan_id ].compact))
+  # What the commit is missing: without an SBOM its vulnerabilities and licenses are unknown, without a scan its
+  # misconfigurations and secrets (ADR 0013).
+  def gaps
+    [ ("SBOM" unless evaluation_id), ("Scan" unless scan_id) ].compact
   end
 
-  # The findings that count, per commit and severity.
-  def self.risk_counts(commits)
-    Finding.counted.of_commits(commits).group("commits.id", :severity).count
-      .each_with_object({}) { |((id, severity), count), counts| (counts[id] ||= {})[severity] = count }
+  # Transient: the evaluation of a fresh upload runs within minutes and needs nobody, so it is no gap.
+  def evaluation_pending?
+    evaluation.present? && !evaluation.evaluated?
+  end
+
+  def findings
+    Finding.where(evaluation_id: [ evaluation_id ].compact).or(Finding.where(scan_id: [ scan_id ].compact))
   end
 
   # The findings that appeared and those that disappeared since the predecessor (CONTEXT.md: Findings Diff), compared
   # only where both commits have them: an evaluated inventory, a scan.
   def findings_diff
     sources = []
-    sources << [ evaluation, predecessor.evaluation ] if evaluation&.evaluated? && predecessor&.evaluation&.evaluated?
-    sources << [ scan, predecessor.scan ] if scan && predecessor&.scan
+    sources << [ evaluation, predecessor.evaluation ] if evaluations_compared?
+    sources << [ scan, predecessor.scan ] if scans_compared?
     now, before = [ 0, 1 ].map { |side| sources.flat_map { it[side].findings.ordered.to_a } }
     [ now.reject { before.map(&:identity).include?(it.identity) }, before.reject { now.map(&:identity).include?(it.identity) } ]
+  end
+
+  def evaluations_compared?
+    evaluation&.evaluated? && predecessor&.evaluation&.evaluated? || false
+  end
+
+  def scans_compared?
+    scan_id.present? && predecessor&.scan_id.present?
   end
 
   # The packages added, removed or changed since the predecessor, when both have an inventory.

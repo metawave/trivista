@@ -1,5 +1,6 @@
 Rails.application.routes.draw do
   resource :session, only: %i[ new destroy ]
+  resource :theme, only: :update
   get "auth/openid_connect/callback" => "sessions#create"
   get "auth/failure" => "sessions#failure"
 

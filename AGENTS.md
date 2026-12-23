@@ -25,7 +25,6 @@ Trivista is being rebuilt slice by slice along `docs/rebuild-plan.md` (ADR 0012)
 - Puma validates `config/recurring.yml` at start: a task whose job class is missing stops Puma.
 - Puma enforces the upload body limit before Rails; Rails-level size checks come too late.
 - Production assumes TLS (`assume_ssl`); signing in to the production image over plain http fails the CSRF origin check.
-- Chart.js is a vendored bundled ESM build (`vendor/javascript/chart.js.js`); `bin/importmap pin chart.js` fetches builds that load chunks by relative path and break.
 - Concurrent writes that read state first (tokens, the commits of a repo) lock the row with `lock!` / `with_lock` and re-check under the lock. The default branch is inferred on read, so no upload writes it.
 - In development and tests the evaluation runs `trivy sbom` with `--skip-db-update` (`config.x.trivy.skip_db_update`) against the database in Trivy's cache; without it they fail, and nothing there updates it. Production lets Trivy update it during evaluations (ADR 0013). Run trivy in an empty directory, so that no `trivy.yaml` or `.trivyignore` applies.
 - Trivy fixtures come from `script/generate_trivy_fixtures` (needs network for the images); they contain fake secrets, which `.gitleaks.toml` and the private-key hook allow there only.

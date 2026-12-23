@@ -1,28 +1,25 @@
-<% content_for :title, "Service accounts" %>
-<main class="page">
-  <div class="page-head">
+<% content_for :title, "Service Accounts · Trivista" %>
+<main class="page page--narrow" id="main">
+  <div class="head">
     <div>
-      <h1>Service accounts</h1>
-      <p class="page-head__sub"><span>CI and reporters upload with their tokens, into products of the service account's owner.</span></p>
+      <h1>Service Accounts</h1>
+      <p class="sub"><span>CI and Reporters upload with their Upload Tokens, into Products of the Service Account's Owner.</span></p>
     </div>
-    <%= link_to new_service_account_path, class: "btn btn--primary" do %><%= icon(:plus) %>New service account<% end %>
+    <div class="actions"><%= link_to new_service_account_path, class: "btn btn--primary" do %><%= icon(:plus) %>New Service Account<% end %></div>
   </div>
 
-  <% if @service_accounts.any? %>
-    <div class="panel table-scroll">
-      <table class="table">
-        <thead><tr><th>Name</th><th>Owner</th></tr></thead>
-        <tbody>
-          <% @service_accounts.each do |service_account| %>
-            <tr>
-              <td><strong><%= link_to service_account.name, service_account, class: "mono" %></strong></td>
-              <td><%= owner_label(service_account.owner) %></td>
-            </tr>
+  <section class="panel" aria-label="Service Accounts">
+    <% if @service_accounts.any? %>
+      <%= stacked_table "Name", "Owner" do %>
+        <% @service_accounts.each do |service_account| %>
+          <%= table_row do %>
+            <%= row_header link_to(service_account.name, service_account, class: "mono") %>
+            <%= table_cell owner_label(service_account.owner), label: "Owner" %>
           <% end %>
-        </tbody>
-      </table>
-    </div>
-  <% else %>
-    <p class="panel empty muted">No service accounts yet.</p>
-  <% end %>
+        <% end %>
+      <% end %>
+    <% else %>
+      <p class="empty">No Service Accounts yet.</p>
+    <% end %>
+  </section>
 </main>

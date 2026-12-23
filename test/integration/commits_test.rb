@@ -16,14 +16,15 @@ class CommitsTest < ActionDispatch::IntegrationTest
     commit.evaluation.evaluate!
     sign_in_as users(:dave)
 
-    get commit_path(commit)
+    get commit_path(commit, view: "findings")
 
     assert_response :success
-    severities = css_select("tbody tr:not(.muted) .badge").map(&:text)
+    severities = css_select("tbody tr:not(.is-ignored) .pill").map(&:text)
     assert_equal severities.sort_by { Finding::SEVERITIES.index(it) }, severities
-    assert_select "tr.muted", text: /CVE-2021-23337.*ignored.*lodash templates are not used/m
-    assert_select "tr.muted", text: /aws-access-key-id.*fake key of a test fixture/m
+    assert_select "tr.is-ignored", text: /CVE-2021-23337.*Ignore Rule: lodash templates are not used/m
+    assert_select "tr.is-ignored", text: /aws-access-key-id.*Ignore Rule: fake key of a test fixture/m
     assert_select "a[href^='https://']", text: "CVE-2021-44228"
+    assert_select "td[data-label=Location]", text: /log4j-core 2.14.1/
   end
 
   test "the commit page names what is missing" do
@@ -32,8 +33,9 @@ class CommitsTest < ActionDispatch::IntegrationTest
 
     get commit_path(commit)
 
-    assert_select ".chip--dashed", text: "not evaluated"
-    assert_select ".chip--dashed", text: "no scan"
+    assert_select ".pending", text: "Not evaluated"
+    assert_select ".gap", text: "No Scan"
+    assert_select "section[aria-labelledby=inventory-diff-h] .empty", text: "No Predecessor is stored: nothing to compare with."
   end
 
   test "the diffs compare findings and packages with the predecessor" do
@@ -42,13 +44,16 @@ class CommitsTest < ActionDispatch::IntegrationTest
     commit.evaluation.evaluate!
     sign_in_as users(:dave)
 
-    get commit_path(commit, view: "diffs")
+    get commit_path(commit)
 
     assert_select "a[href=?]", commit_path(commit.predecessor)
-    assert_select "tr", text: /gone.*CVE-2021-44228/m
-    assert_select "tr", text: /new/, count: 0
-    assert_select "tr", text: /updated.*log4j-core.*2\.14\.1.*2\.17\.1/m
-    assert_select "tr", text: /removed.*rack/m
+    assert_select ".crumbs [aria-current]", count: 0
+    assert_select "h1.verdict", text: /\ARemoves \d+ CRITICAL.*\.\z/
+    assert_select "h1.verdict", text: /brings/, count: 0
+    assert_select "tr.is-gone", text: /CVE-2021-44228/
+    assert_select "tr.is-new", count: 0
+    assert_select "tr", text: /changed version.*log4j-core.*2\.14\.1.*2\.17\.1/m
+    assert_select "tr.is-gone", text: /disappeared.*rack/m
   end
 
   # A deleted branch takes its commits along; a commit that came after one of them keeps no predecessor.
@@ -58,9 +63,43 @@ class CommitsTest < ActionDispatch::IntegrationTest
     commit.repo.branches.find_by!(name: "main").destroy!
     sign_in_as users(:dave)
 
-    get commit_path(commit, view: "diffs")
+    get commit_path(commit)
 
-    assert_select ".empty", text: "No predecessor is stored: nothing to compare with."
+    assert_select "h1.verdict", text: "No Predecessor is stored: nothing to compare with."
+    assert_select ".empty", text: "No Predecessor is stored: nothing to compare with."
+  end
+
+  test "the findings diff says what the verdict says when nothing is compared" do
+    upload(sha("a"))
+    commit = upload(sha("b"), sbom: "sbom-updated.cdx.json")
+    sign_in_as users(:dave)
+
+    get commit_path(commit)
+
+    verdict = "Nothing to compare: this Commit has no Scan and is not evaluated; its Predecessor has no Scan and is not evaluated."
+    assert_select "h1.verdict", text: verdict
+    assert_select "section[aria-labelledby=findings-diff-h] .empty", text: verdict
+  end
+
+  test "the context does not claim a comparison when nothing was compared" do
+    upload(sha("a"), sbom: nil, scan: "scan.json")
+    commit = upload(sha("b"))
+    sign_in_as users(:dave)
+
+    get commit_path(commit)
+
+    assert_select ".verdict__sub", text: /\APredecessor aaaaaaaaaaaa, the previous upload of this Branch\./
+    assert_select ".verdict__sub", text: /Compared/, count: 0
+  end
+
+  test "the context names what keeps vulnerabilities and licenses from being compared" do
+    upload(sha("a"), sbom: nil, scan: "scan.json")
+    commit = upload(sha("b"), scan: "scan.json")
+    sign_in_as users(:dave)
+
+    get commit_path(commit)
+
+    assert_select ".verdict__sub", text: /Vulnerabilities and licenses not compared: this Commit is not evaluated; its Predecessor has no SBOM\./
   end
 
   test "the inventory lists the packages with license and dependency" do

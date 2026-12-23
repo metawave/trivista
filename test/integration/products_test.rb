@@ -22,7 +22,7 @@ class ProductsTest < ActionDispatch::IntegrationTest
 
     get root_path
 
-    assert_select ".empty", text: /No products yet/
+    assert_select ".empty", text: /No Products yet/
   end
 
   test "a visible product shows its page, settings only to its managers" do
@@ -106,14 +106,34 @@ class ProductsTest < ActionDispatch::IntegrationTest
 
     # The scan has two secrets and one that its ignore file ignores. Both default branch tips share the scan and count
     # it twice; the feature branch does not count.
-    risk = products(:shop).risk
+    risk = products(:shop).risk.by_kind
     assert_equal 4, risk[[ "secret", "CRITICAL" ]]
     assert_equal({ [ "misconfiguration", "HIGH" ] => 4 }, risk.select { |(kind, _), _| kind == "misconfiguration" })
     vulnerabilities = Finding.where(evaluation: Commit.find_by!(sha: sha("a")).evaluation, kind: "vulnerability")
     assert vulnerabilities.exists?(identifier: "CVE-2021-23337", ignored: true)
     assert_equal vulnerabilities.where(ignored: false).group(:severity).count.transform_values { it * 2 },
       risk.filter_map { |(kind, severity), count| [ severity, count ] if kind == "vulnerability" }.to_h
-    assert_select "tr", text: /Secrets\s+CCRITICAL 4(?!\d)/
+    assert_select "tr", text: /Secrets\s*C4 CRITICAL/
+    fixable = vulnerabilities.where(ignored: false, severity: %w[CRITICAL HIGH]).where.not(fixed_version: nil)
+    assert vulnerabilities.where(ignored: true, severity: %w[CRITICAL HIGH]).where.not(fixed_version: nil).exists?
+    assert_equal fixable.count * 2, products(:shop).risk.fixable
+  end
+
+  # Never a zero that is not one: without an SBOM the fixable and ignored vulnerabilities are unknown.
+  test "fixable and ignored are lower bounds while part of the risk is unknown" do
+    upload(sha("a"), sbom: nil, scan: "scan.json")
+    sign_in_as users(:dave)
+
+    get root_path
+
+    assert_select "tr", text: /shop/ do
+      assert_select "td[data-label=Fixable]:not(.is-zero)", text: "0+? or more"
+    end
+
+    get product_path(products(:shop))
+
+    assert_select ".fact", text: /0\+\? or more fixable\d+\+\? or more ignored/
+    assert_select "a[href='#findings-h']", count: 0
   end
 
   test "the product page lists repos with their branches and tips, the default branch first" do
@@ -123,8 +143,8 @@ class ProductsTest < ActionDispatch::IntegrationTest
 
     get product_path(products(:shop))
 
-    assert_equal %w[main develop], css_select("tbody tr .chip--fill").map(&:text)
-    assert_select "tr", text: /main\s+default.*bbbbbbbbbbbb/m
+    assert_equal %w[main develop], css_select("tbody th[scope=row] span.mono").map(&:text)
+    assert_select "tr", text: /main\s+Default Branch.*bbbbbbbbbbbb/m
     assert_select "a[href=?]", commit_path(Commit.find_by!(sha: sha("a")))
   end
 

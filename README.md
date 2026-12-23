@@ -31,7 +31,7 @@ The evaluation runs `trivy sbom` from the image, one evaluation at a time. Trivy
 
 ## Upload API
 
-CI uploads the SBOM and the scan of every commit it builds, together with the repo's `.trivyignore.yaml`. Uploads need an upload token of a service account ([ADR 0020](docs/adr/0020-service-accounts-and-upload-tokens.md)): create a service account under *Service accounts* and a token on its page; the token is shown once.
+CI uploads the SBOM and the scan of every commit it builds, together with the repo's `.trivyignore.yaml`. Uploads need an upload token of a service account ([ADR 0020](docs/adr/0020-service-accounts-and-upload-tokens.md)): create a service account under *Service Accounts and Upload Tokens* in the account menu and a token on its page; the token is shown once.
 
 ```sh
 trivy fs --format cyclonedx --output sbom.cdx.json .

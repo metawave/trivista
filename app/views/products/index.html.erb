@@ -1,26 +1,49 @@
-<% content_for :title, "Products" %>
-<main class="page">
-  <div>
-    <h1>Products</h1>
-    <p class="page-head__sub"><span>CI creates a product with its first upload, owned by the owner of its service account.</span></p>
+<% content_for :title, "Overview · Trivista" %>
+<main class="page" id="main">
+  <div class="head">
+    <div>
+      <h1>Overview</h1>
+      <p class="sub"><span><%= pluralize(@products.size, "Product") %></span><span>Risk: Findings of the Next State, not ignored, counted per Location</span></p>
+    </div>
   </div>
 
-  <% if @products.any? %>
-    <div class="panel table-scroll">
-      <table class="table">
-        <thead><tr><th>Product</th><th>Owner</th><th>Visible to</th></tr></thead>
-        <tbody>
-          <% @products.each do |product| %>
-            <tr>
-              <td><strong><%= link_to product.name, product %></strong></td>
-              <td><%= owner_label(product.owner) %></td>
-              <td><%= visibility_label(product) %></td>
-            </tr>
+  <section class="panel" aria-labelledby="products-h">
+    <header class="panel__head">
+      <h2 id="products-h">Products</h2>
+      <p>No Environment reports them yet, so the Risk of each is its Next State: the tips of its Default Branches</p>
+    </header>
+    <% if @products.any? %>
+      <% severities = severities_shown(*@risks.values.map(&:counts)) %>
+      <%= stacked_table "Product", *severity_columns(severities), [ tag.abbr("Fixable", title: "CRITICAL and HIGH Findings with a fixed version"), { class: "num" } ], "Data" do %>
+        <% @products.each do |product| %>
+          <% risk = @risks.fetch(product) %>
+          <%= table_row do %>
+            <%= row_header tag.div(link_to(product.name, product, class: "name") + owner_label(product.owner), class: "line") %>
+            <%= severity_cells(risk.counts, severities, partial: risk.partial?) %>
+            <% fixable_zero = risk.fixable.zero? && !risk.partial?("vulnerability") %>
+            <%= table_cell (fixable_zero ? tag.span("0", class: "zero") : safe_join([ risk.fixable, (lower_bound if risk.partial?("vulnerability")) ])), label: "Fixable", class: [ "num", ("is-zero" if fixable_zero) ] %>
+            <% if risk.gaps.any? %>
+              <%= table_cell link_to(gap(pluralize(risk.gaps.size, "gap")), product_path(product, anchor: "gaps")) %>
+            <% elsif risk.pending.any? %>
+              <%= table_cell pending %>
+            <% elsif (uploaded_at = risk.commits.map(&:uploaded_at).max) %>
+              <%= table_cell tag.span(icon(:notice, size: 14) + "Uploaded #{time_ago_in_words(uploaded_at)} ago", class: "ok"), class: "is-ok" %>
+            <% else %>
+              <%= table_cell "No upload", class: "muted" %>
+            <% end %>
           <% end %>
-        </tbody>
-      </table>
-    </div>
-  <% else %>
-    <p class="panel empty muted">No products yet. CI creates them with its uploads.</p>
-  <% end %>
+        <% end %>
+      <% end %>
+    <% else %>
+      <div class="empty">
+        <strong>No Products yet</strong>
+        <span>CI creates a Product with its first upload, owned by the Owner of its Service Account:</span>
+        <ol>
+          <li><%= link_to "Create a Service Account", new_service_account_path %> for the Owner of the Product.</li>
+          <li>Create an Upload Token on its page.</li>
+          <li>Add the upload to CI: <code>POST /api/commits</code> with the SBOM and the Scan of each Commit (README, Upload API).</li>
+        </ol>
+      </div>
+    <% end %>
+  </section>
 </main>

@@ -23,10 +23,8 @@ class Product < ApplicationRecord
     repos.includes(:branches).filter_map { it.default_branch&.tip }
   end
 
-  # The findings of the next state that count, per type and severity, counted per location: once per commit they
-  # occur in, even where commits share an inventory or a scan.
   def risk
-    Finding.counted.of_commits(next_state).group(:kind, :severity).count
+    Risk.new(next_state)
   end
 
   # CI names the repo with every upload; parallel first uploads race for the name like products do (ADR 0020).

@@ -1,16 +1,15 @@
-<% content_for :title, "Settings · #{@product.name}" %>
-<main class="page page--narrow">
-  <nav class="breadcrumb" aria-label="Breadcrumb">
-    <%= link_to "Products", root_path %><span aria-hidden="true">/</span><%= link_to @product.name, @product %><span aria-hidden="true">/</span><span aria-current="page">Settings</span>
-  </nav>
-  <h1>Settings</h1>
+<% content_for :title, "Settings · #{@product.name} · Trivista" %>
+<main class="page page--narrow" id="main">
+  <div>
+    <nav class="crumbs" aria-label="Breadcrumb">
+      <%= link_to "Overview", root_path %><span aria-hidden="true">/</span><%= link_to @product.name, @product %><span aria-hidden="true">/</span><span aria-current="page">Settings</span>
+    </nav>
+    <h1>Settings</h1>
+  </div>
 
-  <section class="panel panel--padded form">
-    <div>
-      <h2>Visibility</h2>
-      <p class="note">Who can see this product besides its managers and admins.</p>
-    </div>
-    <%= form_with model: @product, class: "form" do |form| %>
+  <section class="panel" aria-labelledby="visibility-h">
+    <header class="panel__head"><h2 id="visibility-h">Visibility</h2><p>Who can see this Product besides its managers and Admins</p></header>
+    <%= form_with model: @product, class: "panel__body form" do |form| %>
       <%= error_messages(@product) %>
       <div class="form-row">
         <div class="field">
@@ -29,35 +28,31 @@
   </section>
 
   <% if (repos = @product.repos.includes(:branches).order(:name)).any? %>
-    <section class="panel panel--padded form">
-      <div>
-        <h2>Default branches</h2>
-        <p class="note">The next state comes from the tips of the default branches. Unless set here: main, else master, else the first uploaded branch.</p>
-      </div>
-      <% repos.each do |repo| %>
-        <%= form_with model: repo, namespace: dom_id(repo), class: "form-row" do |form| %>
-          <div class="field">
-            <%= form.label :default_branch_id, repo.name, class: "mono" %>
-            <%= form.select :default_branch_id, repo.branches.sort_by(&:name).map { [ it.name, it.id ] },
-              { include_blank: "Inferred: #{repo.inferred_default_branch&.name}" }, class: "mono" %>
-          </div>
-          <%= form.submit "Save", class: "btn" %>
+    <section class="panel" aria-labelledby="default-branches-h">
+      <header class="panel__head"><h2 id="default-branches-h">Default Branches</h2><p>The Next State comes from their tips. Unless set here: main, else master, else the first uploaded Branch.</p></header>
+      <div class="panel__body form">
+        <% repos.each do |repo| %>
+          <%= form_with model: repo, namespace: dom_id(repo), class: "form-row" do |form| %>
+            <div class="field">
+              <%= form.label :default_branch_id, repo.name, class: "mono" %>
+              <%= form.select :default_branch_id, repo.branches.sort_by(&:name).map { [ it.name, it.id ] },
+                { include_blank: "Inferred: #{repo.inferred_default_branch&.name}" }, class: "mono" %>
+            </div>
+            <%= form.submit "Save", class: "btn" %>
+          <% end %>
         <% end %>
-      <% end %>
+      </div>
     </section>
   <% end %>
 
-  <section class="panel panel--padded panel--danger form">
-    <div>
-      <h2 class="title-danger">Delete product</h2>
-      <p class="note">Deletes the product with everything uploaded to it. The next upload naming it creates it anew.</p>
-    </div>
-    <%= form_with url: product_path(@product), method: :delete, class: "form-row" do %>
+  <section class="panel panel--danger" aria-labelledby="delete-h">
+    <header class="panel__head"><h2 id="delete-h" class="title-danger">Delete Product</h2><p>Deletes the Product with everything uploaded to it. The next upload naming it creates it anew.</p></header>
+    <%= form_with url: product_path(@product), method: :delete, class: "panel__body form-row" do %>
       <div class="field">
         <%= label_tag :confirmation, "Type #{@product.name} to confirm" %>
         <%= text_field_tag :confirmation, nil, class: "mono", autocomplete: "off" %>
       </div>
-      <%= submit_tag "Delete product", class: "btn btn--danger" %>
+      <%= submit_tag "Delete Product", class: "btn btn--danger" %>
     <% end %>
   </section>
 </main>

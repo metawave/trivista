@@ -1,67 +1,112 @@
-<% content_for :title, @product.name %>
-<main class="page">
-  <div class="page-head">
+<% content_for :title, "#{@product.name} · Trivista" %>
+<main class="page" id="main">
+  <div class="head">
     <div>
+      <nav class="crumbs" aria-label="Breadcrumb"><%= link_to "Overview", root_path %><span aria-hidden="true">/</span><span aria-current="page"><%= @product.name %></span></nav>
       <h1><%= @product.name %></h1>
-      <p class="page-head__sub"><span>Owner <%= owner_label(@product.owner) %></span><span>Visible to <%= visibility_label(@product) %></span></p>
+      <p class="sub"><span>Owner <%= owner_label(@product.owner) %></span><span>Visible to <%= visibility_label(@product) %></span></p>
+      <% if @repos.any? %><p class="verdict__sub"><%= risk_verdict(@risk) %></p><% end %>
     </div>
-    <% if @manageable %><%= link_to "Settings", edit_product_path(@product), class: "btn" %><% end %>
+    <% if @manageable %><div class="actions"><%= link_to "Settings", edit_product_path(@product), class: "btn" %></div><% end %>
   </div>
 
   <% if @repos.empty? %>
     <div class="panel empty">
       <strong>No uploads yet</strong>
-      <span class="muted">Repos, images and environments appear here with the uploads of CI and reporters.</span>
+      <span>Repos, Images and Environments appear here with the uploads of CI and Reporters.</span>
     </div>
   <% else %>
-    <% risk = @product.risk %>
-    <section class="panel">
-      <div class="panel__head panel__head--stack">
-        <h2>Risk</h2>
-        <p class="note">Next state, as the product has no environments: the findings that count at the tips of the default branches, per location.</p>
-      </div>
-      <div class="table-scroll">
-        <table class="table">
-          <thead><tr><th>Type</th><th>Findings</th></tr></thead>
-          <tbody>
-            <% Finding::KINDS.each do |kind| %>
-              <tr>
-                <td><%= kind.pluralize.capitalize %></td>
-                <td><%= severity_counts(risk.filter_map { |(k, severity), count| [ severity, count ] if k == kind }.to_h) %></td>
-              </tr>
-            <% end %>
-          </tbody>
-        </table>
+    <section class="panel" aria-label="Risk summary">
+      <div class="facts">
+        <div class="fact"><span class="fact__label">Risk · Next State</span><span class="fact__value"><%= severity_counts(@risk.counts, partial: @risk.partial?) %></span></div>
+        <div class="fact"><span class="fact__label">Fixable CRITICAL and HIGH · Ignored</span><span class="fact__value"><span><b><%= @risk.fixable %></b><%= lower_bound if @risk.partial?("vulnerability") %> fixable</span><span><%= @risk.ignored %><%= lower_bound if @risk.partial? %> ignored</span></span></div>
+        <div class="fact">
+          <span class="fact__label">Data</span>
+          <span class="fact__value">
+            <% if @risk.gaps.any? %><%= link_to gap(pluralize(@risk.gaps.size, "gap")), "#gaps" %><% end %>
+            <% if @risk.pending.any? %><%= pending %><% end %>
+            <% unless @risk.partial? %><span class="ok"><%= icon(:notice, size: 14) %>SBOM and Scan of every tip</span><% end %>
+          </span>
+        </div>
       </div>
     </section>
+    <p class="note"><%= icon(:info) %><span>No Environment reports this Product yet, so its Risk is its Next State: the tips of the Default Branches of its Repos.</span></p>
 
-    <section class="panel">
-      <div class="panel__head"><h2>Repos</h2></div>
-      <div class="table-scroll">
-        <table class="table">
-          <thead><tr><th>Repo</th><th>Branch</th><th>Tip</th><th>Uploaded</th><th>Findings</th></tr></thead>
-          <tbody>
-            <% @repos.each do |repo| %>
-              <% default_branch = repo.default_branch %>
-              <% branches = repo.branches.sort_by { [ it == default_branch ? 0 : 1, -(@tips[it.id]&.uploaded_at || it.created_at).to_f ] } %>
-              <% branches.each_with_index do |branch, index| %>
-                <% tip = @tips[branch.id] %>
-                <tr>
-                  <td class="mono"><% if index.zero? %><strong><%= repo.name %></strong><% end %></td>
-                  <td><span class="chip chip--fill"><%= branch.name %></span><% if branch == default_branch %> <span class="muted">default</span><% end %></td>
-                  <% if tip %>
-                    <td><%= link_to short_sha(tip), tip, class: "mono" %></td>
-                    <td class="mono"><time datetime="<%= tip.uploaded_at.iso8601 %>"><%= l(tip.uploaded_at, format: :short) %></time></td>
-                    <td><%= severity_counts(@tip_counts[tip.id]) %> <%= commit_gaps(tip) %></td>
-                  <% else %>
-                    <td colspan="3" class="muted">No commit left</td>
-                  <% end %>
-                </tr>
+    <div class="grid">
+      <section class="panel span-2" aria-labelledby="findings-h">
+        <header class="panel__head"><h2 id="findings-h">CRITICAL and HIGH in the Next State</h2><p>Ignored Findings last, with their Ignore Rule</p></header>
+        <% commits = @risk.commits.index_by(&:id) %>
+        <% if (findings = @risk.heavy_findings.to_a).any? %>
+          <%= stacked_table "Finding", "Type", "Package or path", "Location" do %>
+            <% findings.each do |finding| %>
+              <% commit = commits.fetch(finding.commit_id) %>
+              <%= table_row class: ("is-ignored" if finding.ignored) do %>
+                <%= table_cell tag.div(severity_pill(finding.severity) + finding_identifier(finding), class: "line") %>
+                <%= table_cell finding.kind, class: "small" %>
+                <%= table_cell class: "wrap" do %>
+                  <%= finding_location(finding) %>
+                  <% if finding.ignored %><div class="small">Ignore Rule: <%= finding.ignore_statement || "no statement" %></div>
+                  <% elsif finding.fixed_version %><div class="small muted">fixed in <span class="mono"><%= finding.fixed_version %></span></div><% end %>
+                <% end %>
+                <%= table_cell label: "Location", class: "small" do %>Commit <%= link_to short_sha(commit), commit, class: "mono" %> in <span class="mono"><%= commit.repo.name %></span><% end %>
               <% end %>
             <% end %>
-          </tbody>
-        </table>
-      </div>
-    </section>
+          <% end %>
+        <% else %>
+          <p class="empty">No CRITICAL or HIGH Findings in the Next State<%= " known" if @risk.partial? %>.</p>
+        <% end %>
+        <div class="panel__foot"><span class="muted">Counted per Location: a Finding in the tips of two Repos counts twice, also where they share an Inventory. Ignored Findings stay listed and do not count.</span></div>
+      </section>
+
+      <section class="panel" aria-labelledby="types-h">
+        <header class="panel__head"><h2 id="types-h">Risk by type</h2></header>
+        <% severities = severities_shown(@risk.counts) %>
+        <%= stacked_table "Type", *severity_columns(severities) do %>
+          <% Finding::KINDS.each do |kind| %>
+            <%= table_row do %>
+              <%= row_header kind.pluralize.capitalize %>
+              <%= severity_cells(@risk.by_kind.filter_map { |(k, severity), count| [ severity, count ] if k == kind }.to_h, severities, partial: @risk.partial?(kind)) %>
+            <% end %>
+          <% end %>
+        <% end %>
+      </section>
+    </div>
+
+    <% @repos.each do |repo| %>
+      <section class="panel" aria-labelledby="<%= dom_id(repo, :heading) %>">
+        <header class="panel__head"><h2 id="<%= dom_id(repo, :heading) %>">Repo <span class="mono"><%= repo.name %></span></h2><p>Each Branch at its tip Commit, compared with its Predecessor</p></header>
+        <% default_branch = repo.default_branch %>
+        <%= stacked_table "Branch", "Tip Commit", "Uploaded", "Findings Diff", "Inventory Diff" do %>
+          <% repo.branches.sort_by { [ it == default_branch ? 0 : 1, -(@tips[it.id]&.uploaded_at || it.created_at).to_f ] }.each do |branch| %>
+            <% tip = @tips[branch.id] %>
+            <%= table_row do %>
+              <%= row_header do %><span class="mono"><%= branch.name %></span><% if branch == default_branch %> <span class="tag">Default Branch</span><% end %><% end %>
+              <% if tip %>
+                <%= table_cell label: "Tip" do %><%= link_to short_sha(tip), tip, class: "mono" %> <%= safe_join(tip.gaps.map { gap("No #{it}") }, " ") %><% end %>
+                <%= table_cell tag.time(l(tip.uploaded_at, format: :short), datetime: tip.uploaded_at.iso8601), label: "Uploaded" %>
+                <%= table_cell findings_diff_cell(tip), label: "Findings Diff" %>
+                <%= table_cell (inventory_diff_summary(tip.inventory_diff) || tag.span("Not compared", class: "muted")), label: "Packages", class: "small" %>
+              <% else %>
+                <%= table_cell "No Commit left", class: "muted full" %>
+              <% end %>
+            <% end %>
+          <% end %>
+        <% end %>
+      </section>
+    <% end %>
+
+    <% if @risk.gaps.any? %>
+      <section class="panel" id="gaps" aria-labelledby="gaps-h">
+        <header class="panel__head"><h2 id="gaps-h">Gaps</h2><p>What is missing, and who can fix it</p></header>
+        <ul class="gaplist">
+          <% @risk.gaps.each do |commit, missing| %>
+            <li>
+              <span><%= gap("No #{missing}") %> Commit <%= link_to short_sha(commit), commit, class: "mono" %>, tip of <span class="mono"><%= commit.branch.name %></span> in <span class="mono"><%= commit.repo.name %></span></span>
+              <span class="fix"><%= missing == "SBOM" ? "Its vulnerabilities and licenses are missing from the Risk." : "Its misconfigurations and secrets are missing from the Risk." %> CI of Repo <%= commit.repo.name %> uploads the <%= missing %>.</span>
+            </li>
+          <% end %>
+        </ul>
+      </section>
+    <% end %>
   <% end %>
 </main>
