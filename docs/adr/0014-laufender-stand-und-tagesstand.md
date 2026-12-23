@@ -4,23 +4,25 @@ Das meiste läuft wenige Minuten nach dem Merge: aus dem Default Branch gebaut, 
 
 ## Laufender Stand
 
-Ein Melder schickt mindestens täglich für jede Umgebung eine Meldung mit den Digests der laufenden Image-Versionen, auch wenn sich nichts geändert hat. Die CI lädt die SBOM einer gebauten Image-Version mit Digest und Commit hoch; über den Digest findet Trivista zu einer gemeldeten Image-Version den Commit und dessen Inventar und Scan. Das OCI-Label `org.opencontainers.image.revision` dient nur als Ersatz, wenn die CI keinen Commit mitschickt. Die Antwort auf eine Meldung nennt die Digests ohne SBOM. Nur für diese, also vor allem für fremde Images, erzeugt der Melder SBOM und Scan und lädt sie hoch. Fehlt einer Image-Version das Inventar oder der Commit, zeigt die UI die Lücke, statt still den Default Branch zu nehmen.
+Ein Melder schickt mindestens täglich für jede Umgebung eine Meldung mit den Digests der laufenden Image-Versionen, auch wenn sich nichts geändert hat. Die CI lädt die SBOM einer gebauten Image-Version mit Digest und Commit hoch. Über den Digest findet Trivista zu einer gemeldeten eigenen Image-Version den Commit und dessen Inventar und Scan; das OCI-Label `org.opencontainers.image.revision` dient nur als Ersatz, wenn die CI keinen Commit mitschickt. Eine fremde Image-Version hat nur ihr eigenes Inventar und ihren Scan.
 
-Eine Umgebung gehört zu einem Project, wenn die Meldung oder eine Zuordnung in Trivista das sagt; sonst gehört sie nur zum System. Fremde Images in der Umgebung eines Projects zählen zu dessen Risiko, die in geteilten Umgebungen zum Risiko des Systems.
+Die Antwort auf eine Meldung nennt pro Digest, ob SBOM oder Scan fehlen. Diese erzeugt der Melder und lädt sie hoch, vor allem für fremde Images; sie landen beim Owner seines Service Accounts. Fehlt einer eigenen Image-Version der Commit, kann der Melder das nicht beheben. Fehlende Teile, eine Umgebung ohne Meldung und eine Meldung, die älter als zwei Tage ist, zeigt die UI als Lücke, statt still den Default Branch zu nehmen.
+
+Eine Meldung kann ihre Umgebung einem Project zuordnen, aber nur einem Project desselben Owners wie ihr Service Account. Eine Zuordnung in Trivista übersteuert die Meldung, auch alle späteren. Eine Umgebung ohne Zuordnung gehört nur zum System. Fremde Images in der Umgebung eines Projects zählen zu dessen Risiko, die in geteilten Umgebungen zum Risiko des Systems.
 
 ## Risiko
 
-Das Risiko eines Projects sind die nicht ignorierten Findings aller Image-Versionen seiner Umgebungen, samt Inventar und Scan ihrer Commits. Gezählt wird pro Fundort: Dieselbe CVE in zwei Images zählt zweimal, weil sie an zwei Stellen zu beheben ist. Nur wenn Source- und Image-Inventar desselben Commits denselben Bestandteil enthalten, zählt er einmal. Die UI zeigt das Risiko auch pro Umgebung.
+Das Risiko eines Projects sind die nicht ignorierten Findings aller Image-Versionen seiner Umgebungen, bei eigenen Images samt Inventar und Scan ihrer Commits. Gezählt wird pro Fundort: Dieselbe CVE in zwei Images zählt zweimal, weil sie an zwei Stellen zu beheben ist. Nur wenn Source- und Image-Inventar desselben Commits denselben Bestandteil enthalten, zählt er einmal. Die UI zeigt das Risiko auch pro Umgebung.
 
-Ein Project ohne Umgebung, etwa eine Library, hat als Risiko seinen Nächsten Stand. Ein Project mit Umgebung zeigt den Nächsten Stand daneben, mit dem Unterschied zum Laufenden: was der nächste Deploy behebt oder neu bringt.
+Der Nächste Stand sind die Spitzen der Default Branches und die zuletzt aus ihnen gebauten Image-Versionen. Ein Project ohne Umgebung, etwa eine Library, hat ihn als Risiko. Ein Project mit Umgebung zeigt ihn daneben, mit dem Unterschied zum Laufenden: was der nächste Deploy behebt oder neu bringt.
 
 ## Tagesstand und Trend
 
-Jede Nacht nach der Auswertung speichert Trivista den Tagesstand jedes Projects und jedes Systems: Anzahl Findings pro Typ und Severity, und ob er aus dem Laufenden oder dem Nächsten Stand kommt. Der Trend liest nur diese Zeilen; Tagesstände bleiben dauerhaft. Ein Quartal oder ein Jahr kostet damit 90 oder 365 kleine Zeilen pro Project.
+Jede Nacht nach der Auswertung speichert Trivista den Tagesstand jedes Projects und jedes Systems: Anzahl Findings pro Typ und Severity, und ob er aus dem Laufenden oder dem Nächsten Stand kommt. Der Trend liest nur diese Zeilen; Tagesstände bleiben dauerhaft. Ein Quartal kostet damit 90 kleine Zeilen pro Project.
 
 ## Alarm
 
-Nach jeder Auswertung geht eine Mail an die Alarm-Adresse eines Projects, wenn sein Risiko ein Finding erhält, das `CRITICAL` und nicht ignoriert ist oder im KEV-Katalog steht, und für das noch nicht alarmiert wurde. Der Versand wie in ADR 0011: erst senden, dann vermerken, Wiederholung bei Fehlern.
+Nach jeder Auswertung geht eine Mail an die Alarm-Adresse eines Projects oder Systems, wenn sein Risiko ein Finding erhält, das `CRITICAL` und nicht ignoriert ist oder im KEV-Katalog steht, und für das noch nicht alarmiert wurde.
 
 ## Considered Options
 
@@ -28,9 +30,10 @@ Nach jeder Auswertung geht eine Mail an die Alarm-Adresse eines Projects, wenn s
 - Risiko aus dem Default Branch: verworfen, er zeigt einen Stand, der noch nicht oder nicht mehr läuft.
 - Nur eine produktive Umgebung zählen: verworfen. Auch eine Testumgebung im selben System ist angreifbar.
 - Den Commit nur aus dem OCI-Label lesen: verworfen. Nicht jeder Build setzt es, und fremde Images haben keines.
+- Umgebungen nur in Trivista zuordnen: verworfen. Wer seine Namespaces schon per Label deklariert, müsste jeden zusätzlich von Hand zuordnen.
 
 ## Consequences
 
 - Ersetzt den Trend und die Zähler aus ADR 0008.
-- Ein Melder, der ausfällt, friert den Laufenden Stand ein. Die UI zeigt das Datum der letzten Meldung und warnt nach zwei Tagen.
+- Ein Melder, der ausfällt, friert den Laufenden Stand ein; die UI zeigt das Alter der letzten Meldung.
 - Ein Tagesstand ändert sich nicht mehr, wenn später eine Ignore-Regel dazukommt.

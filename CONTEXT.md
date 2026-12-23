@@ -27,17 +27,17 @@ Ein **Branch** ausser dem **Default Branch**, für den seit einer pro **Project*
 _Avoid_: Stale branch, Toter Branch
 
 **Commit**:
-Ein Git-Commit eines **Branches**; hat ein **Inventar** und einen **Scan**.
+Ein Git-Commit eines **Repos**, hochgeladen auf einem **Branch**; kann ein **Inventar** und einen **Scan** haben. Hält eine **Image-Version** ihn, bleibt er auch ohne seinen **Branch**.
 _Avoid_: Revision, SHA
 
 ### Images und Laufzeit
 
 **Image**:
-Ein Container-Image, identifiziert durch seinen Namen ohne Tag und Digest; entweder aus einem **Repo** des **Projects** gebaut oder ein **Fremdes Image**.
+Ein Container-Image, identifiziert durch seinen Namen samt Registry, ohne Tag und Digest; entweder aus einem **Repo** des **Projects** gebaut oder ein **Fremdes Image**.
 _Avoid_: Container, Artifact
 
 **Image-Version**:
-Ein **Image** mit einem bestimmten Digest. Ist es aus einem **Repo** gebaut, kennt es den **Commit**, aus dem es entstand.
+Ein **Image** mit einem bestimmten Digest; kann ein **Inventar** und einen **Scan** haben. Ist es aus einem **Repo** gebaut, kennt es den **Commit**, aus dem es entstand.
 _Avoid_: Tag, Build, Release
 
 **Fremdes Image**:
@@ -61,11 +61,11 @@ Was **Meldungen** schickt: ein Job im **System**, ein Skript auf dem Host oder e
 _Avoid_: Agent, Collector
 
 **Laufender Stand**:
-Die **Image-Versionen** der letzten **Meldungen** aller **Umgebungen** eines **Projects**, zusammen mit **Inventar** und **Scan** der **Commits**, aus denen sie gebaut sind. Bestimmt das **Risiko** des **Projects**.
+Die **Image-Versionen** der letzten **Meldungen** aller **Umgebungen** eines **Projects** mit ihren **Inventaren** und **Scans**, bei eigenen **Images** dazu **Inventar** und **Scan** des **Commits**, aus dem sie gebaut sind. Bestimmt das **Risiko** des **Projects**.
 _Avoid_: Production, Live
 
 **Nächster Stand**:
-Die Spitzen der **Default Branches** eines **Projects** mit ihren **Image-Versionen**: was beim nächsten Deployment kommt.
+Die Spitzen der **Default Branches** eines **Projects** und die zuletzt aus ihnen gebauten **Image-Versionen**: was beim nächsten Deployment kommt.
 _Avoid_: Staging, Main
 
 ### Inventar
@@ -97,11 +97,11 @@ Ein Risiko vom Typ Vulnerability, Misconfiguration, Secret oder License.
 _Avoid_: Issue, Alert, Vuln
 
 **Fundort**:
-Wo ein **Finding** auftritt: ein **Bestandteil** in einem **Inventar** bei Vulnerabilities und Licenses, eine Datei in einem **Commit** oder eine **Image-Version** bei Misconfigurations und Secrets.
+Wo ein **Finding** auftritt: ein **Bestandteil** in einem **Inventar** bei Vulnerabilities und Licenses, ein Pfad in einem **Commit** oder einer **Image-Version** bei Misconfigurations und Secrets.
 _Avoid_: Occurrence, Location, Target
 
 **Auswertung**:
-Die Prüfung eines **Inventars** gegen den aktuellen Stand der Schwachstellen-Datenbank und des **KEV**-Katalogs; ergibt seine Vulnerability- und License-**Findings**.
+Die Prüfung eines **Inventars** gegen die aktuelle Schwachstellen-Datenbank, den **KEV**-Katalog und Trivys Einstufung von Lizenzen; ergibt seine Vulnerability- und License-**Findings**.
 _Avoid_: Rescan, Bewertung, Scan
 
 **Scan**:
@@ -113,11 +113,11 @@ Schweregrad eines **Findings** gemäss Trivy (`CRITICAL`, `HIGH`, `MEDIUM`, `LOW
 _Avoid_: Priority, Risk
 
 **Ignore-Regel**:
-Ein Eintrag in der `.trivyignore.yaml` eines **Repos** mit Begründung, der ein **Finding** bewusst ausnimmt; ein ignoriertes **Finding** bleibt sichtbar, zählt aber nicht zum **Risiko**.
+Ein Eintrag einer `.trivyignore.yaml` mit Begründung, die mit einer **SBOM** oder einem **Scan** kommt, bei eigenen **Images** und **Commits** aus dem **Repo**; nimmt ein **Finding** bewusst aus. Ein ignoriertes **Finding** bleibt sichtbar, zählt aber nicht zum **Risiko**.
 _Avoid_: Suppression, Exception, Whitelist
 
 **Risiko**:
-Die nicht ignorierten **Findings** eines **Projects** im **Laufenden Stand**, gezählt pro **Fundort**; ohne **Umgebung** im **Nächsten Stand**. Das Risiko eines **Systems** sind die **Findings** seiner **Umgebungen** ohne **Project**.
+Die nicht ignorierten **Findings** eines **Projects** im **Laufenden Stand**, gezählt pro **Fundort**; ohne **Umgebung** im **Nächsten Stand**. Ein **Bestandteil**, der im Source- und im Image-**Inventar** desselben **Commits** steht, zählt einmal. Das Risiko eines **Systems** sind die **Findings** seiner **Umgebungen** ohne **Project**.
 _Avoid_: Score, Exposure
 
 **Tagesstand**:
@@ -131,11 +131,11 @@ _Avoid_: Chart, Historie
 ### Alarm
 
 **Alarm**:
-Mail an die **Alarm-Adresse** eines **Projects**, wenn sein **Risiko** ein **Finding** erhält, das `CRITICAL` und nicht ignoriert ist oder im **KEV**-Katalog steht.
+Mail an die **Alarm-Adresse** eines **Projects** oder **Systems**, wenn sein **Risiko** ein **Finding** erhält, das `CRITICAL` und nicht ignoriert ist oder im **KEV**-Katalog steht.
 _Avoid_: Notification, Alert, Benachrichtigung
 
 **Alarm-Adresse**:
-E-Mail-Adresse eines **Projects**, an die seine **Alarme** gehen; ohne sie gibt es keinen **Alarm**.
+E-Mail-Adresse eines **Projects** oder **Systems**, an die seine **Alarme** gehen; ohne sie gibt es keinen **Alarm**.
 _Avoid_: Notification email, Kontakt
 
 **KEV**:

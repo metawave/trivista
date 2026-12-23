@@ -1,5 +1,7 @@
 # Rails 8 mit Postgres als Stack
 
+Gilt auch für den Neubau (ADR 0012); die Verweise auf ADR 0004 und 0011 betreffen das bestehende System.
+
 Trivista ist eine Rails-8-App (Hotwire, Chart.js, Solid Cache, Solid Queue) auf Postgres, ausgeliefert als ein Docker-Image für Kubernetes. Rails, weil der Entwickler es beherrscht und OIDC und ORM mitbringt; Go wurde erwogen, bringt hier aber keinen zwingenden Vorteil. Postgres, weil es in der Betriebsumgebung bereits existiert und Rolling Updates mit mehreren Replicas erlaubt (SQLite hieße ein Pod mit RWO-PVC).
 
 Eine einzige DB pro Umgebung. Solid Cache liegt in der primary-DB und dient als `cache_store`, den `rate_limit` (ADR 0004) braucht. Solid Queue liegt ebenfalls dort und führt die Auswertung der SBOMs, den Mail-Alarm und die nächtlichen Aufgaben aus `config/recurring.yml` aus (ADR 0011). Es läuft im `async`-Modus als Threads im Puma-Prozess mit einem Worker-Thread, ohne eigenen Prozess oder Pod, und nutzt die Verbindung der App, sodass ein Job mit der Transaktion festgeschrieben oder verworfen wird, in der er eingereiht wurde. Solid Cable entfällt, weil es keinen Anwendungsfall für Broadcasts gibt.

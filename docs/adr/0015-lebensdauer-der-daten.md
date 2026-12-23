@@ -1,8 +1,10 @@
 # Feature-Branches verfallen, Commits leben, solange sie gebraucht werden
 
-Feature-Branches sind flüchtig. Auf ihnen zählt der aktuelle Stand und der Vergleich zum vorigen Commit; dass ein Finding vor einem Monat behoben wurde, interessiert nicht mehr. Ob ein Branch in Git gelöscht ist, weiss Trivista ohne Anbindung an Git nicht. Deshalb löscht Trivista jede Nacht Inaktive Branches: Branches ausser dem Default Branch, für die seit einer pro Project einstellbaren Anzahl Tage (Default 30) nichts hochgeladen wurde.
+Feature-Branches sind flüchtig. Auf ihnen zählt der aktuelle Stand und der Vergleich zum Vorgänger; dass ein Finding vor einem Monat behoben wurde, interessiert nicht mehr. Ob ein Branch in Git gelöscht ist, weiss Trivista ohne Anbindung an Git nicht. Deshalb löscht der Nachtlauf Inaktive Branches: Branches ausser dem Default Branch, für die seit einer Frist nichts hochgeladen wurde. Die Frist ist pro Project und System einstellbar, Default 30 Tage.
 
-Inventar, Scan und Findings hängen am Commit, nicht am Branch. Ein Commit bleibt, solange ihn etwas braucht: die Spitze eines Branches und der Commit davor, eine Image-Version im Laufenden oder Nächsten Stand. Danach löscht ihn der Nachtlauf, und mit ihm ein Inventar, das kein Commit und keine Image-Version mehr nutzt. Ebenso fallen Image-Versionen weg, die seit der Frist in keiner Meldung mehr vorkamen und nicht im Nächsten Stand sind. Tagesstände bleiben.
+Inventar, Scan und Findings hängen am Commit oder an der Image-Version, nicht am Branch. Ein Commit bleibt, solange ihn etwas braucht: als Spitze eines Branches oder deren Vorgänger, oder weil eine Image-Version im Laufenden oder Nächsten Stand aus ihm gebaut ist; dann bleibt er auch ohne seinen Branch. Ältere Commits, auch des Default Branches, löscht der Nachtlauf, und mit ihnen ein Inventar, das niemand mehr nutzt.
+
+Eine Image-Version bleibt, solange sie in der letzten Meldung einer Umgebung steht oder zum Nächsten Stand gehört, und danach noch eine Frist lang. Eine Umgebung, die eine Frist lang keine Meldung geschickt hat, verschwindet; von jeder Umgebung bleibt nur die letzte Meldung. Tagesstände bleiben dauerhaft.
 
 ## Considered Options
 
@@ -12,6 +14,6 @@ Inventar, Scan und Findings hängen am Commit, nicht am Branch. Ein Commit bleib
 
 ## Consequences
 
-- Ein gelöschter Feature-Branch, dessen Commit noch läuft, schadet nicht: Die Image-Version hält den Commit samt Inventar.
-- Ein langlebiger Release-Branch ohne Uploads verschwindet nach der Frist. Läuft eines seiner Images, bleibt dessen Commit über die Image-Version erhalten.
+- Ein gelöschter Branch, dessen Commit noch läuft, schadet nicht: Die UI zeigt den Commit mit seinem Repo.
+- Es gibt keine Commit-Historie: Inventar-Diff und Finding-Diff gibt es nur zwischen den Commits, die bleiben.
 - Es gibt keine Quote: Die Menge der Daten folgt aus Branches, Image-Versionen und geteilten Inventaren.
