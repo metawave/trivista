@@ -6,13 +6,13 @@ Trivista is rebuilt from scratch (ADR 0012). The old instance, its database and 
 
 - Build on `main` with short-lived branches and PRs, starting from a fresh `rails new` (Postgres, Hotwire, Solid Queue, Solid Cache), so the generator defaults of ADR 0016 replace the old config.
 - Bring back the operational shell: Dockerfile, `bin/ci`, CI workflows, design system (`docs/design-system.md`, `docs/design/`), vendored Chart.js, Trivy fixtures.
-- The deployment returns to `metawave/server` (`apps/trivista`, database `ensure: present`) once slices 0–2 are worth running; the suspended `trivy-scan` CronJob still speaks the old upload contract and resumes only as the reporter in slice 6. Until then every Trivista upload from CI fails; that is accepted.
+- The deployment returns to `metawave/server` (`apps/trivista`, database `ensure: present`) once slices 0–2 are worth running, without the `trivy-server` deployment: the app pod gets a volume for the vulnerability database and egress to its source; the suspended `trivy-scan` CronJob still speaks the old upload contract and resumes only as the reporter in slice 6. Until then every Trivista upload from CI fails; that is accepted.
 - One agent per slice in sequence; Grok reviews each slice before merge. Each slice: API + model + page + tests, `bin/ci` green, specs updated.
 
 ## Carried over (rewritten the Rails way)
 
 - OIDC sign-in, DB sessions, users, groups, owners, visibility, service accounts, upload tokens.
-- SBOM and ignore-file projections, the misconfiguration and secret part of the report parser, the trivy server client, KEV download, alarm mail.
+- SBOM and ignore-file projections, the misconfiguration and secret part of the report parser, the trivy call of the evaluation (now the CLI without server, ADR 0013), KEV download, alarm mail.
 
 ## Slices
 
