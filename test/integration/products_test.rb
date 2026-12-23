@@ -1,0 +1,98 @@
+require "test_helper"
+
+# Product pages answer only within the visibility, settings only for managers, and 404 outside (ADR 0019).
+class ProductsTest < ActionDispatch::IntegrationTest
+  test "the list shows the visible products with their owner" do
+    sign_in_as(users(:dave))
+
+    get root_path
+
+    assert_response :success
+    assert_select "tbody tr", 4
+    assert_select "tbody tr", text: /shop/ do
+      assert_select ".chip", text: "trivista_team_a"
+    end
+    assert_select "tbody tr", text: /shared.*Alice/m
+    assert_select "a[href=?]", product_path(products(:alice_tools)), count: 0
+  end
+
+  test "the list says when there are no products" do
+    Product.delete_all
+    sign_in_as(users(:bob))
+
+    get root_path
+
+    assert_select ".empty", text: /No products yet/
+  end
+
+  test "a visible product shows its page, settings only to its managers" do
+    sign_in_as(users(:dave))
+
+    get product_path(products(:shop))
+    assert_response :success
+    assert_select "a[href=?]", edit_product_path(products(:shop))
+
+    get product_path(products(:alice_shared))
+    assert_response :success
+    assert_select "a[href=?]", edit_product_path(products(:alice_shared)), count: 0
+  end
+
+  test "a hidden product answers not found" do
+    sign_in_as(users(:bob))
+
+    get product_path(products(:shop))
+    assert_response :not_found
+  end
+
+  test "settings of a product answer not found to anyone but its managers" do
+    sign_in_as(users(:dave))
+
+    get edit_product_path(products(:alice_shared))
+    assert_response :not_found
+
+    patch product_path(products(:alice_shared)), params: { product: { visibility: "public" } }
+    assert_response :not_found
+    assert_equal "group", products(:alice_shared).reload.visibility
+
+    delete product_path(products(:alice_shared)), params: { confirmation: "shared" }
+    assert_response :not_found
+    assert Product.exists?(products(:alice_shared).id)
+  end
+
+  test "admins see and manage every product" do
+    sign_in_as(users(:root))
+
+    get product_path(products(:alice_tools))
+    assert_response :success
+
+    get edit_product_path(products(:alice_tools))
+    assert_response :success
+  end
+
+  test "managers change the visibility" do
+    sign_in_as(users(:alice))
+
+    get edit_product_path(products(:alice_tools))
+    assert_select "select#product_visibility_group option", text: "trivista_team_a"
+
+    patch product_path(products(:alice_tools)), params: { product: { visibility: "group", visibility_group: "trivista_team_a" } }
+    assert_redirected_to edit_product_path(products(:alice_tools))
+    assert_equal "trivista_team_a", products(:alice_tools).reload.visibility_group
+
+    patch product_path(products(:alice_tools)), params: { product: { visibility: "group", visibility_group: "trivista_team_z" } }
+    assert_response :unprocessable_content
+    assert_equal "trivista_team_a", products(:alice_tools).reload.visibility_group
+  end
+
+  test "managers delete a product by typing its name" do
+    sign_in_as(users(:dave))
+
+    delete product_path(products(:shop)), params: { confirmation: "sho" }
+    assert_redirected_to edit_product_path(products(:shop))
+    assert Product.exists?(products(:shop).id)
+
+    delete product_path(products(:shop)), params: { confirmation: "shop" }
+    assert_redirected_to root_path
+    assert_not Product.exists?(products(:shop).id)
+  end
+end

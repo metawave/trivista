@@ -1,0 +1,26 @@
+<% content_for :title, "Products" %>
+<main class="page">
+  <div>
+    <h1>Products</h1>
+    <p class="page-head__sub"><span>CI creates a product with its first upload, owned by the owner of its service account.</span></p>
+  </div>
+
+  <% if @products.any? %>
+    <div class="panel table-scroll">
+      <table class="table">
+        <thead><tr><th>Product</th><th>Owner</th><th>Visible to</th></tr></thead>
+        <tbody>
+          <% @products.each do |product| %>
+            <tr>
+              <td><strong><%= link_to product.name, product %></strong></td>
+              <td><%= owner_label(product.owner) %></td>
+              <td><%= visibility_label(product) %></td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+  <% else %>
+    <p class="panel empty muted">No products yet. CI creates them with its uploads.</p>
+  <% end %>
+</main>

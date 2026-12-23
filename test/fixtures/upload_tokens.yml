@@ -1,0 +1,18 @@
+# The plain text of each token is "trv_<fixture name>".
+shop_ci:
+  service_account: shop_ci
+  creator: dave
+  token_digest: <%= UploadToken.digest("trv_shop_ci") %>
+  expires_on: <%= 30.days.from_now.to_date %>
+
+shop_ci_expired:
+  service_account: shop_ci
+  creator: dave
+  token_digest: <%= UploadToken.digest("trv_shop_ci_expired") %>
+  expires_on: <%= Date.yesterday %>
+
+alice_ci:
+  service_account: alice_ci
+  creator: alice
+  token_digest: <%= UploadToken.digest("trv_alice_ci") %>
+  expires_on: <%= 30.days.from_now.to_date %>

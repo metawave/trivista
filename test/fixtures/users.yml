@@ -10,3 +10,15 @@ root:
   name: Root
   groups: [ "trivista_admins", "trivista_users" ]
   admin: true
+
+dave:
+  iss: https://idp.example.com
+  sub: dave-sub
+  name: Dave
+  groups: [ "trivista_team_a", "trivista_users" ]
+
+bob:
+  iss: https://idp.example.com
+  sub: bob-sub
+  name: Bob
+  groups: [ "trivista_users" ]

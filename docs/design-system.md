@@ -23,11 +23,13 @@ The previous app (history up to `ab41534`) had the patterns for findings, filter
 
 ## Building blocks
 
-The layout holds the dark `.app-header` (brand, main nav with `nav_link`, the signed-in user and Sign out) and the `.flash-area`; the sign-in page is its own `.sign-in` card on the chrome color. Lists are a `.table` in a `.panel.table-scroll`. Groups show as `.chip.chip--fill`, the admin role as `.badge--admin`. An empty list is a `.panel.empty`.
+The layout holds the dark `.app-header` (brand, main nav with `nav_link`, the signed-in user and Sign out) and the `.flash-area`; the sign-in page is its own `.sign-in` card on the chrome color. Lists are a `.table` in a `.panel.table-scroll`. Groups show as `.chip.chip--fill`, the admin role as `.badge--admin`; an **Owner** shows as the user's name or its group chip (`owner_label`). An empty list is a `.panel.empty`.
 
-Filters are links, one query param each, preserving the other params; no `<select>` with an Apply button. Forms that change data keep regular fields with a visible label.
+A page starts with its `h1`, under a `.breadcrumb` when it sits below another page, and with a `.page-head` when it has an action beside the title; the subline is `.page-head__sub`. Lists and overviews take the full `.page`, settings and detail pages `.page--narrow`, single forms `.page--form`.
 
-Helpers render the recurring pieces; reach for them before writing markup: `icon`, `logo`, `nav_link`. Inline SVG icons live in `ApplicationHelper::ICONS` (24 px stroke icons, `aria-hidden`). Icon-only buttons get an `aria-label`.
+Filters are links, one query param each, preserving the other params; no `<select>` with an Apply button. Forms that change data keep regular fields with a visible label: a `.form` of `.field`s (label, control, optional `.field__hint`) and a `.form-row` for fields beside their button; errors show as `.flash--alert` above the fields (`error_messages`). Destructive actions are `.btn--danger`; deleting what has a name (a **Product**) sits in its own `.panel--danger` section with a `.title-danger` heading and asks to type the name, smaller ones (revoking a token, deleting a service account) ask through `turbo_confirm`. A secret shown once sits in a `.token-secret` under a `.flash--warning`.
+
+Helpers render the recurring pieces; reach for them before writing markup: `icon`, `logo`, `nav_link`, `group_chip`, `owner_label`, `error_messages`. Inline SVG icons live in `ApplicationHelper::ICONS` (24 px stroke icons, `aria-hidden`). Icon-only buttons get an `aria-label`.
 
 ## Changing the system
 

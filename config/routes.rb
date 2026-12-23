@@ -3,6 +3,11 @@ Rails.application.routes.draw do
   get "auth/openid_connect/callback" => "sessions#create"
   get "auth/failure" => "sessions#failure"
 
+  resources :products, only: %i[ show edit update destroy ]
+  resources :service_accounts, only: %i[ index new create show destroy ] do
+    resources :upload_tokens, only: %i[ create destroy ]
+  end
+
   namespace :admin do
     resources :users, only: :index do
       resource :sessions, only: :destroy, module: :users
@@ -20,5 +25,5 @@ Rails.application.routes.draw do
   # get "manifest" => "rails/pwa#manifest", as: :pwa_manifest
   # get "service-worker" => "rails/pwa#service_worker", as: :pwa_service_worker
 
-  root "home#show"
+  root "products#index"
 end
