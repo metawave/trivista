@@ -6,7 +6,7 @@ The model has three levels. A product, that is an app, service or library, has r
 
 Data arrives only by push. CI uploads an SBOM and a scan for every commit and every image version it builds. Reporters send environment reports: which image versions currently run in an environment. Trivista knows no platform; whether an environment is a Kubernetes namespace, a Compose project or a host is up to the reporter. Trivista never fetches images or repos itself and runs Trivy only on uploaded SBOMs (ADR 0013).
 
-The existing system keeps running until it is replaced. Step 6 of ADR 0011 is no longer built there. The CI side of ADR 0011, an SBOM on every push and a scan without vulnerabilities, carries over to the rebuild.
+The existing instance, its data and its code are removed before the rebuild starts, and the rebuild replaces it directly on `main`. Until it goes live, Trivista is down and CI uploads fail. The CI side of ADR 0011, an SBOM on every push and a scan without vulnerabilities, carries over to the rebuild.
 
 ## Out of scope
 
@@ -19,10 +19,11 @@ The existing system keeps running until it is replaced. Step 6 of ADR 0011 is no
 
 - Extending the existing model: rejected. Storing the SBOM evaluation as a separate scan on a `cyclonedx` artifact turned every image into two artifacts and counted CVEs twice. Artifacts without a version cannot tell which image version runs. The cluster became a project (`metawave-k3s`) with the artificial branch `live` and one repo per image; in the rebuild it is a system.
 - Migrating the history: rejected, it is not needed.
+- Running the old instance until the rebuild is complete, or a preview instance beside it: rejected. Nobody depends on the old data, and keeping it alive would mean maintaining two systems.
 - A namespace as the fixed kind of environment: rejected, Trivista should also cover Compose hosts and other setups.
 - "Project" as the central term, as before: rejected. A project is an undertaking with a start and an end; a product has its own lifecycle, and that lifecycle is what Trivista shows. "Software" fits as well but is uncountable in English.
 
 ## Consequences
 
-- Supersedes ADR 0008 and 0009.
+- Supersedes ADR 0008 and 0009; ADR 0001–0011 are deleted with the old code, and the domain core of 0001 and 0005–0007 returns as new ADRs with the slices that build it.
 - `app` and `registry.example.com/app` are different images.

@@ -2,7 +2,7 @@
 
 Rails 8 / PostgreSQL app that shows the risk of each product across its source, images and environments, and how it moves over time. Vocabulary lives in `CONTEXT.md`, decisions in `docs/adr/`: read the ADR of an area before changing it, and record a decision that departs from an ADR as a new or updated ADR.
 
-Trivista is being rebuilt (ADR 0012). `CONTEXT.md` and ADR 0012–0016 describe the target; the code and ADR 0001–0011 describe the system being replaced.
+Trivista is being rebuilt slice by slice (ADR 0012). `CONTEXT.md` and the ADRs describe the target; until the old code is removed, it and ADR 0001–0011 describe the system being replaced.
 
 ## Commands
 
