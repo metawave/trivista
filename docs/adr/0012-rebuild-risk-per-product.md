@@ -4,7 +4,7 @@ Trivista started as a collector of Trivy reports with a finding history per bran
 
 The model has three levels. A product, that is an app, service or library, has repos with branches and commits. It has images; an image is identified by its name including the registry without tag, an image version by its digest, and an image version built from a repo knows its commit. And it has environments in a system. An environment without a product, such as a shared namespace with PocketID and mail, belongs only to the system. Products, systems, image versions and inventories each belong to one owner (ADR 0005, 0007); the same digest under two owners is two image versions.
 
-Data arrives only by push. CI uploads an SBOM and a scan for every commit and every image version it builds. Reporters send runtime reports: which image versions currently run in an environment. Trivista knows no platform; whether an environment is a Kubernetes namespace, a Compose project or a host is up to the reporter. Trivista never fetches images or repos itself and runs Trivy only on uploaded SBOMs (ADR 0013).
+Data arrives only by push. CI uploads an SBOM and a scan for every commit and every image version it builds. Reporters send environment reports: which image versions currently run in an environment. Trivista knows no platform; whether an environment is a Kubernetes namespace, a Compose project or a host is up to the reporter. Trivista never fetches images or repos itself and runs Trivy only on uploaded SBOMs (ADR 0013).
 
 The existing system keeps running until it is replaced. Step 6 of ADR 0011 is no longer built there. The CI side of ADR 0011, an SBOM on every push and a scan without vulnerabilities, carries over to the rebuild.
 

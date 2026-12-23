@@ -52,16 +52,16 @@ _Avoid_: Cluster, Platform, Infrastructure
 A named part of a **System** in which **Image Versions** run, such as a namespace or a Compose project. Belongs to a **Product** or, if shared, only to the **System**.
 _Avoid_: Namespace, Stage, Deployment
 
-**Runtime Report**:
+**Environment Report**:
 The list of **Image Versions** running in an **Environment** at one point in time, pushed by a **Reporter**.
-_Avoid_: Snapshot, Deployment report, Inventory
+_Avoid_: Runtime report, Snapshot, Deployment report, Inventory
 
 **Reporter**:
-Whatever sends **Runtime Reports**: a job in the **System**, a script on the host or a deploy step in CI.
+Whatever sends **Environment Reports**: a job in the **System**, a script on the host or a deploy step in CI.
 _Avoid_: Agent, Collector
 
 **Running State**:
-The **Image Versions** in the latest **Runtime Reports** of all **Environments** of a **Product** with their **Inventories** and **Scans**, and for its own **Images** also the **Inventory** and **Scan** of the **Commit** they were built from. Determines the **Risk** of the **Product**.
+The **Image Versions** in the latest **Environment Reports** of all **Environments** of a **Product** with their **Inventories** and **Scans**, and for **Images** built from its **Repos** also the **Inventory** and **Scan** of the **Commit** they were built from. Determines the **Risk** of the **Product**.
 _Avoid_: Production, Live
 
 **Next State**:
@@ -75,7 +75,7 @@ The CycloneDX file that Trivy generates for a **Commit** or an **Image Version**
 _Avoid_: BOM
 
 **Package**:
-A package with ecosystem, name, version and license, such as a gem, a Maven library or a Debian package; identified by its PURL.
+A library or OS package with its ecosystem, name, version and license, such as a gem, a Maven artifact or a Debian package; identified by its PURL.
 _Avoid_: Component, Library, Dependency
 
 **Dependency**:
@@ -113,7 +113,7 @@ The severity of a **Finding** as rated by Trivy (`CRITICAL`, `HIGH`, `MEDIUM`, `
 _Avoid_: Priority, Risk
 
 **Ignore Rule**:
-An entry with a justification in a `.trivyignore.yaml` that comes with an **SBOM** or a **Scan**, from the **Repo** for own **Images** and **Commits**; deliberately excludes a **Finding**. An ignored **Finding** stays visible but does not count towards the **Risk**.
+An entry with a justification in a `.trivyignore.yaml` that comes with an **SBOM** or a **Scan**, from the **Repo** for **Commits** and the **Images** built from it; deliberately excludes a **Finding**. An ignored **Finding** stays visible but does not count towards the **Risk**.
 _Avoid_: Suppression, Exception, Allowlist
 
 **Risk**:
@@ -169,5 +169,5 @@ An identity of an **Owner** that cannot sign in and holds **Upload Tokens**; CI 
 _Avoid_: Bot, Technical user
 
 **Upload Token**:
-A secret of a **Service Account** that only allows uploading **SBOMs**, **Scans** and **Runtime Reports**.
+A secret of a **Service Account** that only allows uploading **SBOMs**, **Scans** and **Environment Reports**.
 _Avoid_: API key, PAT
