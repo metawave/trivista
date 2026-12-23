@@ -22,11 +22,19 @@ class ImageVersion < ApplicationRecord
   # The image's lock serializes the uploads to an image, so that a digest is stored once and the predecessor is the
   # image version from before.
   def self.upload!(service_account:, product:, image:, digest:, repo: nil, commit: nil, branch: nil, tag: nil, sbom: nil, ignore: nil, scan: nil)
+    # Checked on every upload, also where the image version keeps the commit an upload named before.
+    unless repo ? [ branch, tag ].compact.one? : branch.nil? && tag.nil?
+      raise ArgumentError, "an image built from a commit names its branch or its Git Tag, one of them; a third-party image neither"
+    end
     files = read_files(sbom:, ignore:, scan:)
     owner = service_account.owner
 
     transaction do
       product = owner.find_or_create_product!(product)
+      if repo
+        named = Commit.new(repo: Repo.new(product:, name: repo), sha: commit)
+        [ named.repo, named ].each(&:validate!)
+      end
       image = product.find_or_create_image!(image)
       image.with_lock do
         version = image.versions.find_or_initialize_by(digest:)

@@ -81,9 +81,16 @@ class ImageVersionTest < ActiveSupport::TestCase
     built = upload_image(digest("d"), image: "registry.example.com/shop/worker", commit: sha("a"), tag: "v1.0")
     assert_equal [ scanned, sha("a"), nil, "v1.0" ], [ built, built.commit.sha, built.branch_name, built.git_tag ], "the first upload that names a commit"
 
-    assert_raises(ActiveRecord::StatementInvalid) { upload_image(digest("c"), commit: sha("a"), branch: "main", tag: "v1.0") }
-    assert_raises(ActiveRecord::StatementInvalid) { upload_image(digest("c"), commit: sha("a"), branch: nil) }
-    assert_raises(ActiveRecord::StatementInvalid) { upload_image(digest("c"), image: "docker.io/library/redis", branch: "main") }
+
+    # Checked on every upload, also where the image version keeps the commit named before.
+    [ digest("a"), digest("c") ].each do |digest|
+      assert_raises(ActiveRecord::RecordInvalid) { upload_image(digest, commit: "abc") }
+      assert_raises(ActiveRecord::RecordInvalid) { upload_image(digest, repo: "", commit: sha("a")) }
+      assert_raises(ArgumentError) { upload_image(digest, commit: sha("a"), branch: "main", tag: "v1.0") }
+      assert_raises(ArgumentError) { upload_image(digest, commit: sha("a"), branch: nil) }
+      assert_raises(ArgumentError) { upload_image(digest, branch: "main") }
+    end
+    assert_raises(ActiveRecord::StatementInvalid) { on_branch.update_columns(git_tag: "v1.0") }
   end
 
   # CI may upload the image before the commit; the commit's upload lands it on its branch later.

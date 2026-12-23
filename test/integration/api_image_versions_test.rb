@@ -86,6 +86,11 @@ class ApiImageVersionsTest < ActionDispatch::IntegrationTest
       assert_match error, response.parsed_body["error"]
     end
     assert_equal 0, ImageVersion.count
+
+    upload_image(digest("a"), commit: sha("a"))
+    post api_image_versions_path, params: fields(repo: "web", commit: "abc", branch: "main", sbom: file("sbom-alpine.cdx.json")), headers: token
+    assert_response :unprocessable_content, "also where the image version keeps its commit"
+    assert_match "Sha must be a full SHA-1 or SHA-256 hash", response.parsed_body["error"]
   end
 
   # ADR 0013: vulnerabilities and licenses come only from the evaluation.
