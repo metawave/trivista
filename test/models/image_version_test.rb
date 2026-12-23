@@ -135,6 +135,16 @@ class ImageVersionTest < ActiveSupport::TestCase
     assert_not Commit.exists?(version.commit_id)
   end
 
+  test "deleting a repo deletes the image versions built from it" do
+    version = upload_image(digest("a"), commit: sha("a"))
+    third_party = upload_image(digest("b"), image: "docker.io/library/redis")
+
+    version.commit.repo.destroy!
+
+    assert_not ImageVersion.exists?(version.id)
+    assert ImageVersion.exists?(third_party.id)
+  end
+
   test "deleting an image deletes its versions, and the commits they were built from stay" do
     version = upload_image(digest("a"), commit: sha("a"))
     successor = upload_image(digest("b"), image: "registry.example.com/shop/other", commit: sha("a"))
