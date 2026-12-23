@@ -67,4 +67,7 @@ Rails.application.configure do
   #
   # Skip DNS rebinding protection for the default health check endpoint.
   # config.host_authorization = { exclude: ->(request) { request.path == "/up" } }
+
+  # Trivy updates its vulnerability database during an evaluation once it is due (ADR 0013).
+  config.x.trivy.skip_db_update = false
 end

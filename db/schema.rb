@@ -10,9 +10,78 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_23_160000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_23_170000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
+
+  create_table "branches", force: :cascade do |t|
+    t.bigint "repo_id", null: false
+    t.string "name", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["repo_id", "name"], name: "index_branches_on_repo_id_and_name", unique: true
+  end
+
+  create_table "commits", force: :cascade do |t|
+    t.bigint "repo_id", null: false
+    t.bigint "branch_id", null: false
+    t.bigint "predecessor_id"
+    t.bigint "service_account_id"
+    t.bigint "evaluation_id"
+    t.bigint "scan_id"
+    t.string "sha", null: false
+    t.datetime "uploaded_at", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["branch_id"], name: "index_commits_on_branch_id"
+    t.index ["evaluation_id"], name: "index_commits_on_evaluation_id"
+    t.index ["predecessor_id"], name: "index_commits_on_predecessor_id"
+    t.index ["repo_id", "sha"], name: "index_commits_on_repo_id_and_sha", unique: true
+    t.index ["scan_id"], name: "index_commits_on_scan_id"
+    t.index ["service_account_id"], name: "index_commits_on_service_account_id"
+  end
+
+  create_table "evaluations", force: :cascade do |t|
+    t.bigint "inventory_id", null: false
+    t.string "ignore_digest", null: false
+    t.jsonb "ignore_rules", null: false
+    t.datetime "evaluated_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["inventory_id", "ignore_digest"], name: "index_evaluations_on_inventory_id_and_ignore_digest", unique: true
+  end
+
+  create_table "findings", force: :cascade do |t|
+    t.bigint "evaluation_id"
+    t.bigint "scan_id"
+    t.string "kind", null: false
+    t.string "identifier", null: false
+    t.string "severity", null: false
+    t.string "title"
+    t.string "url"
+    t.string "target", null: false
+    t.string "package_name"
+    t.string "package_version"
+    t.string "purl"
+    t.string "fixed_version"
+    t.integer "start_line"
+    t.integer "end_line"
+    t.boolean "ignored", default: false, null: false
+    t.string "ignore_statement"
+    t.index ["evaluation_id"], name: "index_findings_on_evaluation_id"
+    t.index ["scan_id"], name: "index_findings_on_scan_id"
+    t.check_constraint "evaluation_id IS NOT NULL AND scan_id IS NULL AND (kind::text = ANY (ARRAY['vulnerability'::character varying, 'license'::character varying]::text[])) OR scan_id IS NOT NULL AND evaluation_id IS NULL AND (kind::text = ANY (ARRAY['misconfiguration'::character varying, 'secret'::character varying]::text[]))", name: "findings_kind_fits_source"
+    t.check_constraint "severity::text = ANY (ARRAY['CRITICAL'::character varying, 'HIGH'::character varying, 'MEDIUM'::character varying, 'LOW'::character varying, 'UNKNOWN'::character varying]::text[])", name: "findings_severity_known"
+  end
+
+  create_table "inventories", force: :cascade do |t|
+    t.bigint "owner_id", null: false
+    t.string "digest", null: false
+    t.jsonb "sbom", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["owner_id", "digest"], name: "index_inventories_on_owner_id_and_digest", unique: true
+  end
 
   create_table "owners", force: :cascade do |t|
     t.bigint "user_id"
@@ -33,7 +102,25 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_23_160000) do
     t.datetime "updated_at", null: false
     t.index ["owner_id", "name"], name: "index_products_on_owner_id_and_name", unique: true
     t.check_constraint "visibility::text = 'group'::text OR visibility_group IS NULL", name: "products_visibility_group_only_for_group"
-    t.check_constraint "visibility::text = ANY (ARRAY['user'::character varying, 'group'::character varying, 'public'::character varying]::text[])", name: "products_visibility_known"
+    t.check_constraint "visibility::text = ANY (ARRAY['user'::character varying::text, 'group'::character varying::text, 'public'::character varying::text])", name: "products_visibility_known"
+  end
+
+  create_table "repos", force: :cascade do |t|
+    t.bigint "product_id", null: false
+    t.string "name", null: false
+    t.bigint "default_branch_id"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["default_branch_id"], name: "index_repos_on_default_branch_id"
+    t.index ["product_id", "name"], name: "index_repos_on_product_id_and_name", unique: true
+  end
+
+  create_table "scans", force: :cascade do |t|
+    t.bigint "owner_id", null: false
+    t.string "digest", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["owner_id", "digest"], name: "index_scans_on_owner_id_and_digest", unique: true
   end
 
   create_table "service_accounts", force: :cascade do |t|
@@ -238,8 +325,22 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_23_160000) do
     t.index ["iss", "sub"], name: "index_users_on_iss_and_sub", unique: true
   end
 
+  add_foreign_key "branches", "repos", on_delete: :cascade
+  add_foreign_key "commits", "branches", on_delete: :cascade
+  add_foreign_key "commits", "commits", column: "predecessor_id", on_delete: :nullify
+  add_foreign_key "commits", "evaluations"
+  add_foreign_key "commits", "repos", on_delete: :cascade
+  add_foreign_key "commits", "scans"
+  add_foreign_key "commits", "service_accounts", on_delete: :nullify
+  add_foreign_key "evaluations", "inventories", on_delete: :cascade
+  add_foreign_key "findings", "evaluations", on_delete: :cascade
+  add_foreign_key "findings", "scans", on_delete: :cascade
+  add_foreign_key "inventories", "owners"
   add_foreign_key "owners", "users"
   add_foreign_key "products", "owners"
+  add_foreign_key "repos", "branches", column: "default_branch_id", on_delete: :nullify
+  add_foreign_key "repos", "products", on_delete: :cascade
+  add_foreign_key "scans", "owners"
   add_foreign_key "service_accounts", "owners"
   add_foreign_key "sessions", "users"
   add_foreign_key "solid_queue_batch_executions", "solid_queue_batches", column: "batch_id", on_delete: :cascade

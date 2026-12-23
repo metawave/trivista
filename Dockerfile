@@ -10,6 +10,10 @@
 # Keep in sync with mise.toml: Renovate bumps both in one PR
 # renovate: datasource=ruby-version depName=ruby
 ARG RUBY_VERSION=4.0.10
+
+# Trivy for the evaluation (ADR 0013); keep in sync with mise.toml, Renovate bumps both in one PR
+FROM docker.io/aquasec/trivy:0.77.0@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36 AS trivy
+
 FROM docker.io/library/ruby:$RUBY_VERSION-slim AS base
 
 # Rails app lives here
@@ -64,13 +68,17 @@ RUN SECRET_KEY_BASE_DUMMY=1 ./bin/rails assets:precompile
 FROM base
 
 # Run and own only the runtime files as a non-root user for security
+# Trivy's cache with the vulnerability database, which the evaluation updates (ADR 0013); mount a volume here
+ENV TRIVY_CACHE_DIR="/var/cache/trivy"
 RUN groupadd --system --gid 1000 rails && \
-    useradd rails --uid 1000 --gid 1000 --create-home --shell /bin/bash
+    useradd rails --uid 1000 --gid 1000 --create-home --shell /bin/bash && \
+    mkdir -p "$TRIVY_CACHE_DIR" && chown rails:rails "$TRIVY_CACHE_DIR"
 USER 1000:1000
 
 # Copy built artifacts: gems, application
 COPY --chown=rails:rails --from=build "${BUNDLE_PATH}" "${BUNDLE_PATH}"
 COPY --chown=rails:rails --from=build /rails /rails
+COPY --from=trivy /usr/local/bin/trivy /usr/local/bin/trivy
 
 # Entrypoint prepares the database.
 ENTRYPOINT ["/rails/bin/docker-entrypoint"]

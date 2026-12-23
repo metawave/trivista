@@ -6,7 +6,7 @@ Dense, read-only developer UI: severity first, structure through borders. Three 
 - `/design` (development and test only, no sign-in) renders every token, class and markup helper live; check new UI against it.
 - `docs/design/` holds the sources of the Design canvas (https://claude.ai/artifact/MvLViJxrbTiST39eCe5vj9): `canvas.json` plus one `.dc.html` per artboard. They need the canvas runtime to render; republish them to a Design canvas to view or edit them. Its artboards still show the screens of the previous app.
 
-The previous app (history up to `ab41534`) had the patterns for findings, filters and overviews: severity badges and counts, diff chips, tabs, toggles, segmented controls, the branch dropdown, header card, tiles and the trend panel, in `application.css`, `/design`, `ApplicationHelper` and this file. The slice that first needs one brings it back in the new vocabulary, with its rule here.
+The previous app (history up to `ab41534`) had more patterns for findings, filters and overviews: toggles, segmented controls, the branch dropdown, header card, tiles and the trend panel, in `application.css`, `/design`, `ApplicationHelper` and this file. The slice that first needs one brings it back in the new vocabulary, with its rule here.
 
 ## Color
 
@@ -25,11 +25,13 @@ The previous app (history up to `ab41534`) had the patterns for findings, filter
 
 The layout holds the dark `.app-header` (brand, main nav with `nav_link`, the signed-in user and Sign out) and the `.flash-area`; the sign-in page is its own `.sign-in` card on the chrome color. Lists are a `.table` in a `.panel.table-scroll`. Groups show as `.chip.chip--fill`, the admin role as `.badge--admin`; an **Owner** shows as the user's name or its group chip (`owner_label`). An empty list is a `.panel.empty`.
 
+A severity shows as `severity_badge`, outlined for a **Finding** that does not count (ignored or gone); counts per severity as `severity_counts`, one segment with letter and number per severity that occurs and a dash for none. Finding tables sort by severity with ignored rows last; such a row is `.muted` and shows a dashed `ignored` chip with the rule's statement. What is missing, such as an SBOM, a scan or an evaluation that has not run, is a dashed chip (`gap`), never an empty cell or a zero. A diff marks rows `.diff__new` (accent), `.diff__gone` and `.diff__changed` (neutral). Views of one record switch with `.tabs`: links with one query param, the current one `aria-current="page"`, an optional `.count`. A `.panel__head` titles a part of a panel; `--stack` puts a `.note` under the title.
+
 A page starts with its `h1`, under a `.breadcrumb` when it sits below another page, and with a `.page-head` when it has an action beside the title; the subline is `.page-head__sub`. Lists and overviews take the full `.page`, settings and detail pages `.page--narrow`, single forms `.page--form`.
 
 Filters are links, one query param each, preserving the other params; no `<select>` with an Apply button. Forms that change data keep regular fields with a visible label: a `.form` of `.field`s (label, control, optional `.field__hint`) and a `.form-row` for fields beside their button; errors show as `.flash--alert` above the fields (`error_messages`). Destructive actions are `.btn--danger`; deleting what has a name (a **Product**) sits in its own `.panel--danger` section with a `.title-danger` heading and asks to type the name, smaller ones (revoking a token, deleting a service account) ask through `turbo_confirm`. A secret shown once sits in a `.token-secret` under a `.flash--warning`.
 
-Helpers render the recurring pieces; reach for them before writing markup: `icon`, `logo`, `nav_link`, `group_chip`, `owner_label`, `error_messages`. Inline SVG icons live in `ApplicationHelper::ICONS` (24 px stroke icons, `aria-hidden`). Icon-only buttons get an `aria-label`.
+Helpers render the recurring pieces; reach for them before writing markup: `icon`, `logo`, `nav_link`, `group_chip`, `owner_label`, `error_messages`, `severity_badge`, `severity_counts`, `gap`. Inline SVG icons live in `ApplicationHelper::ICONS` (24 px stroke icons, `aria-hidden`). Icon-only buttons get an `aria-label`.
 
 ## Changing the system
 

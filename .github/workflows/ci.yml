@@ -23,6 +23,8 @@ jobs:
       DATABASE_URL: postgres://postgres:postgres@localhost:5432
       OIDC_GROUP_PREFIX: trivista_
       OIDC_LOGIN_GROUP: trivista_users
+      TRIVY_DISABLE_TELEMETRY: "true"
+      TRIVY_SKIP_VERSION_CHECK: "true"
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -39,6 +41,28 @@ jobs:
       - name: Pre-commit
         # The gitleaks hook scans staged commits; a CI checkout has none.
         run: SKIP=gitleaks pre-commit run --all-files
+      # The tests run `trivy sbom` (the evaluation and its compatibility test). Only Trivy comes from mise.toml; its [env]
+      # holds development settings, so the action exports none
+      - name: Install Trivy
+        uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+        with:
+          install_args: trivy
+          env: false
+          add_shims_to_path: false
+      # The tests run trivy in an empty directory, where no mise.toml selects a version for a shim
+      - name: Put Trivy on PATH
+        run: dirname "$(mise which trivy)" >> "$GITHUB_PATH"
+      # The tests compare trivy runs against the same database, so its age does not matter: one download per
+      # mise.toml, never updated, keeps the tests off the network
+      - name: Restore Trivy DB
+        id: trivy-db
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/trivy/db
+          key: trivy-db-${{ hashFiles('mise.toml') }}
+      - name: Download Trivy DB
+        if: steps.trivy-db.outputs.cache-hit != 'true'
+        run: trivy image --download-db-only --no-progress
       - name: Test (bin/ci)
         run: bin/ci
 

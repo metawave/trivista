@@ -1,0 +1,93 @@
+#!/usr/bin/env bash
+# Regenerates the Trivy fixtures in test/fixtures/files/trivy from throwaway sources: SBOMs of a checkout before and
+# after a dependency update, SBOMs of OS images (apk, deb, rpm), a scan with misconfigurations and secrets, and the
+# ignore file of the checkout. Needs Trivy from mise.toml and network access for the images; Docker is not needed, as
+# trivy pulls the images itself. All secrets below are fake test values.
+set -euo pipefail
+
+out_dir="$(cd "$(dirname "$0")/.." && pwd)/test/fixtures/files/trivy"
+work_dir="$(mktemp -d)"
+trap 'rm -rf "$work_dir"' EXIT
+mkdir -p "$out_dir"
+
+# A checkout with npm, gem and Maven packages; gpl-lib brings a restricted license
+checkout="$work_dir/checkout"
+mkdir -p "$checkout/node_modules/gpl-lib" "$checkout/config"
+
+write_checkout() {
+  local lodash="$1" log4j="$2" with_rack="$3"
+  cat > "$checkout/package-lock.json" <<JSON
+{
+  "name": "fixture",
+  "lockfileVersion": 3,
+  "packages": {
+    "": { "name": "fixture", "dependencies": { "lodash": "$lodash", "legacy": "1.0.0", "gpl-lib": "1.0.0" } },
+    "node_modules/lodash": { "version": "$lodash", "license": "MIT" },
+    "node_modules/legacy": { "version": "1.0.0", "dependencies": { "lodash": "4.17.15" } },
+    "node_modules/legacy/node_modules/lodash": { "version": "4.17.15" },
+    "node_modules/gpl-lib": { "version": "1.0.0", "license": "GPL-3.0" }
+  }
+}
+JSON
+  cat > "$checkout/node_modules/gpl-lib/package.json" <<'JSON'
+{ "name": "gpl-lib", "version": "1.0.0", "license": "GPL-3.0" }
+JSON
+  cat > "$checkout/gradle.lockfile" <<LOCK
+# This is a Gradle generated file for dependency locking.
+org.apache.logging.log4j:log4j-api:$log4j=compileClasspath,runtimeClasspath
+org.apache.logging.log4j:log4j-core:$log4j=compileClasspath,runtimeClasspath
+empty=
+LOCK
+  if [ "$with_rack" = yes ]; then
+    printf 'GEM\n  remote: https://rubygems.org/\n  specs:\n    rack (2.2.3)\n\nPLATFORMS\n  ruby\n\nDEPENDENCIES\n  rack (= 2.2.3)\n\nBUNDLED WITH\n   2.4.10\n' > "$checkout/Gemfile.lock"
+  else
+    rm -f "$checkout/Gemfile.lock"
+  fi
+}
+
+cat > "$checkout/Dockerfile" <<'DOCKERFILE'
+FROM alpine:3.18.0
+RUN export GITHUB_TOKEN=ghp_FAKEFAKEFAKEFAKEFAKEFAKEFAKEFAKE1234 && apk add curl
+ADD app.tar.gz /app
+DOCKERFILE
+
+cat > "$checkout/config/settings.env" <<'ENV'
+DATABASE_HOST=db.internal
+DATABASE_PASSWORD=context-line-password-not-masked
+AWS_ACCESS_KEY_ID=AKIAZZZZZZZZZZZZZZZZ
+AWS_SECRET_ACCESS_KEY=FakeFakeFakeFakeFakeFakeFakeFakeFakeFake
+ENV
+
+cat > "$checkout/.trivyignore.yaml" <<'YAML'
+vulnerabilities:
+  - id: CVE-2021-23337
+    statement: lodash templates are not used
+licenses:
+  - id: GPL-3.0-only
+    statement: internal tool, not distributed
+misconfigurations:
+  - id: DS-0026
+    statement: Kubernetes probes check the health
+secrets:
+  - id: aws-access-key-id
+    statement: fake key of a test fixture
+YAML
+cp "$checkout/.trivyignore.yaml" "$out_dir/trivyignore.yaml"
+
+write_checkout 4.17.20 2.14.1 yes
+(cd "$checkout" && trivy fs --quiet --format cyclonedx --output "$out_dir/sbom.cdx.json" .)
+
+# The next commit: lodash and log4j updated, rack removed
+write_checkout 4.17.21 2.17.1 no
+(cd "$checkout" && trivy fs --quiet --format cyclonedx --output "$out_dir/sbom-updated.cdx.json" .)
+
+# The scan CI uploads beside the SBOM: misconfigurations and secrets only, ignored ones with their statements
+(cd "$checkout" && trivy fs --quiet --format json --scanners misconfig,secret --show-suppressed \
+  --ignorefile .trivyignore.yaml --output "$out_dir/scan.json" .)
+
+# OS packages of old images, to check that the stored SBOM evaluates like the original
+for image in alpine:3.18.0 debian:11.6-slim rockylinux:8.7-minimal; do
+  trivy image --quiet --format cyclonedx --output "$out_dir/sbom-${image%%:*}.cdx.json" "$image"
+done
+
+echo "Fixtures written to $out_dir"

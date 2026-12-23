@@ -6,12 +6,12 @@ Trivista is being rebuilt slice by slice along `docs/rebuild-plan.md` (ADR 0012)
 
 ## Commands
 
-- Setup: `mise install`, then `mise exec -- pre-commit install`, then start Postgres with `docker run -d --name trivista-postgres -e POSTGRES_PASSWORD=postgres -p 127.0.0.1:55432:5432 postgres:18`. Development env vars come from `[env]` in `mise.toml`; run commands through `mise exec --` unless mise is activated in the shell. Signing in locally needs `OIDC_CLIENT_ID` and `OIDC_CLIENT_SECRET` of the development client in `mise.local.toml`; `mise exec -- bin/dev` starts the app.
+- Setup: `mise install`, then `mise exec -- pre-commit install`, then start Postgres with `docker run -d --name trivista-postgres -e POSTGRES_PASSWORD=postgres -p 127.0.0.1:55432:5432 postgres:18` and load Trivy's vulnerability database once with `mise exec -- trivy image --download-db-only`. Development env vars come from `[env]` in `mise.toml`; run commands through `mise exec --` unless mise is activated in the shell. Signing in locally needs `OIDC_CLIENT_ID` and `OIDC_CLIENT_SECRET` of the development client in `mise.local.toml`; `mise exec -- bin/dev` starts the app.
 - Done means `mise exec -- bin/ci` (setup, RuboCop, audits, Brakeman, tests, seeds) and `mise exec -- pre-commit run --all-files` are green.
 
 ## Conventions
 
-- Code and specs move together. The specs are `CONTEXT.md`, `docs/adr/` and `docs/design-system.md`, and the README sections on configuration and the upload API once they return. A change to behavior or vocabulary updates code, tests and every affected spec in the same commit, and a spec change brings code and tests along; search the specs for the changed term before committing. Specs are written in English.
+- Code and specs move together. The specs are `CONTEXT.md`, `docs/adr/` and `docs/design-system.md`, and the README sections on configuration and the upload API. A change to behavior or vocabulary updates code, tests and every affected spec in the same commit, and a spec change brings code and tests along; search the specs for the changed term before committing. Specs are written in English.
 - Rails way first (ADR 0016): sessions, CSRF, CSP, cookies, encryption, validations, jobs and the like use what Rails ships or generates (for example the session part of `bin/rails generate authentication`) as is, changing only what the app forces. Where Rails has nothing, keep the code minimal, explain in a comment why the framework does not cover it, and test it. Security beyond Rails waits for the hardening step at the end of the rebuild, which records it in `docs/security.md`.
 - Test-first. Every rule that guards data (authorization, data minimization, data lifetime) has a test that turns red when the rule is removed; confirm it by removing the rule once.
 - Failures surface: explicit status codes and exceptions; DB constraints and counters stay strict instead of being clamped.
@@ -26,4 +26,7 @@ Trivista is being rebuilt slice by slice along `docs/rebuild-plan.md` (ADR 0012)
 - Puma enforces the upload body limit before Rails; Rails-level size checks come too late.
 - Production assumes TLS (`assume_ssl`); signing in to the production image over plain http fails the CSRF origin check.
 - Chart.js is a vendored bundled ESM build (`vendor/javascript/chart.js.js`); `bin/importmap pin chart.js` fetches builds that load chunks by relative path and break.
-- Concurrent writes that read state first (tokens, default branch) lock the row with `lock!` / `with_lock` and re-check under the lock.
+- Concurrent writes that read state first (tokens, the commits of a repo) lock the row with `lock!` / `with_lock` and re-check under the lock. The default branch is inferred on read, so no upload writes it.
+- In development and tests the evaluation runs `trivy sbom` with `--skip-db-update` (`config.x.trivy.skip_db_update`) against the database in Trivy's cache; without it they fail, and nothing there updates it. Production lets Trivy update it during evaluations (ADR 0013). Run trivy in an empty directory, so that no `trivy.yaml` or `.trivyignore` applies.
+- Trivy fixtures come from `script/generate_trivy_fixtures` (needs network for the images); they contain fake secrets, which `.gitleaks.toml` and the private-key hook allow there only.
+- An upload keeps projections, never the uploaded file (ADR 0021): a new field from an SBOM, report or ignore file needs a check whether it can carry secrets.

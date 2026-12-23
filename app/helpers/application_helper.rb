@@ -34,6 +34,31 @@ module ApplicationHelper
     owner.user ? owner.name : group_chip(owner.group_name)
   end
 
+  # Every severity mark carries its label; outlined for what does not count, such as an ignored or a disappeared
+  # finding (docs/design-system.md).
+  def severity_badge(severity, outline: false)
+    tag.span(severity, class: [ "badge", "badge--#{severity.downcase}", ("badge--outline" if outline) ])
+  end
+
+  # Counts per severity: a segment with its letter for each severity that occurs.
+  def severity_counts(counts)
+    present = Finding::SEVERITIES.select { counts.to_h.fetch(it, 0).positive? }
+    return tag.span("–", class: "mono muted", title: "none") if present.empty?
+
+    tag.span(class: "counts") do
+      safe_join(present.map do |severity|
+        tag.span(class: severity.downcase, title: severity) do
+          tag.b(severity.first, aria: { hidden: true }) + tag.span(severity, class: "visually-hidden") + " #{counts[severity]}"
+        end
+      end)
+    end
+  end
+
+  # What is missing shows as a dashed chip.
+  def gap(text, title: nil)
+    tag.span(text, class: "chip chip--dashed chip--plain", title:)
+  end
+
   def error_messages(record)
     safe_join(record.errors.full_messages.map { tag.p(icon(:alert) + it, class: "flash flash--alert", role: "alert") })
   end

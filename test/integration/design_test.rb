@@ -7,5 +7,6 @@ class DesignTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select ".swatch-tile[style*='--sev-critical']"
     assert_select ".chip svg.icon", count: ApplicationHelper::ICONS.size
+    assert_select ".counts .critical", text: /CRITICAL 2/
   end
 end

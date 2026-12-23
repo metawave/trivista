@@ -1,0 +1,76 @@
+require "test_helper"
+
+class CommitsTest < ActionDispatch::IntegrationTest
+  # ADR 0019: a commit is visible with its product, others answer 404.
+  test "a commit outside the user's products answers 404" do
+    commit = upload(sha("a"))
+    sign_in_as users(:bob)
+
+    get commit_path(commit)
+
+    assert_response :not_found
+  end
+
+  test "the commit page shows findings sorted by severity, ignored ones marked with their statement" do
+    commit = upload(sha("a"), ignore: "trivyignore.yaml", scan: "scan.json")
+    commit.evaluation.evaluate!
+    sign_in_as users(:dave)
+
+    get commit_path(commit)
+
+    assert_response :success
+    severities = css_select("tbody tr:not(.muted) .badge").map(&:text)
+    assert_equal severities.sort_by { Finding::SEVERITIES.index(it) }, severities
+    assert_select "tr.muted", text: /CVE-2021-23337.*ignored.*lodash templates are not used/m
+    assert_select "tr.muted", text: /aws-access-key-id.*fake key of a test fixture/m
+    assert_select "a[href^='https://']", text: "CVE-2021-44228"
+  end
+
+  test "the commit page names what is missing" do
+    commit = upload(sha("a"))
+    sign_in_as users(:dave)
+
+    get commit_path(commit)
+
+    assert_select ".chip--dashed", text: "not evaluated"
+    assert_select ".chip--dashed", text: "no scan"
+  end
+
+  test "the diffs compare findings and packages with the predecessor" do
+    upload(sha("a"), scan: "scan.json").evaluation.evaluate!
+    commit = upload(sha("b"), sbom: "sbom-updated.cdx.json", scan: "scan.json")
+    commit.evaluation.evaluate!
+    sign_in_as users(:dave)
+
+    get commit_path(commit, view: "diffs")
+
+    assert_select "a[href=?]", commit_path(commit.predecessor)
+    assert_select "tr", text: /gone.*CVE-2021-44228/m
+    assert_select "tr", text: /new/, count: 0
+    assert_select "tr", text: /updated.*log4j-core.*2\.14\.1.*2\.17\.1/m
+    assert_select "tr", text: /removed.*rack/m
+  end
+
+  # A deleted branch takes its commits along; a commit that came after one of them keeps no predecessor.
+  test "the diffs say when no predecessor is stored" do
+    upload(sha("a"))
+    commit = upload(sha("b"), branch: "feature")
+    commit.repo.branches.find_by!(name: "main").destroy!
+    sign_in_as users(:dave)
+
+    get commit_path(commit, view: "diffs")
+
+    assert_select ".empty", text: "No predecessor is stored: nothing to compare with."
+  end
+
+  test "the inventory lists the packages with license and dependency" do
+    commit = upload(sha("a"))
+    sign_in_as users(:dave)
+
+    get commit_path(commit, view: "inventory")
+
+    assert_select "tr", text: /lodash.*npm.*4\.17\.20.*MIT.*direct/m
+    assert_select "tr", text: /legacy.*transitive/m, count: 0
+    assert_select "tr", text: /lodash.*4\.17\.15.*transitive/m
+  end
+end

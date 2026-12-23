@@ -39,4 +39,7 @@ Rails.application.configure do
 
   # Raise error when a before_action's only/except options reference missing actions.
   config.action_controller.raise_on_missing_callback_actions = true
+
+  # Evaluations use the vulnerability database in Trivy's cache as is and never download it (ADR 0013).
+  config.x.trivy.skip_db_update = true
 end

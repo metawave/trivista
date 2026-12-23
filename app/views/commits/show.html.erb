@@ -1,0 +1,98 @@
+<% content_for :title, "#{short_sha(@commit)} · #{@commit.repo.name}" %>
+<% product = @commit.repo.product %>
+<main class="page">
+  <nav class="breadcrumb" aria-label="Breadcrumb">
+    <%= link_to "Products", root_path %><span aria-hidden="true">/</span><%= link_to product.name, product %><span aria-hidden="true">/</span><span class="mono"><%= @commit.repo.name %></span><span aria-hidden="true">/</span><span class="mono" aria-current="page"><%= short_sha(@commit) %></span>
+  </nav>
+  <div>
+    <h1 class="mono" title="<%= @commit.sha %>"><%= short_sha(@commit) %></h1>
+    <p class="page-head__sub">
+      <span>Branch <span class="chip chip--fill"><%= @commit.branch.name %></span><% if @commit.repo.default_branch == @commit.branch %> default<% end %></span>
+      <span>Uploaded <time datetime="<%= @commit.uploaded_at.iso8601 %>"><%= l(@commit.uploaded_at, format: :short) %></time><% if @commit.service_account %> by <span class="mono"><%= @commit.service_account.name %></span><% end %></span>
+      <span>Predecessor <%= @commit.predecessor ? link_to(short_sha(@commit.predecessor), @commit.predecessor, class: "mono") : "none" %></span>
+      <span>Risk <%= severity_counts(@commit.findings.counted.group(:severity).count) %></span>
+      <%= commit_gaps(@commit) %>
+    </p>
+  </div>
+
+  <section class="panel">
+    <nav class="tabs" aria-label="Commit">
+      <%= link_to commit_path(@commit), class: "tab", aria: { current: ("page" if @view == "findings") } do %>Findings <span class="count"><%= @commit.findings.count %></span><% end %>
+      <%= link_to "Diffs", commit_path(@commit, view: "diffs"), class: "tab", aria: { current: ("page" if @view == "diffs") } %>
+      <%= link_to commit_path(@commit, view: "inventory"), class: "tab", aria: { current: ("page" if @view == "inventory") } do %>Inventory <span class="count"><%= @commit.inventory&.packages&.size || 0 %></span><% end %>
+    </nav>
+
+    <% case @view %>
+    <% when "findings" %>
+      <% findings = @commit.findings.ordered %>
+      <% if findings.any? %>
+        <%= render "findings", findings: %>
+      <% else %>
+        <p class="empty muted">No findings<% if @commit.evaluation&.evaluated? && @commit.scan %>.<% else %> known yet: <%= commit_gaps(@commit) %><% end %></p>
+      <% end %>
+    <% when "diffs" %>
+      <% if @commit.predecessor %>
+        <% appeared, disappeared = @commit.findings_diff %>
+        <div class="panel__head panel__head--stack">
+          <h2>Findings Diff</h2>
+          <p class="note">Since <%= link_to short_sha(@commit.predecessor), @commit.predecessor, class: "mono" %> on <span class="mono"><%= @commit.predecessor.branch.name %></span>,
+            compared where both have an evaluated inventory or a scan.
+            <span class="diff"><span class="diff__new"><b>+<%= appeared.size %></b> new</span><span class="diff__gone"><b>−<%= disappeared.size %></b> gone</span></span></p>
+        </div>
+        <% if appeared.any? || disappeared.any? %>
+          <%= render "findings", findings: appeared, change: "new" if appeared.any? %>
+          <%= render "findings", findings: disappeared, change: "gone" if disappeared.any? %>
+        <% else %>
+          <p class="empty muted">No findings appeared or disappeared.</p>
+        <% end %>
+
+        <div class="panel__head panel__head--stack"><h2>Inventory Diff</h2></div>
+        <% if (changes = @commit.inventory_diff).nil? %>
+          <p class="empty muted">Not compared: <%= @commit.inventory ? "the predecessor" : "this commit" %> has no SBOM.</p>
+        <% elsif changes.empty? %>
+          <p class="empty muted">The packages did not change.</p>
+        <% else %>
+          <div class="table-scroll">
+            <table class="table">
+              <thead><tr><th>Change</th><th>Package</th><th>Ecosystem</th><th>Before</th><th>After</th></tr></thead>
+              <tbody>
+                <% changes.each do |change| %>
+                  <tr>
+                    <td><span class="diff"><% if change.before.empty? %><span class="diff__new">added</span><% elsif change.after.empty? %><span class="diff__gone">removed</span><% else %><span class="diff__changed">updated</span><% end %></span></td>
+                    <td class="mono"><%= change.name %></td>
+                    <td><%= change.ecosystem %></td>
+                    <td class="mono"><%= change.before.join(", ") %></td>
+                    <td class="mono"><%= change.after.join(", ") %></td>
+                  </tr>
+                <% end %>
+              </tbody>
+            </table>
+          </div>
+        <% end %>
+      <% else %>
+        <p class="empty muted">No predecessor is stored: nothing to compare with.</p>
+      <% end %>
+    <% when "inventory" %>
+      <% if (packages = @commit.inventory&.packages).present? %>
+        <div class="table-scroll">
+          <table class="table">
+            <thead><tr><th>Package</th><th>Ecosystem</th><th>Version</th><th>License</th><th>Dependency</th></tr></thead>
+            <tbody>
+              <% packages.each do |package| %>
+                <tr>
+                  <td class="mono" title="<%= package.purl %>"><%= package.name %></td>
+                  <td><%= package.ecosystem %></td>
+                  <td class="mono"><%= package.version %></td>
+                  <td><%= package.licenses.join(", ").presence || gap("unknown") %></td>
+                  <td><%= package.direct ? "direct" : "transitive" %></td>
+                </tr>
+              <% end %>
+            </tbody>
+          </table>
+        </div>
+      <% else %>
+        <p class="empty muted"><%= @commit.inventory ? "The SBOM lists no packages." : "No SBOM uploaded." %></p>
+      <% end %>
+    <% end %>
+  </section>
+</main>

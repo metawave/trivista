@@ -1,0 +1,12 @@
+vulnerabilities:
+  - id: CVE-2021-23337
+    statement: lodash templates are not used
+licenses:
+  - id: GPL-3.0-only
+    statement: internal tool, not distributed
+misconfigurations:
+  - id: DS-0026
+    statement: Kubernetes probes check the health
+secrets:
+  - id: aws-access-key-id
+    statement: fake key of a test fixture

@@ -8,8 +8,60 @@
     <% if @manageable %><%= link_to "Settings", edit_product_path(@product), class: "btn" %><% end %>
   </div>
 
-  <div class="panel empty">
-    <strong>No uploads yet</strong>
-    <span class="muted">Repos, images and environments appear here with the uploads of CI and reporters.</span>
-  </div>
+  <% if @repos.empty? %>
+    <div class="panel empty">
+      <strong>No uploads yet</strong>
+      <span class="muted">Repos, images and environments appear here with the uploads of CI and reporters.</span>
+    </div>
+  <% else %>
+    <% risk = @product.risk %>
+    <section class="panel">
+      <div class="panel__head panel__head--stack">
+        <h2>Risk</h2>
+        <p class="note">Next state, as the product has no environments: the findings that count at the tips of the default branches, per location.</p>
+      </div>
+      <div class="table-scroll">
+        <table class="table">
+          <thead><tr><th>Type</th><th>Findings</th></tr></thead>
+          <tbody>
+            <% Finding::KINDS.each do |kind| %>
+              <tr>
+                <td><%= kind.pluralize.capitalize %></td>
+                <td><%= severity_counts(risk.filter_map { |(k, severity), count| [ severity, count ] if k == kind }.to_h) %></td>
+              </tr>
+            <% end %>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="panel__head"><h2>Repos</h2></div>
+      <div class="table-scroll">
+        <table class="table">
+          <thead><tr><th>Repo</th><th>Branch</th><th>Tip</th><th>Uploaded</th><th>Findings</th></tr></thead>
+          <tbody>
+            <% @repos.each do |repo| %>
+              <% default_branch = repo.default_branch %>
+              <% branches = repo.branches.sort_by { [ it == default_branch ? 0 : 1, -(@tips[it.id]&.uploaded_at || it.created_at).to_f ] } %>
+              <% branches.each_with_index do |branch, index| %>
+                <% tip = @tips[branch.id] %>
+                <tr>
+                  <td class="mono"><% if index.zero? %><strong><%= repo.name %></strong><% end %></td>
+                  <td><span class="chip chip--fill"><%= branch.name %></span><% if branch == default_branch %> <span class="muted">default</span><% end %></td>
+                  <% if tip %>
+                    <td><%= link_to short_sha(tip), tip, class: "mono" %></td>
+                    <td class="mono"><time datetime="<%= tip.uploaded_at.iso8601 %>"><%= l(tip.uploaded_at, format: :short) %></time></td>
+                    <td><%= severity_counts(@tip_counts[tip.id]) %> <%= commit_gaps(tip) %></td>
+                  <% else %>
+                    <td colspan="3" class="muted">No commit left</td>
+                  <% end %>
+                </tr>
+              <% end %>
+            <% end %>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  <% end %>
 </main>

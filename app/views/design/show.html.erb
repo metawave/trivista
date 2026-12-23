@@ -53,6 +53,35 @@
   </section>
 
   <section class="panel panel--padded styleguide">
+    <h2>Severity, gaps and diffs</h2>
+    <div class="filter-group">
+      <% Finding::SEVERITIES.each do |severity| %><%= severity_badge(severity) %><% end %>
+      <%= severity_badge("HIGH", outline: true) %>
+    </div>
+    <div class="filter-group">
+      <%= severity_counts("CRITICAL" => 2, "HIGH" => 14, "MEDIUM" => 9, "LOW" => 3, "UNKNOWN" => 1) %>
+      <%= severity_counts({}) %>
+      <%= gap("no scan") %>
+      <span class="diff"><span class="diff__new"><b>+3</b> new</span><span class="diff__gone"><b>−1</b> gone</span><span class="diff__changed">updated</span></span>
+    </div>
+  </section>
+
+  <section class="panel">
+    <nav class="tabs" aria-label="Example">
+      <a class="tab" href="#" aria-current="page">Findings <span class="count">12</span></a><a class="tab" href="#">Diffs</a><a class="tab" href="#">Inventory <span class="count">40</span></a>
+    </nav>
+    <div class="table-scroll">
+      <table class="table">
+        <thead><tr><th>Severity</th><th>Type</th><th>Finding</th><th>Location</th><th>Fixed in</th></tr></thead>
+        <tbody>
+          <tr><td><%= severity_badge("CRITICAL") %></td><td>vulnerability</td><td><span class="mono"><a href="#">CVE-2021-44228</a></span><br><span class="muted">log4j-core: remote code execution</span></td><td><span class="mono">org.apache.logging.log4j:log4j-core 2.14.1</span> <span class="muted">gradle.lockfile</span></td><td class="mono">2.15.0</td></tr>
+          <tr class="muted"><td><%= severity_badge("HIGH", outline: true) %></td><td>vulnerability</td><td><span class="mono">CVE-2021-23337</span><br><%= gap("ignored") %> lodash templates are not used</td><td><span class="mono">lodash 4.17.20</span> <span class="muted">package-lock.json</span></td><td class="mono">4.17.21</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="panel panel--padded styleguide">
     <h2>Buttons</h2>
     <div class="filter-group">
       <button type="button" class="btn btn--primary"><%= icon(:sign_in) %>Sign in</button>
