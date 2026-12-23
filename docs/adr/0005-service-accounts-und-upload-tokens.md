@@ -1,6 +1,6 @@
 # Uploads nur über Service Accounts in Trivista
 
-Gilt bis zur Ablösung für das bestehende System; im Neubau auf den fachlichen Kern gekürzt (ADR 0016).
+Im Neubau gilt nur der fachliche Kern (ADR 0016), bis ein englisches ADR dieses ersetzt; die Details beschreiben das entfernte System.
 
 Uploads authentifizieren sich ausschließlich mit Upload Tokens, und jedes Upload Token gehört einem Service Account. Ein Service Account gehört einem Owner (User oder Group) und existiert nur in Trivista, nicht im Identity Provider, weil Uploader auch Externe sein können. Persönliche Tokens sind ein Service Account auf User-Ebene; es gibt nur einen Token-Typ.
 

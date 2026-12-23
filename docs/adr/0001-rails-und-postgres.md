@@ -1,6 +1,6 @@
 # Rails 8 mit Postgres als Stack
 
-Gilt auch für den Neubau (ADR 0012); die Verweise auf ADR 0004 und 0011 betreffen das bestehende System.
+Gilt auch für den Neubau (ADR 0012), bis ein englisches ADR es ersetzt; die Verweise auf ADR 0004 und 0011 betreffen das entfernte System.
 
 Trivista ist eine Rails-8-App (Hotwire, Chart.js, Solid Cache, Solid Queue) auf Postgres, ausgeliefert als ein Docker-Image für Kubernetes. Rails, weil der Entwickler es beherrscht und OIDC und ORM mitbringt; Go wurde erwogen, bringt hier aber keinen zwingenden Vorteil. Postgres, weil es in der Betriebsumgebung bereits existiert und Rolling Updates mit mehreren Replicas erlaubt (SQLite hieße ein Pod mit RWO-PVC).
 

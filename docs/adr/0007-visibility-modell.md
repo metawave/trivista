@@ -1,6 +1,6 @@
 # Owner und Visibility pro Project
 
-Gilt bis zur Ablösung für das bestehende System; im Neubau auf den fachlichen Kern gekürzt (ADR 0016).
+Im Neubau gilt nur der fachliche Kern (ADR 0016), bis ein englisches ADR dieses ersetzt; die Details beschreiben das entfernte System.
 
 Ein Project gehört einem User oder einer Group. Die Visibility ist `user` (nur der Owner-User), `group` (Mitglieder einer Group) oder `public` (alle angemeldeten User, nie anonym). User-Projects starten mit `user`. Group-Projects starten mit `group`, und `group` meint bei ihnen immer die Owner-Group; `user` gibt es nur für User-Projects. Admins sehen alle Projects. Nicht sichtbare Projects antworten mit `404`, nicht `403`, damit ihre Existenz nicht offengelegt wird.
 
