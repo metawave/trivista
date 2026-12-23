@@ -1,6 +1,6 @@
 # Risiko aus dem Laufenden Stand, Trend aus gespeicherten Tagesständen
 
-Das meiste läuft wenige Minuten nach dem Merge: aus dem Default Branch gebaut, getaggt und per Flux ausgerollt. Gefährdet ist trotzdem, was läuft, nicht was auf `main` liegt. Das Risiko eines Projects kommt deshalb aus dem Laufenden Stand, der Nächste Stand steht daneben.
+Das meiste läuft wenige Minuten nach dem Merge: aus dem Default Branch gebaut, getaggt und per Flux ausgerollt. Gefährdet ist trotzdem, was läuft, nicht was auf `main` liegt. Das Risiko einer Software kommt deshalb aus dem Laufenden Stand, der Nächste Stand steht daneben.
 
 ## Laufender Stand
 
@@ -8,21 +8,21 @@ Ein Melder schickt mindestens täglich für jede Umgebung eine Meldung mit den D
 
 Die Antwort auf eine Meldung nennt pro Digest, ob SBOM oder Scan fehlen. Diese erzeugt der Melder und lädt sie hoch, vor allem für fremde Images; sie landen beim Owner seines Service Accounts. Fehlt einer eigenen Image-Version der Commit, kann der Melder das nicht beheben. Fehlende Teile, eine Umgebung ohne Meldung und eine Meldung, die älter als zwei Tage ist, zeigt die UI als Lücke, statt still den Default Branch zu nehmen.
 
-Eine Meldung kann ihre Umgebung einem Project zuordnen, aber nur einem Project desselben Owners wie ihr Service Account. Eine Zuordnung in Trivista übersteuert die Meldung, auch alle späteren. Eine Umgebung ohne Zuordnung gehört nur zum System. Fremde Images in der Umgebung eines Projects zählen zu dessen Risiko, die in geteilten Umgebungen zum Risiko des Systems.
+Eine Meldung kann ihre Umgebung einer Software zuordnen, aber nur einer Software desselben Owners wie ihr Service Account. Eine Zuordnung in Trivista übersteuert die Meldung, auch alle späteren. Eine Umgebung ohne Zuordnung gehört nur zum System. Fremde Images in der Umgebung einer Software zählen zu deren Risiko, die in geteilten Umgebungen zum Risiko des Systems.
 
 ## Risiko
 
-Das Risiko eines Projects sind die nicht ignorierten Findings aller Image-Versionen seiner Umgebungen, bei eigenen Images samt Inventar und Scan ihrer Commits. Gezählt wird pro Fundort: Dieselbe CVE in zwei Images zählt zweimal, weil sie an zwei Stellen zu beheben ist. Nur wenn Source- und Image-Inventar desselben Commits denselben Bestandteil enthalten, zählt er einmal. Die UI zeigt das Risiko auch pro Umgebung.
+Das Risiko einer Software sind die nicht ignorierten Findings aller Image-Versionen ihrer Umgebungen, bei eigenen Images samt Inventar und Scan ihrer Commits. Gezählt wird pro Fundort: Dieselbe CVE in zwei Images zählt zweimal, weil sie an zwei Stellen zu beheben ist. Nur wenn Source- und Image-Inventar desselben Commits denselben Bestandteil enthalten, zählt er einmal. Die UI zeigt das Risiko auch pro Umgebung.
 
-Der Nächste Stand sind die Spitzen der Default Branches und die zuletzt aus ihnen gebauten Image-Versionen. Ein Project ohne Umgebung, etwa eine Library, hat ihn als Risiko. Ein Project mit Umgebung zeigt ihn daneben, mit dem Unterschied zum Laufenden: was der nächste Deploy behebt oder neu bringt.
+Der Nächste Stand sind die Spitzen der Default Branches und die zuletzt aus ihnen gebauten Image-Versionen. Eine Software ohne Umgebung, etwa eine Library, hat ihn als Risiko. Eine Software mit Umgebung zeigt ihn daneben, mit dem Unterschied zum Laufenden: was der nächste Deploy behebt oder neu bringt.
 
 ## Tagesstand und Trend
 
-Jede Nacht nach der Auswertung speichert Trivista den Tagesstand jedes Projects und jedes Systems: Anzahl Findings pro Typ und Severity, und ob er aus dem Laufenden oder dem Nächsten Stand kommt. Der Trend liest nur diese Zeilen; Tagesstände bleiben dauerhaft. Ein Quartal kostet damit 90 kleine Zeilen pro Project.
+Jede Nacht nach der Auswertung speichert Trivista den Tagesstand jeder Software und jedes Systems: Anzahl Findings pro Typ und Severity, und ob er aus dem Laufenden oder dem Nächsten Stand kommt. Der Trend liest nur diese Zeilen; Tagesstände bleiben dauerhaft. Ein Quartal kostet damit 90 kleine Zeilen pro Software.
 
 ## Alarm
 
-Nach jeder Auswertung geht eine Mail an die Alarm-Adresse eines Projects oder Systems, wenn sein Risiko ein Finding erhält, das `CRITICAL` und nicht ignoriert ist oder im KEV-Katalog steht, und für das noch nicht alarmiert wurde.
+Nach jeder Auswertung geht eine Mail an die Alarm-Adresse einer Software oder eines Systems, wenn deren Risiko ein Finding erhält, das `CRITICAL` und nicht ignoriert ist oder im KEV-Katalog steht, und für das noch nicht alarmiert wurde.
 
 ## Considered Options
 

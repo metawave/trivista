@@ -1,17 +1,17 @@
 # Trivista
 
-Zeigt pro Project, welche Risiken in seinem Source, seinen Images und den Umgebungen stecken, in denen es läuft, und ob diese Risiken über die Zeit steigen oder sinken.
+Zeigt pro Software, welche Risiken in ihrem Source, ihren Images und den Umgebungen stecken, in denen sie läuft, und ob diese Risiken über die Zeit steigen oder sinken.
 
 ## Language
 
-### Project und Source
+### Software und Source
 
-**Project**:
-Ein Software-Projekt, dessen Risiko Trivista zeigt: seine **Repos**, die daraus gebauten **Images** und die **Umgebungen**, in denen es läuft. Gehört einem **Owner**.
-_Avoid_: Software, Application, Product, Projekt
+**Software**:
+Eine App, ein Service oder eine Library mit eigenem Lebenszyklus, deren Risiko Trivista zeigt: ihre **Repos**, die daraus gebauten **Images** und die **Umgebungen**, in denen sie läuft. Gehört einem **Owner**.
+_Avoid_: Project, Projekt, Application, Product
 
 **Repo**:
-Ein Git-Repository eines **Projects**.
+Ein Git-Repository einer **Software**.
 _Avoid_: Repository, Codebase
 
 **Branch**:
@@ -23,7 +23,7 @@ Der **Branch** eines **Repos**, aus dem der **Nächste Stand** kommt; verschwind
 _Avoid_: Main branch, Hauptbranch
 
 **Inaktiver Branch**:
-Ein **Branch** ausser dem **Default Branch**, für den seit einer pro **Project** festgelegten Anzahl Tage nichts hochgeladen wurde.
+Ein **Branch** ausser dem **Default Branch**, für den seit einer pro **Software** festgelegten Anzahl Tage nichts hochgeladen wurde.
 _Avoid_: Stale branch, Toter Branch
 
 **Commit**:
@@ -33,7 +33,7 @@ _Avoid_: Revision, SHA
 ### Images und Laufzeit
 
 **Image**:
-Ein Container-Image, identifiziert durch seinen Namen samt Registry, ohne Tag und Digest; entweder aus einem **Repo** des **Projects** gebaut oder ein **Fremdes Image**.
+Ein Container-Image, identifiziert durch seinen Namen samt Registry, ohne Tag und Digest; entweder aus einem **Repo** der **Software** gebaut oder ein **Fremdes Image**.
 _Avoid_: Container, Artifact
 
 **Image-Version**:
@@ -41,7 +41,7 @@ Ein **Image** mit einem bestimmten Digest; kann ein **Inventar** und einen **Sca
 _Avoid_: Tag, Build, Release
 
 **Fremdes Image**:
-Ein **Image**, das nicht aus einem **Repo** des **Projects** gebaut wird, etwa Postgres oder Redis.
+Ein **Image**, das nicht aus einem **Repo** der **Software** gebaut wird, etwa Postgres oder Redis.
 _Avoid_: Third-party image, Umsystem
 
 **System**:
@@ -49,7 +49,7 @@ Eine Laufzeitplattform mit **Umgebungen**, etwa ein Kubernetes-Cluster oder ein 
 _Avoid_: Cluster, Plattform, Infrastruktur
 
 **Umgebung**:
-Ein benannter Teil eines **Systems**, in dem **Image-Versionen** laufen, etwa ein Namespace oder ein Compose-Projekt. Gehört zu einem **Project** oder, wenn sie geteilt ist, nur zum **System**.
+Ein benannter Teil eines **Systems**, in dem **Image-Versionen** laufen, etwa ein Namespace oder ein Compose-Projekt. Gehört zu einer **Software** oder, wenn sie geteilt ist, nur zum **System**.
 _Avoid_: Namespace, Environment, Stage, Deployment-Einheit
 
 **Meldung**:
@@ -61,11 +61,11 @@ Was **Meldungen** schickt: ein Job im **System**, ein Skript auf dem Host oder e
 _Avoid_: Agent, Collector
 
 **Laufender Stand**:
-Die **Image-Versionen** der letzten **Meldungen** aller **Umgebungen** eines **Projects** mit ihren **Inventaren** und **Scans**, bei eigenen **Images** dazu **Inventar** und **Scan** des **Commits**, aus dem sie gebaut sind. Bestimmt das **Risiko** des **Projects**.
+Die **Image-Versionen** der letzten **Meldungen** aller **Umgebungen** einer **Software** mit ihren **Inventaren** und **Scans**, bei eigenen **Images** dazu **Inventar** und **Scan** des **Commits**, aus dem sie gebaut sind. Bestimmt das **Risiko** der **Software**.
 _Avoid_: Production, Live
 
 **Nächster Stand**:
-Die Spitzen der **Default Branches** eines **Projects** und die zuletzt aus ihnen gebauten **Image-Versionen**: was beim nächsten Deployment kommt.
+Die Spitzen der **Default Branches** einer **Software** und die zuletzt aus ihnen gebauten **Image-Versionen**: was beim nächsten Deployment kommt.
 _Avoid_: Staging, Main
 
 ### Inventar
@@ -117,25 +117,25 @@ Ein Eintrag einer `.trivyignore.yaml` mit Begründung, die mit einer **SBOM** od
 _Avoid_: Suppression, Exception, Whitelist
 
 **Risiko**:
-Die nicht ignorierten **Findings** eines **Projects** im **Laufenden Stand**, gezählt pro **Fundort**; ohne **Umgebung** im **Nächsten Stand**. Ein **Bestandteil**, der im Source- und im Image-**Inventar** desselben **Commits** steht, zählt einmal. Das Risiko eines **Systems** sind die **Findings** seiner **Umgebungen** ohne **Project**.
+Die nicht ignorierten **Findings** einer **Software** im **Laufenden Stand**, gezählt pro **Fundort**; ohne **Umgebung** im **Nächsten Stand**. Ein **Bestandteil**, der im Source- und im Image-**Inventar** desselben **Commits** steht, zählt einmal. Das Risiko eines **Systems** sind die **Findings** seiner **Umgebungen** ohne **Software**.
 _Avoid_: Score, Exposure
 
 **Tagesstand**:
-Das **Risiko** eines **Projects** oder **Systems** an einem Tag, gezählt pro Typ und **Severity**.
+Das **Risiko** einer **Software** oder eines **Systems** an einem Tag, gezählt pro Typ und **Severity**.
 _Avoid_: Snapshot, History
 
 **Trend**:
-Der Verlauf der **Tagesstände** eines oder mehrerer **Projects** oder **Systeme**.
+Der Verlauf der **Tagesstände** von **Software** und **Systemen**.
 _Avoid_: Chart, Historie
 
 ### Alarm
 
 **Alarm**:
-Mail an die **Alarm-Adresse** eines **Projects** oder **Systems**, wenn sein **Risiko** ein **Finding** erhält, das `CRITICAL` und nicht ignoriert ist oder im **KEV**-Katalog steht.
+Mail an die **Alarm-Adresse** einer **Software** oder eines **Systems**, wenn deren **Risiko** ein **Finding** erhält, das `CRITICAL` und nicht ignoriert ist oder im **KEV**-Katalog steht.
 _Avoid_: Notification, Alert, Benachrichtigung
 
 **Alarm-Adresse**:
-E-Mail-Adresse eines **Projects** oder **Systems**, an die seine **Alarme** gehen; ohne sie gibt es keinen **Alarm**.
+E-Mail-Adresse einer **Software** oder eines **Systems**, an die deren **Alarme** gehen; ohne sie gibt es keinen **Alarm**.
 _Avoid_: Notification email, Kontakt
 
 **KEV**:
@@ -153,15 +153,15 @@ Eine Gruppe, der ein **User** laut Identity Provider angehört.
 _Avoid_: Team
 
 **Owner**:
-Der **User** oder die **Group**, dem ein **Project**, ein **System** oder ein **Service Account** gehört.
+Der **User** oder die **Group**, dem eine **Software**, ein **System** oder ein **Service Account** gehört.
 _Avoid_: Creator, Maintainer
 
 **Admin**:
-**User**, der alle **Projects**, **Systeme**, **Service Accounts** und **User** sieht und verwaltet.
+**User**, der alle **Software**, **Systeme**, **Service Accounts** und **User** sieht und verwaltet.
 _Avoid_: Superuser, Root
 
 **Visibility**:
-Wer ein **Project** oder **System** sehen darf: der **Owner**-**User**, eine **Group** oder alle **User**.
+Wer eine **Software** oder ein **System** sehen darf: der **Owner**-**User**, eine **Group** oder alle **User**.
 _Avoid_: Permission, Access level
 
 **Service Account**:
