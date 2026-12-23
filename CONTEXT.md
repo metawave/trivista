@@ -7,7 +7,7 @@ Shows for each product which risks sit in its source, its images and the environ
 ### Product and source
 
 **Product**:
-An app, service or library with its own lifecycle whose risk Trivista shows: its **Repos**, the **Images** built from them and the **Environments** it runs in. Belongs to an **Owner**.
+An app, service or library with its own lifecycle whose risk Trivista shows: its **Repos**, the **Images** built from them and the **Environments** it runs in. A Product run only from **Third-party Images**, such as PocketID, has no **Repos**. Belongs to an **Owner**.
 _Avoid_: Project, Software, Application, App
 
 **Repo**:
@@ -49,7 +49,7 @@ A runtime platform with **Environments**, such as a Kubernetes cluster or a Dock
 _Avoid_: Cluster, Platform, Infrastructure
 
 **Environment**:
-A named part of a **System** in which **Image Versions** run, such as a namespace or a Compose project. Belongs to a **Product** or, if shared, only to the **System**.
+A named part of a **System** in which **Image Versions** run, such as a namespace or a Compose project. Not a stage: test and production of a **Product** are two Environments. Belongs to a **Product** or, if shared by several, only to the **System**.
 _Avoid_: Namespace, Stage, Deployment
 
 **Environment Report**:
@@ -65,7 +65,7 @@ The **Image Versions** in the latest **Environment Reports** of all **Environmen
 _Avoid_: Production, Live
 
 **Next State**:
-The tips of the **Default Branches** of a **Product** and the **Image Versions** most recently built from them: what the next deployment brings.
+What the next deployment brings: the **Running State** with the **Image Versions** built from the **Product**'s **Repos** replaced by those most recently built from its **Default Branches**, and their **Commits** by the tips of the **Default Branches**; **Third-party Images** stay as they run. Without an **Environment**, the tips of the **Default Branches** and the **Image Versions** most recently built from them.
 _Avoid_: Staging, Main
 
 ### Inventory
@@ -85,6 +85,10 @@ _Avoid_: Edge, Requirement
 **Inventory**:
 The **Packages** and **Dependencies** of a **Commit** or an **Image Version**, taken from its **SBOM**. **Commits** and **Image Versions** with the same contents share one Inventory.
 _Avoid_: SBOM, BOM, Bill of materials
+
+**Predecessor**:
+What a **Commit** or **Image Version** is compared with: the previous uploaded **Commit** of the same **Branch**, for the first upload of a **Branch** the tip of the **Default Branch**; the previous **Image Version** of the same **Image**.
+_Avoid_: Parent, Base
 
 **Inventory Diff**:
 The **Packages** that were added, removed or changed version between two **Inventories**.
@@ -108,6 +112,10 @@ _Avoid_: Rescan, Assessment, Scan
 The Trivy report of a **Commit** or an **Image Version** with its misconfigurations and secrets, uploaded by CI or a **Reporter**.
 _Avoid_: Report, Run, Evaluation
 
+**Findings Diff**:
+The **Findings** that appeared or disappeared between a **Commit** or **Image Version** and its **Predecessor**.
+_Avoid_: Delta, Changes
+
 **Severity**:
 The severity of a **Finding** as rated by Trivy (`CRITICAL`, `HIGH`, `MEDIUM`, `LOW`, `UNKNOWN`).
 _Avoid_: Priority, Risk
@@ -117,7 +125,7 @@ An entry with a justification in a `.trivyignore.yaml` that comes with an **SBOM
 _Avoid_: Suppression, Exception, Allowlist
 
 **Risk**:
-The **Findings** of a **Product** in its **Running State** that are not ignored, counted per **Location**; without an **Environment**, those in its **Next State**. A **Package** in both the source and the image **Inventory** of the same **Commit** counts once. The Risk of a **System** is the **Findings** of its **Environments** without a **Product**.
+The **Findings** of a **Product** in its **Running State** that are not ignored, counted per **Location**; without an **Environment**, those in its **Next State**. An **Image Version** running in several **Environments** counts once, and so does a **Package** in both the source and the image **Inventory** of the same **Commit**. The Risk of a **System** is the **Findings** of its **Environments** without a **Product**.
 _Avoid_: Score, Exposure
 
 **Daily Count**:
