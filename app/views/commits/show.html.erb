@@ -13,7 +13,13 @@
         <span>Uploaded <time datetime="<%= @commit.uploaded_at.iso8601 %>"><%= l(@commit.uploaded_at, format: :short) %></time><% if @commit.service_account %> by <span class="mono"><%= @commit.service_account.name %></span><% end %></span>
         <% if @commit.evaluation&.evaluated? %><span>Evaluated <time datetime="<%= @commit.evaluation.evaluated_at.iso8601 %>"><%= l(@commit.evaluation.evaluated_at, format: :short) %></time></span><% end %>
       </p>
-      <h1 class="verdict"><%= @view.capitalize %> of <span class="mono"><%= short_sha(@commit) %></span></h1>
+      <% if @view == "diffs" %>
+        <% appeared, disappeared = @commit.findings_diff %>
+        <h1 class="verdict"><%= findings_diff_verdict(@commit, appeared, disappeared) %></h1>
+        <p class="verdict__sub"><%= findings_diff_context(@commit) %></p>
+      <% else %>
+        <h1 class="verdict"><%= @view == "findings" ? "Findings" : "Inventory" %> of <span class="mono"><%= short_sha(@commit) %></span></h1>
+      <% end %>
     </div>
     <nav class="filters" aria-label="View">
       <%= link_to "Diffs", commit_path(@commit, view: "diffs"), aria: { current: ("page" if @view == "diffs") } %>
@@ -36,7 +42,6 @@
 
   <% case @view %>
   <% when "diffs" %>
-    <% appeared, disappeared = @commit.findings_diff %>
     <% if predecessor && predecessor.branch != @commit.branch %>
       <p class="note"><%= icon(:info) %><span>First upload of this Branch, so the Predecessor is the tip of <span class="mono"><%= predecessor.branch.name %></span> at upload time. If <span class="mono"><%= predecessor.branch.name %></span> moved in between, its changes show here as well.</span></p>
     <% end %>

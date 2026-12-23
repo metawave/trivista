@@ -22,6 +22,49 @@ module CommitsHelper
     commit.sha.first(12)
   end
 
+  # The Commit page's answer (docs/design-system.md, Verdict): what the commit removes and brings per severity,
+  # appeared and disappeared apart, over what both it and its predecessor have.
+  def findings_diff_verdict(commit, appeared, disappeared)
+    return "No Predecessor is stored: nothing to compare with." unless commit.predecessor
+    unless commit.evaluations_compared? || commit.scans_compared?
+      return [ commit, commit.predecessor ].any?(&:evaluation_pending?) ? "Evaluation pending: the Findings Diff follows." : "Nothing to compare: this Commit and its Predecessor do not both have an SBOM or a Scan."
+    end
+
+    removes = severity_phrase(disappeared)
+    brings = severity_phrase(appeared, "new ")
+    if removes && brings then "Removes #{removes}, brings #{brings}."
+    elsif removes then "Removes #{removes}."
+    elsif brings then "Brings #{brings}."
+    else "Changes no Findings."
+    end
+  end
+
+  # What was not compared, the main package change, the predecessor and where the commit stands.
+  def findings_diff_context(commit)
+    predecessor = commit.predecessor
+    parts = []
+    if predecessor
+      parts << "Vulnerabilities and licenses #{[ commit, predecessor ].any?(&:evaluation_pending?) ? "follow with the Evaluation" : "not compared: an SBOM is missing"}." if commit.scans_compared? && !commit.evaluations_compared?
+      parts << "Misconfigurations and secrets not compared: a Scan is missing." if commit.evaluations_compared? && !commit.scans_compared?
+      relation = predecessor.branch == commit.branch ? "the previous upload of this Branch" : "the tip of #{predecessor.branch.name} when this Branch was first uploaded"
+      packages = (changes = commit.inventory_diff) ? "#{package_change(changes)}, compared" : "Compared"
+      parts << safe_join([ "#{packages} with ", link_to(short_sha(predecessor), predecessor, class: "mono"), ", #{relation}." ])
+    end
+    parts << commit_place(commit)
+    safe_join(parts, " ")
+  end
+
+  def package_change(changes)
+    return "Packages unchanged" if changes.empty?
+
+    updated = changes.select { it.direct && it.before.any? && it.after.any? }
+    return "#{pluralize(changes.size, "Package")} changed" unless updated.one?
+
+    change = updated.first
+    others = changes.size - 1
+    "#{change.name} #{change.before.join(", ")} → #{change.after.join(", ")}#{" and #{pluralize(others, "other Package")}" if others.positive?}"
+  end
+
   # Counts of an inventory diff, "14 changed, 2 added, 1 removed"; nil when nothing was compared.
   def inventory_diff_summary(changes)
     return unless changes
@@ -40,4 +83,17 @@ module CommitsHelper
     appeared, disappeared = commit.findings_diff
     findings_delta(appeared.map(&:severity).tally, disappeared.map(&:severity).tally)
   end
+
+  def commit_place(commit)
+    if commit.branch.tip != commit then "No longer the tip of #{commit.branch.name}."
+    elsif commit.branch == commit.repo.default_branch then "In the Next State: the tip of the Default Branch."
+    else "Only on its Branch, not in the Next State."
+    end
+  end
+
+  private
+    def severity_phrase(findings, prefix = "")
+      tally = findings.map(&:severity).tally
+      Finding::SEVERITIES.filter_map { "#{tally[it]} #{prefix}#{it}" if tally[it] }.to_sentence.presence
+    end
 end

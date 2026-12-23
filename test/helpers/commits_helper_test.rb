@@ -1,0 +1,41 @@
+require "test_helper"
+
+# The Commit page's verdict is a small decision table (docs/design-system.md, Verdict).
+class CommitsHelperTest < ActionView::TestCase
+  test "names what the commit removes and brings per severity, appeared and disappeared apart" do
+    commit = compared_commit
+
+    assert_equal "Removes 1 HIGH and 2 MEDIUM, brings 1 new MEDIUM.", findings_diff_verdict(commit, findings("MEDIUM"), findings("HIGH", "MEDIUM", "MEDIUM"))
+    assert_equal "Removes 1 CRITICAL.", findings_diff_verdict(commit, [], findings("CRITICAL"))
+    assert_equal "Brings 1 new HIGH and 2 new LOW.", findings_diff_verdict(commit, findings("LOW", "HIGH", "LOW"), [])
+    assert_equal "Changes no Findings.", findings_diff_verdict(commit, [], [])
+  end
+
+  test "says why there is nothing to compare" do
+    assert_equal "No Predecessor is stored: nothing to compare with.", findings_diff_verdict(Commit.new, [], [])
+    assert_equal "Evaluation pending: the Findings Diff follows.", findings_diff_verdict(compared_commit(evaluated_at: nil), [], [])
+    assert_equal "Nothing to compare: this Commit and its Predecessor do not both have an SBOM or a Scan.",
+      findings_diff_verdict(Commit.new(predecessor: Commit.new), [], [])
+  end
+
+  test "names the one direct package update, else counts the packages" do
+    update = Inventory::Change.new("gem", "rails", [ "8.0.2" ], [ "8.1.1" ], true)
+    transitive = Inventory::Change.new("gem", "actionpack", [ "8.0.2" ], [ "8.1.1" ], false)
+    added = Inventory::Change.new("gem", "rexml", [], [ "3.4.0" ], false)
+
+    assert_equal "rails 8.0.2 → 8.1.1 and 2 other Packages", package_change([ update, transitive, added ])
+    assert_equal "rails 8.0.2 → 8.1.1", package_change([ update ])
+    assert_equal "2 Packages changed", package_change([ transitive, added ])
+    assert_equal "Packages unchanged", package_change([])
+    assert_equal "1 changed, 1 added", inventory_diff_summary([ transitive, added ])
+  end
+
+  private
+    def compared_commit(evaluated_at: Time.current)
+      Commit.new(evaluation: Evaluation.new(evaluated_at:), predecessor: Commit.new(evaluation: Evaluation.new(evaluated_at: Time.current)))
+    end
+
+    def findings(*severities)
+      severities.map { Finding.new(severity: it) }
+    end
+end

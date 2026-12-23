@@ -5,6 +5,7 @@
       <nav class="crumbs" aria-label="Breadcrumb"><%= link_to "Overview", root_path %><span aria-hidden="true">/</span><span aria-current="page"><%= @product.name %></span></nav>
       <h1><%= @product.name %></h1>
       <p class="sub"><span>Owner <%= owner_label(@product.owner) %></span><span>Visible to <%= visibility_label(@product) %></span></p>
+      <% if @repos.any? %><p class="verdict__sub"><%= risk_verdict(@risk) %></p><% end %>
     </div>
     <% if @manageable %><div class="actions"><%= link_to "Settings", edit_product_path(@product), class: "btn" %></div><% end %>
   </div>

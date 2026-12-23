@@ -8,7 +8,7 @@ Ledger: dense, read-only developer UI, table-first; severity owns the warm colou
 
 ## Principles
 
-- **Answer first, then the evidence.** A page whose question has a one-sentence answer opens with it; the tables below are the evidence.
+- **Answer first, then the evidence.** A page whose question has a one-sentence answer opens with it (see Verdict); the tables below are the evidence.
 - **Counts, not scores.** Risk shows as Findings per Severity, plus fixable (and KEV once it exists). No weighted score, no grade.
 - **Appeared and disappeared stay apart.** `+1 M −1 C −3 H`, never a net `−3`.
 - **Never a zero that isn't one.** Where an SBOM or a Scan is missing, the place shows a gap and every count that includes it is a lower bound, `C 1+?` ("1 or more CRITICAL"); an unknown count is `?`. A pending evaluation makes counts a lower bound too.
@@ -34,6 +34,14 @@ Ledger: dense, read-only developer UI, table-first; severity owns the warm colou
 - Pages use `.page` (1360 px): lists and overviews full width, settings, detail and admin pages `.page--narrow`, single forms `.page--form`.
 - The header (`.top`) holds the brand, the places (Overview; Systems arrives with slice 4), the appearance toggle and the account menu: Service Accounts and Upload Tokens, Users (Admins), follow the system, Sign out. The menu is a `<details class="menu">`; the `menu` Stimulus controller closes it on Escape (focus back on it) and on a click outside. A skip link leads to `<main id="main">`, which every page has.
 - A page starts with `.crumbs` when it sits below another page, then an `.eyebrow` (what the page is about) or the `h1`, a `.sub` line (Owner, Visibility), and `.actions` or view links (`.filters`) beside it in a `.head`.
+
+## Verdict
+
+A verdict is one sentence in `h1.verdict` (or `.verdict__sub` under a name), then `.verdict__sub` with the context. Each is a helper that is a small decision table with its own tests, the tricky case first:
+
+- Commit page (`findings_diff_verdict`, `findings_diff_context`): what the Commit removes and brings per Severity, "Removes 1 HIGH and 2 MEDIUM, brings 1 new MEDIUM.", "Changes no Findings.", or why there is nothing to compare (no Predecessor, Evaluation pending, no common SBOM or Scan); then what was not compared, the one direct Package update ("rails 8.0.2 → 8.1.1 and 13 other Packages"), the Predecessor and why it is that one, and whether the Commit is in the Next State, only on its Branch or no longer a tip.
+- Product page (`risk_verdict`): CRITICAL and HIGH of the Risk and how many are fixable ("4 CRITICAL and 8 HIGH in the Next State, 4 of them fixable."), else the lighter severities, else "No Findings"; "known" and a gap clause when part is unknown, and pending Evaluations.
+- Severity words take no plural; a Finding is counted once, so overlaps (a CRITICAL that is also KEV) are named as such ("2 CRITICAL, one of them known exploited").
 
 ## Tables
 

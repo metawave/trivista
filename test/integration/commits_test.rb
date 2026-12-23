@@ -45,6 +45,8 @@ class CommitsTest < ActionDispatch::IntegrationTest
     get commit_path(commit)
 
     assert_select "a[href=?]", commit_path(commit.predecessor)
+    assert_select "h1.verdict", text: /\ARemoves \d+ CRITICAL.*\.\z/
+    assert_select "h1.verdict", text: /brings/, count: 0
     assert_select "tr.is-gone", text: /CVE-2021-44228/
     assert_select "tr.is-new", count: 0
     assert_select "tr", text: /changed version.*log4j-core.*2\.14\.1.*2\.17\.1/m
@@ -60,6 +62,7 @@ class CommitsTest < ActionDispatch::IntegrationTest
 
     get commit_path(commit)
 
+    assert_select "h1.verdict", text: "No Predecessor is stored: nothing to compare with."
     assert_select ".empty", text: "No Predecessor is stored: nothing to compare with."
   end
 
