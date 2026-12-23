@@ -8,3 +8,252 @@
  *
  * Consider organizing styles into separate files for maintainability.
  */
+
+/* IBM Plex 5.3.0 via fontsource, latin subset, SIL OFL 1.1 (see fonts/LICENSE-ibm-plex-*.txt) */
+@font-face { font-family: "IBM Plex Sans"; font-weight: 400; font-style: normal; font-display: swap; src: url("ibm-plex-sans-latin-400-normal.woff2") format("woff2"); }
+@font-face { font-family: "IBM Plex Sans"; font-weight: 500; font-style: normal; font-display: swap; src: url("ibm-plex-sans-latin-500-normal.woff2") format("woff2"); }
+@font-face { font-family: "IBM Plex Sans"; font-weight: 600; font-style: normal; font-display: swap; src: url("ibm-plex-sans-latin-600-normal.woff2") format("woff2"); }
+@font-face { font-family: "IBM Plex Mono"; font-weight: 400; font-style: normal; font-display: swap; src: url("ibm-plex-mono-latin-400-normal.woff2") format("woff2"); }
+@font-face { font-family: "IBM Plex Mono"; font-weight: 500; font-style: normal; font-display: swap; src: url("ibm-plex-mono-latin-500-normal.woff2") format("woff2"); }
+@font-face { font-family: "IBM Plex Mono"; font-weight: 600; font-style: normal; font-display: swap; src: url("ibm-plex-mono-latin-600-normal.woff2") format("woff2"); }
+
+:root {
+  --bg: #f6f7f9;
+  --surface: #ffffff;
+  --surface-2: #f0f2f5;
+  --line: #e6e9ed;
+  --border: #d9dde3;
+  --border-strong: #c3c9d1;
+  --text: #15181d;
+  --text-2: #4a525e;
+  --text-3: #68717d;
+  --chrome: #15181d;
+  --chrome-2: #2a2f37;
+
+  --accent: #2b55c9;
+  --accent-hover: #1f429f;
+  --accent-tint: #e8eefc;
+  --accent-line: #c9d6f6;
+
+  --danger-text: #b42a22;
+  --danger-ink: #8a1f19;
+  --danger-tint: #fbeceb;
+  --danger-line: #f0c4c0;
+  --warning-ink: #6b4a00;
+  --warning-tint: #fdf5e3;
+  --warning-line: #f2d9a6;
+
+  --sev-critical: #8e1330;
+  --sev-high: #d0362c;
+  --sev-medium: #e8821e;
+  --sev-low: #f0c94a;
+  --sev-unknown: #b9c0ca;
+  --sev-critical-on: #ffffff;
+  --sev-high-on: #ffffff;
+  --sev-medium-on: #15181d;
+  --sev-low-on: #15181d;
+  --sev-unknown-on: #15181d;
+
+  --font-sans: "IBM Plex Sans", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+
+  --radius-s: 3px;
+  --radius-m: 6px;
+  --control-height: 36px;
+  --control-height-s: 32px;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: 14px/1.45 var(--font-sans);
+}
+
+a { color: var(--accent); text-decoration: none; }
+a:hover { color: var(--accent-hover); text-decoration: underline; }
+
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+h1, h2, h3 { margin: 0; font-weight: 600; }
+h1 { font-size: 32px; line-height: 40px; letter-spacing: -0.01em; }
+h2 { font-size: 18px; line-height: 26px; }
+h3 { font-size: 16px; line-height: 24px; }
+
+code, .mono { font-family: var(--font-mono); }
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.muted { color: var(--text-3); }
+.note { color: var(--text-3); font-size: 13px; }
+
+/* Shell */
+
+.app-header { background: var(--chrome); color: #ffffff; }
+
+.app-header__inner {
+  max-width: 1360px;
+  min-height: 52px;
+  margin: 0 auto;
+  padding: 0 24px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 28px;
+}
+
+.app-header__start, .app-header__end { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 28px; }
+.app-header__end { gap: 12px; font-size: 13px; color: var(--border-strong); }
+
+.brand { display: flex; align-items: center; gap: 10px; color: #ffffff; font-size: 16px; font-weight: 600; }
+.brand:hover { color: #ffffff; text-decoration: none; }
+
+.main-nav { display: flex; gap: 4px; }
+.main-nav a { padding: 6px 10px; border-radius: var(--radius-m); color: var(--border-strong); }
+.main-nav a:hover { color: #ffffff; text-decoration: none; }
+.main-nav a[aria-current="page"] { background: var(--chrome-2); color: #ffffff; }
+
+.app-header .btn { border-color: var(--text-2); background: transparent; color: #ffffff; }
+
+.page {
+  max-width: 1360px;
+  margin: 0 auto;
+  padding: 24px 24px 64px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.page-head__sub { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 20px; margin: 6px 0 0; font-size: 13px; color: var(--text-2); }
+
+.flash {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  border: 1px solid var(--accent-line);
+  border-radius: var(--radius-m);
+  background: var(--accent-tint);
+  color: var(--accent-hover);
+  font-size: 13px;
+}
+
+.flash-area { max-width: 1360px; margin: 20px auto 0; padding: 0 24px; display: flex; flex-direction: column; gap: 8px; }
+.flash--alert { border-color: var(--danger-line); background: var(--danger-tint); color: var(--danger-ink); }
+
+/* Panels */
+
+.panel { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-m); }
+.panel--padded { padding: 20px 24px; }
+
+.empty { margin: 0; padding: 28px; display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; }
+
+/* Tables */
+
+/* Relative, so absolutely positioned content such as .visually-hidden scrolls with the table instead of widening the page. */
+.table-scroll { position: relative; overflow-x: auto; }
+
+.table { width: 100%; border-collapse: collapse; font-size: 13px; }
+
+.table th {
+  padding: 8px 12px;
+  background: var(--surface-2);
+  border-bottom: 1px solid var(--border);
+  color: var(--text-2);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-align: left;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.table td { height: 44px; padding: 6px 12px; border-bottom: 1px solid var(--line); }
+.table tr:last-child td { border-bottom: 0; }
+.table th:first-child, .table td:first-child { padding-left: 20px; }
+.table th:last-child, .table td:last-child { padding-right: 20px; }
+.table .num { text-align: right; white-space: nowrap; }
+
+/* Badges and chips */
+
+.badge {
+  display: inline-block;
+  padding: 2px 6px;
+  border-radius: var(--radius-s);
+  font: 600 11px var(--font-mono);
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+
+.badge--admin { background: var(--chrome); color: #ffffff; }
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 1px 7px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-s);
+  color: var(--text-2);
+  font: 12px var(--font-mono);
+  white-space: nowrap;
+}
+
+.chip--fill { border-color: transparent; background: var(--surface-2); }
+
+.filter-group { max-width: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+
+.icon { flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+/* Controls */
+
+.btn {
+  height: var(--control-height);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 0 14px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-m);
+  background: var(--surface);
+  color: var(--text);
+  font: 500 14px var(--font-sans);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.btn:hover { text-decoration: none; border-color: var(--text-3); color: var(--text); }
+.btn:disabled { border-color: var(--line); background: var(--surface-2); color: var(--text-3); cursor: default; }
+.btn--primary { border-color: var(--accent); background: var(--accent); color: #ffffff; }
+.btn--primary:hover { border-color: var(--accent-hover); background: var(--accent-hover); color: #ffffff; }
+.btn--small { height: var(--control-height-s); padding: 0 12px; font-size: 13px; }
+
+form.button_to { display: inline; }
+
+/* Sign in */
+
+.sign-in { min-height: 100vh; padding: 48px 24px; display: flex; align-items: center; justify-content: center; background: var(--chrome); }
+.sign-in__box { width: 100%; max-width: 400px; display: flex; flex-direction: column; gap: 24px; }
+.sign-in__brand { display: flex; align-items: center; justify-content: center; gap: 12px; color: #ffffff; }
+.sign-in__card { padding: 28px; border-radius: 8px; background: var(--surface); display: flex; flex-direction: column; gap: 16px; }
+.sign-in__card form.button_to { display: block; }
+.sign-in__card .btn { width: 100%; height: 44px; font-size: 15px; }
+
+/* Styleguide (/design, local environments) */
+
+.styleguide { display: flex; flex-direction: column; gap: 20px; }
+.styleguide-row { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 16px; align-items: start; }
+.swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 12px; font-size: 12px; }
+.swatch-tile { height: 48px; margin-bottom: 6px; border: 1px solid var(--border); border-radius: var(--radius-m); }
