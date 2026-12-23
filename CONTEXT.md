@@ -7,7 +7,7 @@ Shows for each product which risks sit in its source, its images and the environ
 ### Product and source
 
 **Product**:
-An app, service or library with its own lifecycle whose risk Trivista shows: its **Repos**, the **Images** built from them and the **Environments** it runs in. A Product run only from **Third-party Images**, such as PocketID, has no **Repos**. Belongs to an **Owner**.
+An app, service or library built from its own **Repos**, with its own lifecycle, whose risk Trivista shows: its **Repos**, the **Images** built from them and the **Environments** it runs in. Belongs to an **Owner**.
 _Avoid_: Project, Software, Application, App
 
 **Repo**:
@@ -49,7 +49,7 @@ A runtime platform with **Environments**, such as a Kubernetes cluster or a Dock
 _Avoid_: Cluster, Platform, Infrastructure
 
 **Environment**:
-A named part of a **System** in which **Image Versions** run, such as a namespace or a Compose project. Not a stage: test and production of a **Product** are two Environments. Belongs to a **Product** or, if shared by several **Products**, only to the **System**.
+A named part of a **System** in which **Image Versions** run, such as a namespace or a Compose project. Not a stage: test and production of a **Product** are two Environments. Belongs to a **Product**, or without one only to the **System**, such as a shared service like PocketID or Postgres, or a **Third-party Image** run as is.
 _Avoid_: Namespace, Stage, Deployment
 
 **Environment Report**:
@@ -129,11 +129,11 @@ The **Findings** of a **Product** in its **Running State** that are not ignored,
 _Avoid_: Score, Exposure
 
 **Daily Count**:
-The **Risk** of a **Product** or **System** on one day, counted per type and **Severity**.
+The **Risk** of a **Product**, a **System** or an **Environment** without a **Product** on one day, counted per type and **Severity**.
 _Avoid_: Snapshot, History
 
 **Trend**:
-The course of the **Daily Counts** of a **Product**, a **System** or several of them together.
+The course of the **Daily Counts** of a **Product**, a **System**, an **Environment** without a **Product**, or several of them together.
 _Avoid_: Chart, History
 
 ### Alarm

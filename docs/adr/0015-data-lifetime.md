@@ -4,7 +4,7 @@ Feature branches are short-lived. On them, what matters is the current state and
 
 Inventory, scan and findings belong to the commit or image version, not to the branch. A commit stays as long as something needs it: as the tip of a branch or its predecessor, or because a stored image version was built from it; then it stays even without its branch. The nightly run deletes older commits, including those of the default branch, and with them any inventory nothing uses anymore.
 
-An image version stays as long as it is in the latest environment report of an environment or part of the next state, and for one more period after that. An environment that has sent no environment report for one period disappears; of each environment only the latest environment report is kept. Daily counts are kept for good. Products and systems are deleted only by people.
+An image version stays as long as it is in the latest environment report of an environment or part of the next state, and for one more period after that. An environment that has sent no environment report for one period disappears; of each environment only the latest environment report is kept. Daily counts of products and systems are kept for good, those of an environment disappear with it. Products and systems are deleted only by people.
 
 ## Considered Options
 

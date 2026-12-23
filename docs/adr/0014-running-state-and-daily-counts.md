@@ -6,9 +6,9 @@ Most products run within minutes of a merge: built from the default branch, tagg
 
 A reporter sends an environment report for every environment at least daily, listing the digests of the running image versions, even when nothing changed. CI uploads the SBOM of each image version it builds together with digest and commit. Through the digest, Trivista finds the commit of a reported image version built by CI, and with it the commit's inventory and scan; the OCI label `org.opencontainers.image.revision` is only a fallback when CI sends no commit. A third-party image version has only its own inventory and scan.
 
-The answer to an environment report lists, per digest, whether the SBOM or the scan is missing. The reporter generates and uploads those, mostly for third-party images; they belong to the owner of its service account. The reporter cannot fix a missing commit of an image version built by CI. Missing parts, an environment without an environment report and an environment report older than two days show up in the UI as gaps instead of silently falling back to the default branch.
+The answer to an environment report lists, per digest, whether the SBOM or the scan is missing. The reporter generates and uploads those, mostly for third-party images; they belong to the owner of its service account. The reporter cannot fix a missing commit of an image version built by CI. Missing parts, an environment without an environment report, an environment report older than two days and a report naming a product that does not exist show up in the UI as gaps instead of silently falling back to the default branch.
 
-An environment report can assign its environment to a product, but only to a product of the owner of its service account; a product it names that does not exist yet is created there (ADR 0012). An assignment made in Trivista overrides the environment report, including all later ones. An environment without an assignment belongs only to the system. Third-party images in a product's environment count towards that product's risk, those in shared environments towards the system's.
+An environment report can assign its environment to a product, but only to an existing product of the owner of its service account (ADR 0012); naming one that does not exist leaves the environment with the system until a later report finds it. An assignment made in Trivista overrides the environment report, including all later ones. An environment without an assignment belongs only to the system. Third-party images in a product's environment count towards that product's risk, those in environments without a product towards the system's; an image version running in both counts for both.
 
 ## Risk
 
@@ -18,11 +18,11 @@ The next state is the running state with the image versions built from the produ
 
 ## Daily counts and trend
 
-Every night after the evaluation, Trivista stores the daily count of every product and every system: the number of findings per type and severity, and whether it comes from the running or the next state. The trend reads only these rows; daily counts are kept for good. A quarter costs 90 small rows per product.
+Every night after the evaluation, Trivista stores the daily count of every product, every system and every environment without a product: the number of findings per type and severity, and for products whether it comes from the running or the next state. The trend reads only these rows; daily counts are kept for good. A quarter costs 90 small rows per product. The system page shows the trend per environment, so the lifecycle of a shared service such as PocketID or Postgres stays visible without making it a product.
 
 ## Alarm
 
-After every evaluation, a mail goes to the alarm address when the risk of a product or system gains a finding that is `CRITICAL` and not ignored, or listed in the KEV catalog, and for which no alarm has been raised yet.
+After every evaluation, a mail goes to the alarm address when the risk of a product or system gains a finding that is `CRITICAL` and not ignored, or listed in the KEV catalog, and for which no alarm has been raised yet. Environments without a product alarm through their system; they have no alarm address of their own.
 
 ## Considered Options
 
