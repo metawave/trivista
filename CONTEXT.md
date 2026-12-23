@@ -1,173 +1,173 @@
 # Trivista
 
-Zeigt pro Software, welche Risiken in ihrem Source, ihren Images und den Umgebungen stecken, in denen sie läuft, und ob diese Risiken über die Zeit steigen oder sinken.
+Shows for each product which risks sit in its source, its images and the environments it runs in, and whether these risks rise or fall over time.
 
 ## Language
 
-### Software und Source
+### Product and source
 
-**Software**:
-Eine App, ein Service oder eine Library mit eigenem Lebenszyklus, deren Risiko Trivista zeigt: ihre **Repos**, die daraus gebauten **Images** und die **Umgebungen**, in denen sie läuft. Gehört einem **Owner**.
-_Avoid_: Project, Projekt, Application, Product
+**Product**:
+An app, service or library with its own lifecycle whose risk Trivista shows: its **Repos**, the **Images** built from them and the **Environments** it runs in. Belongs to an **Owner**.
+_Avoid_: Project, Software, Application, App
 
 **Repo**:
-Ein Git-Repository einer **Software**.
+A Git repository of a **Product**.
 _Avoid_: Repository, Codebase
 
 **Branch**:
-Ein Branch eines **Repos**. Ein **Inaktiver Branch** verschwindet aus Trivista.
+A branch of a **Repo**. An **Inactive Branch** disappears from Trivista.
 _Avoid_: Ref
 
 **Default Branch**:
-Der **Branch** eines **Repos**, aus dem der **Nächste Stand** kommt; verschwindet nie.
-_Avoid_: Main branch, Hauptbranch
+The **Branch** of a **Repo** that the **Next State** comes from; never disappears.
+_Avoid_: Main branch
 
-**Inaktiver Branch**:
-Ein **Branch** ausser dem **Default Branch**, für den seit einer pro **Software** festgelegten Anzahl Tage nichts hochgeladen wurde.
-_Avoid_: Stale branch, Toter Branch
+**Inactive Branch**:
+A **Branch** other than the **Default Branch** that has had no upload for a number of days set per **Product**.
+_Avoid_: Stale branch, Dead branch
 
 **Commit**:
-Ein Git-Commit eines **Repos**, hochgeladen auf einem **Branch**; kann ein **Inventar** und einen **Scan** haben. Hält eine **Image-Version** ihn, bleibt er auch ohne seinen **Branch**.
+A Git commit of a **Repo**, uploaded on a **Branch**; can have an **Inventory** and a **Scan**. While an **Image Version** holds it, it stays even without its **Branch**.
 _Avoid_: Revision, SHA
 
-### Images und Laufzeit
+### Images and runtime
 
 **Image**:
-Ein Container-Image, identifiziert durch seinen Namen samt Registry, ohne Tag und Digest; entweder aus einem **Repo** der **Software** gebaut oder ein **Fremdes Image**.
+A container image, identified by its name including the registry, without tag and digest; either built from a **Repo** of the **Product** or a **Third-party Image**.
 _Avoid_: Container, Artifact
 
-**Image-Version**:
-Ein **Image** mit einem bestimmten Digest; kann ein **Inventar** und einen **Scan** haben. Ist es aus einem **Repo** gebaut, kennt es den **Commit**, aus dem es entstand.
+**Image Version**:
+An **Image** at one digest; can have an **Inventory** and a **Scan**. If built from a **Repo**, it knows the **Commit** it was built from.
 _Avoid_: Tag, Build, Release
 
-**Fremdes Image**:
-Ein **Image**, das nicht aus einem **Repo** der **Software** gebaut wird, etwa Postgres oder Redis.
-_Avoid_: Third-party image, Umsystem
+**Third-party Image**:
+An **Image** that is not built from a **Repo** of the **Product**, such as Postgres or Redis.
+_Avoid_: Foreign image, External image
 
 **System**:
-Eine Laufzeitplattform mit **Umgebungen**, etwa ein Kubernetes-Cluster oder ein Docker-Host. Gehört einem **Owner**.
-_Avoid_: Cluster, Plattform, Infrastruktur
+A runtime platform with **Environments**, such as a Kubernetes cluster or a Docker host. Belongs to an **Owner**.
+_Avoid_: Cluster, Platform, Infrastructure
 
-**Umgebung**:
-Ein benannter Teil eines **Systems**, in dem **Image-Versionen** laufen, etwa ein Namespace oder ein Compose-Projekt. Gehört zu einer **Software** oder, wenn sie geteilt ist, nur zum **System**.
-_Avoid_: Namespace, Environment, Stage, Deployment-Einheit
+**Environment**:
+A named part of a **System** in which **Image Versions** run, such as a namespace or a Compose project. Belongs to a **Product** or, if shared, only to the **System**.
+_Avoid_: Namespace, Stage, Deployment
 
-**Meldung**:
-Die Liste der **Image-Versionen**, die zu einem Zeitpunkt in einer **Umgebung** laufen, gepusht von einem **Melder**.
-_Avoid_: Snapshot, Report, Inventory
+**Runtime Report**:
+The list of **Image Versions** running in an **Environment** at one point in time, pushed by a **Reporter**.
+_Avoid_: Snapshot, Deployment report, Inventory
 
-**Melder**:
-Was **Meldungen** schickt: ein Job im **System**, ein Skript auf dem Host oder ein Deploy-Schritt der CI.
+**Reporter**:
+Whatever sends **Runtime Reports**: a job in the **System**, a script on the host or a deploy step in CI.
 _Avoid_: Agent, Collector
 
-**Laufender Stand**:
-Die **Image-Versionen** der letzten **Meldungen** aller **Umgebungen** einer **Software** mit ihren **Inventaren** und **Scans**, bei eigenen **Images** dazu **Inventar** und **Scan** des **Commits**, aus dem sie gebaut sind. Bestimmt das **Risiko** der **Software**.
+**Running State**:
+The **Image Versions** in the latest **Runtime Reports** of all **Environments** of a **Product** with their **Inventories** and **Scans**, and for its own **Images** also the **Inventory** and **Scan** of the **Commit** they were built from. Determines the **Risk** of the **Product**.
 _Avoid_: Production, Live
 
-**Nächster Stand**:
-Die Spitzen der **Default Branches** einer **Software** und die zuletzt aus ihnen gebauten **Image-Versionen**: was beim nächsten Deployment kommt.
+**Next State**:
+The tips of the **Default Branches** of a **Product** and the **Image Versions** most recently built from them: what the next deployment brings.
 _Avoid_: Staging, Main
 
-### Inventar
+### Inventory
 
 **SBOM**:
-Die Datei im CycloneDX-Format, die Trivy für einen **Commit** oder eine **Image-Version** erzeugt und die CI oder ein **Melder** hochlädt.
-_Avoid_: BOM, Stückliste
+The CycloneDX file that Trivy generates for a **Commit** or an **Image Version** and that CI or a **Reporter** uploads.
+_Avoid_: BOM
 
-**Bestandteil**:
-Ein Paket mit Ökosystem, Name, Version und Lizenz, etwa ein Gem, eine Maven-Library oder ein Debian-Paket; identifiziert durch seine PURL.
-_Avoid_: Component, Dependency, Package, Library
+**Package**:
+A package with ecosystem, name, version and license, such as a gem, a Maven library or a Debian package; identified by its PURL.
+_Avoid_: Component, Library, Dependency
 
-**Abhängigkeit**:
-Die Beziehung, dass ein **Bestandteil** einen anderen braucht; direkt oder transitiv.
-_Avoid_: Dependency, Edge
+**Dependency**:
+The relation that one **Package** needs another; direct or transitive.
+_Avoid_: Edge, Requirement
 
-**Inventar**:
-Die **Bestandteile** und **Abhängigkeiten** eines **Commits** oder einer **Image-Version**, aus deren **SBOM**. **Commits** und **Image-Versionen** mit gleichem Bestand teilen sich ein Inventar.
-_Avoid_: SBOM, BOM, Bestand
+**Inventory**:
+The **Packages** and **Dependencies** of a **Commit** or an **Image Version**, taken from its **SBOM**. **Commits** and **Image Versions** with the same contents share one Inventory.
+_Avoid_: SBOM, BOM, Bill of materials
 
-**Inventar-Diff**:
-Die **Bestandteile**, die zwischen zwei **Inventaren** hinzugekommen, weggefallen oder in anderer Version vorhanden sind.
+**Inventory Diff**:
+The **Packages** that were added, removed or changed version between two **Inventories**.
 _Avoid_: Dependency diff, Changeset
 
 ### Findings
 
 **Finding**:
-Ein Risiko vom Typ Vulnerability, Misconfiguration, Secret oder License.
+A risk of type vulnerability, misconfiguration, secret or license.
 _Avoid_: Issue, Alert, Vuln
 
-**Fundort**:
-Wo ein **Finding** auftritt: ein **Bestandteil** in einem **Inventar** bei Vulnerabilities und Licenses, ein Pfad in einem **Commit** oder einer **Image-Version** bei Misconfigurations und Secrets.
-_Avoid_: Occurrence, Location, Target
+**Location**:
+Where a **Finding** occurs: a **Package** in an **Inventory** for vulnerabilities and licenses, a path in a **Commit** or an **Image Version** for misconfigurations and secrets.
+_Avoid_: Occurrence, Target
 
-**Auswertung**:
-Die Prüfung eines **Inventars** gegen die aktuelle Schwachstellen-Datenbank, den **KEV**-Katalog und Trivys Einstufung von Lizenzen; ergibt seine Vulnerability- und License-**Findings**.
-_Avoid_: Rescan, Bewertung, Scan
+**Evaluation**:
+Checking an **Inventory** against the current vulnerability database, the **KEV** catalog and Trivy's classification of licenses; yields its vulnerability and license **Findings**.
+_Avoid_: Rescan, Assessment, Scan
 
 **Scan**:
-Der Trivy-Report eines **Commits** oder einer **Image-Version** mit den Misconfigurations und Secrets, die die CI oder ein **Melder** hochlädt.
-_Avoid_: Report, Run, Auswertung
+The Trivy report of a **Commit** or an **Image Version** with its misconfigurations and secrets, uploaded by CI or a **Reporter**.
+_Avoid_: Report, Run, Evaluation
 
 **Severity**:
-Schweregrad eines **Findings** gemäss Trivy (`CRITICAL`, `HIGH`, `MEDIUM`, `LOW`, `UNKNOWN`).
+The severity of a **Finding** as rated by Trivy (`CRITICAL`, `HIGH`, `MEDIUM`, `LOW`, `UNKNOWN`).
 _Avoid_: Priority, Risk
 
-**Ignore-Regel**:
-Ein Eintrag einer `.trivyignore.yaml` mit Begründung, die mit einer **SBOM** oder einem **Scan** kommt, bei eigenen **Images** und **Commits** aus dem **Repo**; nimmt ein **Finding** bewusst aus. Ein ignoriertes **Finding** bleibt sichtbar, zählt aber nicht zum **Risiko**.
-_Avoid_: Suppression, Exception, Whitelist
+**Ignore Rule**:
+An entry with a justification in a `.trivyignore.yaml` that comes with an **SBOM** or a **Scan**, from the **Repo** for own **Images** and **Commits**; deliberately excludes a **Finding**. An ignored **Finding** stays visible but does not count towards the **Risk**.
+_Avoid_: Suppression, Exception, Allowlist
 
-**Risiko**:
-Die nicht ignorierten **Findings** einer **Software** im **Laufenden Stand**, gezählt pro **Fundort**; ohne **Umgebung** im **Nächsten Stand**. Ein **Bestandteil**, der im Source- und im Image-**Inventar** desselben **Commits** steht, zählt einmal. Das Risiko eines **Systems** sind die **Findings** seiner **Umgebungen** ohne **Software**.
+**Risk**:
+The **Findings** of a **Product** in its **Running State** that are not ignored, counted per **Location**; without an **Environment**, those in its **Next State**. A **Package** in both the source and the image **Inventory** of the same **Commit** counts once. The Risk of a **System** is the **Findings** of its **Environments** without a **Product**.
 _Avoid_: Score, Exposure
 
-**Tagesstand**:
-Das **Risiko** einer **Software** oder eines **Systems** an einem Tag, gezählt pro Typ und **Severity**.
+**Daily Count**:
+The **Risk** of a **Product** or **System** on one day, counted per type and **Severity**.
 _Avoid_: Snapshot, History
 
 **Trend**:
-Der Verlauf der **Tagesstände** einer **Software**, eines **Systems** oder mehrerer davon zusammen.
-_Avoid_: Chart, Historie
+The course of the **Daily Counts** of a **Product**, a **System** or several of them together.
+_Avoid_: Chart, History
 
 ### Alarm
 
 **Alarm**:
-Mail an die **Alarm-Adresse**, wenn das **Risiko** einer **Software** oder eines **Systems** ein **Finding** erhält, das `CRITICAL` und nicht ignoriert ist oder im **KEV**-Katalog steht.
-_Avoid_: Notification, Alert, Benachrichtigung
+A mail to the **Alarm Address** when the **Risk** of a **Product** or **System** gains a **Finding** that is `CRITICAL` and not ignored, or listed in the **KEV** catalog.
+_Avoid_: Notification, Alert
 
-**Alarm-Adresse**:
-E-Mail-Adresse einer **Software** oder eines **Systems** für **Alarme**; ohne sie gibt es keinen **Alarm**.
-_Avoid_: Notification email, Kontakt
+**Alarm Address**:
+The email address of a **Product** or **System** for **Alarms**; without one there is no **Alarm**.
+_Avoid_: Notification email, Contact
 
 **KEV**:
-Der Katalog der Known Exploited Vulnerabilities der CISA: CVEs, die nachweislich ausgenutzt werden.
-_Avoid_: Exploit-Liste
+CISA's catalog of Known Exploited Vulnerabilities: CVEs that are known to be exploited.
+_Avoid_: Exploit list
 
-### Zugriff
+### Access
 
 **User**:
-Eine über OIDC angemeldete Person.
+A person signed in via OIDC.
 _Avoid_: Account, Member
 
 **Group**:
-Eine Gruppe, der ein **User** laut Identity Provider angehört.
+A group a **User** belongs to according to the identity provider.
 _Avoid_: Team
 
 **Owner**:
-Der **User** oder die **Group**, dem eine **Software**, ein **System** oder ein **Service Account** gehört.
+The **User** or **Group** that a **Product**, **System** or **Service Account** belongs to.
 _Avoid_: Creator, Maintainer
 
 **Admin**:
-**User**, der jede **Software**, jedes **System**, jeden **Service Account** und jeden **User** sieht und verwaltet.
+A **User** who sees and manages every **Product**, **System**, **Service Account** and **User**.
 _Avoid_: Superuser, Root
 
 **Visibility**:
-Wer eine **Software** oder ein **System** sehen darf: der **Owner**-**User**, eine **Group** oder alle **User**.
+Who may see a **Product** or **System**: the **Owner** **User**, a **Group** or all **Users**.
 _Avoid_: Permission, Access level
 
 **Service Account**:
-Eine nicht anmeldefähige Identität eines **Owners**, die **Upload Tokens** besitzt; die CI und **Melder** laden damit hoch.
-_Avoid_: Bot, Technical user, Service-User
+An identity of an **Owner** that cannot sign in and holds **Upload Tokens**; CI and **Reporters** upload with it.
+_Avoid_: Bot, Technical user
 
 **Upload Token**:
-Einem **Service Account** zugeordnetes Geheimnis, das nur Uploads von **SBOMs**, **Scans** und **Meldungen** erlaubt.
+A secret of a **Service Account** that only allows uploading **SBOMs**, **Scans** and **Runtime Reports**.
 _Avoid_: API key, PAT

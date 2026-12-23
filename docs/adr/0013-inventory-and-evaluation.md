@@ -1,0 +1,23 @@
+# Inventory per commit and image version; vulnerabilities and licenses only from the evaluation
+
+A code fix rarely changes the packages, a dependency update does; misconfigurations and secrets, on the other hand, can come with any commit. Trivista therefore keeps two sources apart. The inventory of a commit or image version comes from its SBOM and yields vulnerabilities and licenses through the evaluation. The scan of a commit or image version yields misconfigurations and secrets. A scan containing vulnerabilities or licenses is rejected; otherwise they would count twice.
+
+Commits and image versions with the same contents share one inventory. An inventory is stored only when packages or dependencies change, and evaluated once. Packages are identified by their PURL and carry their license. Trivista stores a projection of the SBOM, never the raw file, because SBOMs and reports can contain credentials (for example in repo URLs); the same applies to scans and ignore files.
+
+The evaluation checks an inventory with `trivy sbom --scanners vuln,license` against a dedicated `trivy server`: vulnerabilities against the vulnerability database and the KEV catalog, licenses by Trivy's classification. It runs after every upload and every night for all stored inventories; ADR 0015 keeps only those still needed. A new CVE thus shows up without a new commit. After an upload it also re-evaluates the predecessor, that is the previous uploaded commit of the same branch or the previous image version of the same image, so that the comparison shows only changes in the contents and none in the vulnerability database. The inventory itself stays stored; of the evaluation, only the latest result. The daily counts hold the history (ADR 0014).
+
+Ignore rules arrive as `.trivyignore.yaml` with the SBOM and the scan: from the repo for own commits and images, from the reporter for third-party images. An ignored finding stays visible with its justification but does not count towards the risk.
+
+A commit shows its inventory and findings, along with the inventory diff and the diff of findings against its predecessor: dependency added, CRITICAL seen, dependency updated, CRITICAL fixed. This applies to the commits that ADR 0015 keeps; there is no commit history.
+
+## Considered Options
+
+- Evaluation as a separate scan, one inventory per branch and artifact (ADR 0011): rejected. An upload overwrote the inventory, older states were lost, and every night produced a full scan with all occurrences that the import then had to cap.
+- Vulnerabilities and licenses from the CI scan, as before: rejected. They go stale from the moment of upload and count twice next to the evaluation.
+- Storing the history of findings per evaluation (ADR 0002): rejected. It grew every night and needed retention and a quota; daily counts and diffs answer the questions behind it.
+
+## Consequences
+
+- Supersedes ADR 0011 and the storage of scans and occurrences from ADR 0002. The data minimization of ADR 0003 stays: Trivista stores only what it shows or needs for the evaluation.
+- The source and image SBOM of the same commit complement each other: the image brings the OS packages including the base image, the source for example a bundled npm frontend. A package in both counts once (ADR 0014).
+- Without an SBOM, a commit or image version has no vulnerabilities and licenses; the UI shows the gap.

@@ -1,0 +1,19 @@
+# Feature branches expire, commits live as long as they are needed
+
+Feature branches are short-lived. On them, what matters is the current state and the comparison with the predecessor; that a finding was fixed a month ago no longer matters. Without an integration with Git, Trivista cannot tell whether a branch was deleted. The nightly run therefore deletes inactive branches: branches other than the default branch with no upload for a set period. The period is set per product, 30 days by default; environments without a product use the period of their system.
+
+Inventory, scan and findings belong to the commit or image version, not to the branch. A commit stays as long as something needs it: as the tip of a branch or its predecessor, or because a stored image version was built from it; then it stays even without its branch. The nightly run deletes older commits, including those of the default branch, and with them any inventory nothing uses anymore.
+
+An image version stays as long as it is in the latest runtime report of an environment or part of the next state, and for one more period after that. An environment that has sent no runtime report for one period disappears; of each environment only the latest runtime report is kept. Daily counts are kept for good. Products and systems are deleted only by people.
+
+## Considered Options
+
+- Keeping branches until someone deletes them (ADR 0008): rejected, feature branches stayed forever.
+- Reporting branch deletion through a CI event: deferred, the period is enough. If 30 days get in the way, a CI `delete` event can remove the branch at once.
+- A fixed retention by age as in ADR 0002: rejected. Whether something is needed depends on what refers to it, not on its age.
+
+## Consequences
+
+- A deleted branch whose commit still runs does no harm: the UI shows the commit with its repo.
+- There is no commit history: inventory diff and finding diff exist only between the commits that stay.
+- There is no quota: the amount of data follows from branches, image versions and shared inventories.
