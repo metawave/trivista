@@ -61,7 +61,7 @@ Helpers render the recurring pieces; reach for them before writing markup: `icon
 - `.facts` of `.fact`s (label, value) summarise a record under its head.
 - `.note` explains a rule once, plainly (the Predecessor of a first upload, Risk without Environments).
 - `.flash` (notice), `.flash--alert` (errors, also above form fields) and `.flash--warning`.
-- `.gaplist` lists what is missing, where, what it means for the numbers and who fixes it: an SBOM or Scan of a tip or Image Version, or the Commit of a Default Branch that has none uploaded yet while other Branches have.
+- `.gaplist` lists what is missing, where, what it means for the numbers and who fixes it: an SBOM or Scan of a tip or Image Version, or the Commit of a Default Branch that has none while other Branches have one.
 - `.chip` for groups (`group_chip`), `.tag` for labels such as Default Branch, Admin and Third-party, `.kev` for KEV.
 - An Image Version reads as the last part of its Image's name and the first 12 hex digits of its digest, `web@4f2a91c8e0b1` (`image_version_label`), with the full reference as its title; a Commit as the first 12 of its hash. The base OS (`base_os`) shows its change against the Predecessor like a version change, `~ alpine 3.18.0 → 3.19.0`.
 - Forms that change data keep regular fields with a visible label: a `.form` of `.field`s (label, control, optional `.field__hint`) and a `.form-row` for fields beside their button. Deleting what has a name (a Product) sits in its own `.panel--danger` with a `.title-danger` heading and asks to type the name; smaller deletions (revoking an Upload Token, deleting a Service Account) ask through `turbo_confirm`. A secret shown once sits in a `.token-secret` under a `.flash--warning`.

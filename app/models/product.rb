@@ -29,8 +29,9 @@ class Product < ApplicationRecord
     [ known.filter_map { it.default_branch&.tip }, releasable.latest_per_image.to_a ]
   end
 
-  # A default branch without an uploaded commit while other branches have one, as after an image built from main
-  # before main's commit upload, leaves the source part of the next state unknown: a gap of its repo.
+  # A default branch without a commit while other branches have one, as after an image built from main before main's
+  # commit upload or once main's commit moved to another branch, leaves the source part of the next state unknown: a
+  # gap of its repo.
   def risk
     Risk.new(*next_state, repos.includes(:branches).select { it.branches.any? && it.default_branch&.tip.nil? })
   end

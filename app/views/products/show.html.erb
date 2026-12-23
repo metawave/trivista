@@ -132,7 +132,7 @@
             <% repo = record.is_a?(Repo) ? record : (record.is_a?(Commit) ? record.repo : record.commit.repo) %>
             <li>
               <% if record.is_a?(Repo) %>
-                <span><%= gap("No Commit") %> Default Branch <span class="mono"><%= repo.default_branch_name %></span> in <span class="mono"><%= repo.name %></span>: no Commit uploaded yet</span>
+                <span><%= gap("No Commit") %> Default Branch <span class="mono"><%= repo.default_branch_name %></span> in <span class="mono"><%= repo.name %></span> has no Commit.</span>
               <% elsif record.is_a?(Commit) %>
                 <span><%= gap("No #{missing}") %> Commit <%= link_to short_sha(record), record, class: "mono" %>, tip of <span class="mono"><%= record.branch.name %></span> in <span class="mono"><%= repo.name %></span></span>
               <% else %>
