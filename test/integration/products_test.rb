@@ -106,7 +106,7 @@ class ProductsTest < ActionDispatch::IntegrationTest
 
     # The scan has two secrets and one that its ignore file ignores. Both default branch tips share the scan and count
     # it twice; the feature branch does not count.
-    risk = products(:shop).risk
+    risk = products(:shop).risk.by_kind
     assert_equal 4, risk[[ "secret", "CRITICAL" ]]
     assert_equal({ [ "misconfiguration", "HIGH" ] => 4 }, risk.select { |(kind, _), _| kind == "misconfiguration" })
     vulnerabilities = Finding.where(evaluation: Commit.find_by!(sha: sha("a")).evaluation, kind: "vulnerability")
@@ -114,6 +114,9 @@ class ProductsTest < ActionDispatch::IntegrationTest
     assert_equal vulnerabilities.where(ignored: false).group(:severity).count.transform_values { it * 2 },
       risk.filter_map { |(kind, severity), count| [ severity, count ] if kind == "vulnerability" }.to_h
     assert_select "tr", text: /Secrets\s+CCRITICAL 4(?!\d)/
+    fixable = vulnerabilities.where(ignored: false, severity: %w[CRITICAL HIGH]).where.not(fixed_version: nil)
+    assert vulnerabilities.where(ignored: true, severity: %w[CRITICAL HIGH]).where.not(fixed_version: nil).exists?
+    assert_equal fixable.count * 2, products(:shop).risk.fixable
   end
 
   test "the product page lists repos with their branches and tips, the default branch first" do

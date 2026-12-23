@@ -3,7 +3,8 @@
 class Inventory < ApplicationRecord
   Package = Data.define(:ecosystem, :name, :version, :licenses, :purl, :direct)
   # An entry of the inventory diff: no versions before means added, none after removed (CONTEXT.md: Inventory Diff).
-  Change = Data.define(:ecosystem, :name, :before, :after)
+  # Direct when the root needs it, after the change or, if removed, before.
+  Change = Data.define(:ecosystem, :name, :before, :after, :direct)
 
   belongs_to :owner
   has_many :evaluations
@@ -36,7 +37,7 @@ class Inventory < ApplicationRecord
     before, after = [ other, self ].map { |inventory| inventory.packages.group_by { [ it.ecosystem.to_s, it.name ] } }
     (before.keys | after.keys).sort.filter_map do |key|
       versions = [ before, after ].map { it.fetch(key, []).map { it.version.to_s }.sort }
-      Change.new(*key, *versions) unless versions.first == versions.last
+      Change.new(*key, *versions, (after[key] || before[key]).any?(&:direct)) unless versions.first == versions.last
     end
   end
 end

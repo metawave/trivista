@@ -14,7 +14,7 @@
       <span class="muted">Repos, images and environments appear here with the uploads of CI and reporters.</span>
     </div>
   <% else %>
-    <% risk = @product.risk %>
+    <% risk = @product.risk.by_kind %>
     <section class="panel">
       <div class="panel__head panel__head--stack">
         <h2>Risk</h2>
