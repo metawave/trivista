@@ -112,4 +112,22 @@ class CommitsTest < ActionDispatch::IntegrationTest
     assert_select "tr", text: /legacy.*transitive/m, count: 0
     assert_select "tr", text: /lodash.*4\.17\.15.*transitive/m
   end
+
+  # CONTEXT.md: Commit. An image version can name its commit before CI uploads it, and keeps it after its branch is gone.
+  test "a commit on no branch says why" do
+    commit = upload_image(digest("a"), commit: sha("a")).commit
+    sign_in_as users(:dave)
+
+    get commit_path(commit)
+
+    assert_response :success
+    assert_select ".eyebrow", text: /On no Branch/
+    assert_select ".eyebrow", text: /Uploaded/, count: 0
+    assert_select ".verdict__sub", text: /Not uploaded yet/
+
+    upload(sha("a"), branch: "feature")
+    commit.reload.branch.destroy!
+    get commit_path(commit)
+    assert_select ".verdict__sub", text: /Its Branch is gone; an Image Version built from it keeps it\./
+  end
 end

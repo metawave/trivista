@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_23_170000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_23_180000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -24,13 +24,13 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_23_170000) do
 
   create_table "commits", force: :cascade do |t|
     t.bigint "repo_id", null: false
-    t.bigint "branch_id", null: false
+    t.bigint "branch_id"
     t.bigint "predecessor_id"
     t.bigint "service_account_id"
     t.bigint "evaluation_id"
     t.bigint "scan_id"
     t.string "sha", null: false
-    t.datetime "uploaded_at", null: false
+    t.datetime "uploaded_at"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.index ["branch_id"], name: "index_commits_on_branch_id"
@@ -72,6 +72,33 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_23_170000) do
     t.index ["scan_id"], name: "index_findings_on_scan_id"
     t.check_constraint "evaluation_id IS NOT NULL AND scan_id IS NULL AND (kind::text = ANY (ARRAY['vulnerability'::character varying, 'license'::character varying]::text[])) OR scan_id IS NOT NULL AND evaluation_id IS NULL AND (kind::text = ANY (ARRAY['misconfiguration'::character varying, 'secret'::character varying]::text[]))", name: "findings_kind_fits_source"
     t.check_constraint "severity::text = ANY (ARRAY['CRITICAL'::character varying, 'HIGH'::character varying, 'MEDIUM'::character varying, 'LOW'::character varying, 'UNKNOWN'::character varying]::text[])", name: "findings_severity_known"
+  end
+
+  create_table "image_versions", force: :cascade do |t|
+    t.bigint "image_id", null: false
+    t.bigint "commit_id"
+    t.bigint "predecessor_id"
+    t.bigint "service_account_id"
+    t.bigint "evaluation_id"
+    t.bigint "scan_id"
+    t.string "digest", null: false
+    t.datetime "uploaded_at", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["commit_id"], name: "index_image_versions_on_commit_id"
+    t.index ["evaluation_id"], name: "index_image_versions_on_evaluation_id"
+    t.index ["image_id", "digest"], name: "index_image_versions_on_image_id_and_digest", unique: true
+    t.index ["predecessor_id"], name: "index_image_versions_on_predecessor_id"
+    t.index ["scan_id"], name: "index_image_versions_on_scan_id"
+    t.index ["service_account_id"], name: "index_image_versions_on_service_account_id"
+  end
+
+  create_table "images", force: :cascade do |t|
+    t.bigint "product_id", null: false
+    t.string "name", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["product_id", "name"], name: "index_images_on_product_id_and_name", unique: true
   end
 
   create_table "inventories", force: :cascade do |t|
@@ -335,6 +362,13 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_23_170000) do
   add_foreign_key "evaluations", "inventories", on_delete: :cascade
   add_foreign_key "findings", "evaluations", on_delete: :cascade
   add_foreign_key "findings", "scans", on_delete: :cascade
+  add_foreign_key "image_versions", "commits"
+  add_foreign_key "image_versions", "evaluations"
+  add_foreign_key "image_versions", "image_versions", column: "predecessor_id", on_delete: :nullify
+  add_foreign_key "image_versions", "images", on_delete: :cascade
+  add_foreign_key "image_versions", "scans"
+  add_foreign_key "image_versions", "service_accounts", on_delete: :nullify
+  add_foreign_key "images", "products", on_delete: :cascade
   add_foreign_key "inventories", "owners"
   add_foreign_key "owners", "users"
   add_foreign_key "products", "owners"

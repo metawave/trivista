@@ -35,11 +35,10 @@
     <div class="grid">
       <section class="panel span-2" aria-labelledby="findings-h">
         <header class="panel__head"><h2 id="findings-h">CRITICAL and HIGH in the Next State</h2><p>Ignored Findings last, with their Ignore Rule</p></header>
-        <% commits = @risk.commits.index_by(&:id) %>
+        <% commits, versions = @risk.commits.index_by(&:id), @risk.image_versions.index_by(&:id) %>
         <% if (findings = @risk.heavy_findings.to_a).any? %>
           <%= stacked_table "Finding", "Type", "Package or path", "Location" do %>
             <% findings.each do |finding| %>
-              <% commit = commits.fetch(finding.commit_id) %>
               <%= table_row class: ("is-ignored" if finding.ignored) do %>
                 <%= table_cell tag.div(severity_pill(finding.severity) + finding_identifier(finding), class: "line") %>
                 <%= table_cell finding.kind, class: "small" %>
@@ -48,7 +47,10 @@
                   <% if finding.ignored %><div class="small">Ignore Rule: <%= finding.ignore_statement || "no statement" %></div>
                   <% elsif finding.fixed_version %><div class="small muted">fixed in <span class="mono"><%= finding.fixed_version %></span></div><% end %>
                 <% end %>
-                <%= table_cell label: "Location", class: "small" do %>Commit <%= link_to short_sha(commit), commit, class: "mono" %> in <span class="mono"><%= commit.repo.name %></span><% end %>
+                <%= table_cell label: "Location", class: "small" do %>
+                  <% if (commit = commits[finding.commit_id]) %>Commit <%= link_to short_sha(commit), commit, class: "mono" %> in <span class="mono"><%= commit.repo.name %></span>
+                  <% else %>Image Version <%= image_version_label(versions.fetch(finding.image_version_id)) %><% end %>
+                <% end %>
               <% end %>
             <% end %>
           <% end %>

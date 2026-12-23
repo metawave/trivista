@@ -22,4 +22,10 @@ class Repo < ApplicationRecord
   def find_or_create_branch!(name)
     branches.find_by(name:) || branches.create_or_find_by!(name:)
   end
+
+  # An image version names the commit it was built from; one CI has not uploaded yet comes into being without a
+  # branch. Under the repo's lock, as commit uploads find their commit, so that both find the same one.
+  def find_or_create_commit!(sha)
+    with_lock { commits.find_or_create_by!(sha:) }
+  end
 end

@@ -27,7 +27,7 @@ A **Branch** other than the **Default Branch** that has had no upload for a numb
 _Avoid_: Stale branch, Dead branch
 
 **Commit**:
-A Git commit of a **Repo**, uploaded on a **Branch**; can have an **Inventory** and a **Scan**. While an **Image Version** holds it, it stays even without its **Branch**.
+A Git commit of a **Repo**, uploaded on a **Branch**; can have an **Inventory** and a **Scan**. While an **Image Version** holds it, it stays even without its **Branch**; one that an **Image Version** names before CI uploads it has no **Branch** yet.
 _Avoid_: Revision, SHA
 
 ### Images and runtime
@@ -69,7 +69,7 @@ The **Image Versions** in the latest **Environment Reports** of all **Environmen
 _Avoid_: Production, Live
 
 **Next State**:
-What the next deployment brings: the tips of the **Default Branches** of a **Product**, the **Image Versions** most recently built from them, whether they run yet or not, except those of **Inactive Images**, and the **Third-party Images** of its **Environments** as they run.
+What the next deployment brings: the tips of the **Default Branches** of a **Product**, of each **Image** the **Image Version** most recently built from one of them, whether it runs yet or not, except those of **Inactive Images**, and the **Third-party Images** of its **Environments** as they run.
 _Avoid_: Staging, Main
 
 ### Inventory

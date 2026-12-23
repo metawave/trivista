@@ -119,6 +119,17 @@ class ProductsTest < ActionDispatch::IntegrationTest
     assert_equal fixable.count * 2, products(:shop).risk.fixable
   end
 
+  test "the image versions of the next state count in the risk, their findings with their location" do
+    upload(sha("a"), scan: "scan.json").evaluation.evaluate!
+    upload_image(digest("a"), commit: sha("a"), scan: "scan-image.json").evaluation.evaluate!
+    sign_in_as users(:dave)
+
+    get product_path(products(:shop))
+
+    assert_select "td[data-label=Location]", text: /Image Version web@aaaaaaaaaaaa/
+    assert_select "td[data-label=Location]", text: /Commit aaaaaaaaaaaa in web/
+  end
+
   # Never a zero that is not one: without an SBOM the fixable and ignored vulnerabilities are unknown.
   test "fixable and ignored are lower bounds while part of the risk is unknown" do
     upload(sha("a"), sbom: nil, scan: "scan.json")

@@ -18,3 +18,46 @@ class RiskTest < ActiveSupport::TestCase
     assert_not risk.partial?("misconfiguration")
   end
 end
+
+class NextStateRiskTest < ActiveSupport::TestCase
+  # CONTEXT.md: Next State. Without environments, third-party images do not count yet: they count as they run.
+  test "the next state adds, of each image, the version most recently built from a default branch tip" do
+    tip = upload(sha("a"))
+    upload_image(digest("a"), commit: sha("a"))
+    latest = upload_image(digest("b"), commit: sha("a"), sbom: "sbom-alpine-updated.cdx.json")
+    worker = upload_image(digest("c"), image: "registry.example.com/shop/worker", commit: sha("a"))
+    upload(sha("b"), branch: "feature")
+    upload_image(digest("d"), commit: sha("b"))
+    upload_image(digest("e"), image: "docker.io/library/redis")
+
+    commits, versions = products(:shop).next_state
+
+    assert_equal [ tip ], commits
+    assert_equal [ latest, worker ].sort_by(&:id), versions.sort_by(&:id)
+
+    upload(sha("f"))
+    assert_empty products(:shop).next_state.last, "a tip that no image was built from yet brings none"
+  end
+
+  # CONTEXT.md: Risk. Per location: the same finding in two images counts twice, a package in both the source and the
+  # image inventory of the same commit once.
+  test "a package in both the source and the image inventory of the same commit counts once" do
+    commit = upload(sha("a"))
+    same_packages = upload_image(digest("a"), commit: sha("a"), sbom: "sbom.cdx.json", ignore: "trivyignore.yaml")
+    web = upload_image(digest("b"), image: "registry.example.com/shop/web-os", commit: sha("a"))
+    worker = upload_image(digest("c"), image: "registry.example.com/shop/worker", commit: sha("a"))
+    [ commit, same_packages, web ].map(&:evaluation).uniq.each(&:evaluate!)
+
+    source = Risk.new([ commit ])
+    image = Risk.new([], [ web ])
+    assert source.by_kind.any? && image.by_kind.any?
+    assert Risk.new([], [ same_packages ]).ignored.positive?
+
+    risk = Risk.new([ commit ], [ same_packages, web, worker ])
+    expected = image.by_kind.each_with_object(source.by_kind.dup) { |(key, count), sums| sums[key] = sums.fetch(key, 0) + 2 * count }
+    assert_equal expected, risk.by_kind
+    assert_equal source.fixable + 2 * image.fixable, risk.fixable
+    assert_equal source.ignored, risk.ignored
+    assert_equal [ commit.id ], risk.heavy_findings.where(identifier: "CVE-2021-44228").map(&:commit_id)
+  end
+end

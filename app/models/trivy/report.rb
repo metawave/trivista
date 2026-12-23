@@ -13,12 +13,18 @@ class Trivy::Report
     report = object(parse_json(json))
     raise Trivy::UnsupportedFile, "only Trivy JSON reports with SchemaVersion 2 are accepted" unless report["SchemaVersion"] == 2
 
+    # An image scan starts targets with the scanned reference, whose tag or digest differs from build to build; the
+    # image name in its place keeps the findings of image versions with the same contents the same.
+    if report["ArtifactType"] == "container_image" && (@scanned = string(report["ArtifactName"]))
+      @image = Image.name_of(@scanned)
+    end
     @findings = list(report["Results"]).flat_map { findings_of(object(it)) }
   end
 
   private
     def findings_of(result)
       target = string(result["Target"]) || invalid
+      target = @image + target.delete_prefix(@scanned) if @image && target.start_with?(@scanned)
       reported = KINDS.flat_map { |list, kind| list(result[list]).filter_map { finding(kind, object(it), target) } }
       # Other statuses come from VEX documents, which Trivista does not take over.
       ignored = list(result["ExperimentalModifiedFindings"]).filter_map do |modified|

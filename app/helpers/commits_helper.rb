@@ -46,13 +46,12 @@ module CommitsHelper
     if predecessor
       parts << "Vulnerabilities and licenses not compared: #{missing_sides(commit)}." if commit.scans_compared? && !commit.evaluations_compared?
       parts << "Misconfigurations and secrets not compared: #{missing_sides(commit)}." if commit.evaluations_compared? && !commit.scans_compared?
-      relation = predecessor.branch == commit.branch ? "the previous upload of this Branch" : "the tip of #{predecessor.branch.name} when this Branch was first uploaded"
       lead =
         if (changes = commit.inventory_diff) then "#{package_change(changes)}, compared with "
         elsif commit.evaluations_compared? || commit.scans_compared? then "Compared with "
         else "Predecessor "
         end
-      parts << safe_join([ lead, link_to(short_sha(predecessor), predecessor, class: "mono"), ", #{relation}." ])
+      parts << safe_join([ lead, link_to(short_sha(predecessor), predecessor, class: "mono"), ", #{predecessor_relation(commit)}." ])
     end
     parts << commit_place(commit)
     safe_join(parts, " ")
@@ -95,8 +94,19 @@ module CommitsHelper
     safe_join([ findings_delta(appeared.map(&:severity).tally, disappeared.map(&:severity).tally, none: unknown.any? ? "No change known" : "No change"), *unknown ], " ")
   end
 
+  # Why the predecessor is that one.
+  def predecessor_relation(commit, short: false)
+    predecessor = commit.predecessor
+    if predecessor.branch.nil? then short ? "no Branch" : "no longer on a Branch"
+    elsif predecessor.branch == commit.branch then short ? "previous upload" : "the previous upload of this Branch"
+    else short ? "tip of #{predecessor.branch.name}" : "the tip of #{predecessor.branch.name} when this Branch was first uploaded"
+    end
+  end
+
   def commit_place(commit)
-    if commit.branch.tip != commit then "No longer the tip of #{commit.branch.name}."
+    if commit.branch.nil?
+      commit.uploaded_at ? "Its Branch is gone; an Image Version built from it keeps it." : "Not uploaded yet: an Image Version built from it names it, and CI's upload lands it on its Branch."
+    elsif commit.branch.tip != commit then "No longer the tip of #{commit.branch.name}."
     elsif commit.branch == commit.repo.default_branch then "In the Next State: the tip of the Default Branch."
     else "Only on its Branch, not in the Next State."
     end

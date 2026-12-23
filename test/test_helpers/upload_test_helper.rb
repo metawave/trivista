@@ -4,10 +4,22 @@ module UploadTestHelper
     character * 40
   end
 
+  # A sha256 image digest made of one repeated character.
+  def digest(character)
+    "sha256:#{character * 64}"
+  end
+
   # Uploads Trivy fixtures from test/fixtures/files/trivy for a commit, as the upload API does.
   def upload(sha, branch: "main", sbom: "sbom.cdx.json", ignore: nil, scan: nil, product: "shop", repo: "web", service_account: service_accounts(:shop_ci))
     files = { sbom:, ignore:, scan: }.transform_values { file_fixture("trivy/#{it}").read if it }
     Commit.upload!(service_account:, product:, repo:, branch:, sha:, **files)
+  end
+
+  # Uploads Trivy fixtures for an image version, built from the commit of the repo if one is given.
+  def upload_image(digest, image: "registry.example.com/shop/web", commit: nil, repo: ("web" if commit), sbom: "sbom-alpine.cdx.json", ignore: nil,
+    scan: nil, product: "shop", service_account: service_accounts(:shop_ci))
+    files = { sbom:, ignore:, scan: }.transform_values { file_fixture("trivy/#{it}").read if it }
+    ImageVersion.upload!(service_account:, product:, image:, digest:, repo:, commit:, **files)
   end
 end
 

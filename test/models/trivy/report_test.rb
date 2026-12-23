@@ -58,6 +58,17 @@ class Trivy::ReportTest < ActiveSupport::TestCase
     ], Trivy::Report.new(report.to_json).findings
   end
 
+  # The scanned reference carries the build's tag or digest; findings of image versions with the same contents stay
+  # the same without it, as their scans do.
+  test "an image scan names the image without tag and digest in its targets" do
+    report = file_fixture("trivy/scan-image.json").read
+    pinned = report.gsub("alpine:3.18.0", "registry.example.com/alpine:3.18.0@sha256:#{"c" * 64}")
+
+    assert_equal [ [ "DS-0002", "HIGH", "alpine" ], [ "DS-0026", "LOW", "alpine" ] ], Trivy::Report.new(report).findings.map { it.values_at(:identifier, :severity, :target) }
+    assert_equal [ "registry.example.com/alpine" ], Trivy::Report.new(pinned).findings.pluck(:target).uniq
+    assert_equal [ "Dockerfile", "config/settings.env" ], Trivy::Report.new(fixture).findings.pluck(:target).uniq.sort
+  end
+
   test "accepts only reports with SchemaVersion 2 and rejects unreadable ones" do
     assert_raises(Trivy::UnsupportedFile) { Trivy::Report.new({ "SchemaVersion" => 1 }.to_json) }
     assert_raises(Trivy::InvalidFile) { Trivy::Report.new("not json") }

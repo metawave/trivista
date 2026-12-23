@@ -1,6 +1,7 @@
 class Product < ApplicationRecord
   belongs_to :owner
   has_many :repos
+  has_many :images
 
   enum :visibility, %w[user group public].index_by(&:itself), prefix: :visible_to, validate: true
 
@@ -17,19 +18,26 @@ class Product < ApplicationRecord
   # For a group's product, group visibility means its own group.
   before_validation { self.visibility_group = nil unless visible_to_group? && owner&.user }
 
-  # Without environments, the risk of a product comes from its next state: the tips of its default branches; images
-  # join it with slice 3 of the rebuild, environments with slice 4 (CONTEXT.md: Risk, Next State).
+  # Without environments, the risk of a product comes from its next state: the tips of its default branches and, of
+  # each image, the image version most recently built from one of them; environments join it with slice 4, and with
+  # them the third-party images as they run (CONTEXT.md: Risk, Next State).
   def next_state
-    repos.includes(:branches).filter_map { it.default_branch&.tip }
+    commits = repos.includes(:branches).filter_map { it.default_branch&.tip }
+    [ commits, ImageVersion.where(commit: commits).latest_per_image.to_a ]
   end
 
   def risk
-    Risk.new(next_state)
+    Risk.new(*next_state)
   end
 
-  # CI names the repo with every upload; parallel first uploads race for the name like products do (ADR 0020).
+  # CI names the repo and the image with every upload; parallel first uploads race for the name like products do
+  # (ADR 0020).
   def find_or_create_repo!(name)
     repos.find_by(name:) || repos.create_or_find_by!(name:)
+  end
+
+  def find_or_create_image!(name)
+    images.find_by(name:) || images.create_or_find_by!(name:)
   end
 
   private
