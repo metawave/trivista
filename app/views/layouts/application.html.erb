@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<%= tag.html lang: "en", data: { theme: } do %>
   <head>
     <title><%= content_for(:title) || "Trivista" %></title>
     <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -24,24 +24,35 @@
   </head>
 
   <body>
-    <% if authenticated? %>
-      <header class="app-header">
-        <div class="app-header__inner">
-          <div class="app-header__start">
-            <%= link_to root_path, class: "brand" do %><%= logo %>Trivista<% end %>
-            <nav class="main-nav" aria-label="Main">
-              <%= nav_link "Products", root_path, active: controller_name == "products" %>
-              <%= nav_link "Service accounts", service_accounts_path, active: controller_name.in?(%w[service_accounts upload_tokens]) %>
-              <% if Current.user.admin? %><%= nav_link "Users", admin_users_path, active: controller_path.start_with?("admin/") %><% end %>
-            </nav>
-          </div>
-          <div class="app-header__end">
-            <span><%= Current.user.name || Current.user.sub %></span>
-            <%= button_to "Sign out", session_path, method: :delete, class: "btn btn--small" %>
-          </div>
+    <a class="skip" href="#main">Skip to content</a>
+    <header class="top">
+      <div class="top__in">
+        <%= link_to root_path, class: "brand" do %><%= logo %>Trivista<% end %>
+        <% if authenticated? %>
+          <nav class="nav" aria-label="Main">
+            <%= nav_link "Overview", root_path, active: current_page?(root_path) %>
+          </nav>
+        <% end %>
+        <div class="top__end">
+          <%# A full reload, so that <html data-theme> changes too; without script the toggle still works. %>
+          <% { "dark" => "Switch to dark mode", "light" => "Switch to light mode" }.each do |mode, label| %>
+            <%= button_to theme_path, method: :patch, params: { theme: mode }, class: "theme theme--#{mode}", title: label, aria: { label: }, form: { data: { turbo: false } } do %><%= icon(:contrast, size: 18) %><% end %>
+          <% end %>
+          <% if authenticated? %>
+            <details class="menu" data-controller="menu" data-action="keydown.esc@window->menu#escape click@window->menu#outside">
+              <summary aria-label="Account menu for <%= Current.user.name || Current.user.sub %>"><%= Current.user.name || Current.user.sub %> <%= icon(:chevron, size: 12) %></summary>
+              <ul>
+                <li><%= link_to "Service Accounts and Upload Tokens", service_accounts_path %></li>
+                <% if Current.user.admin? %><li><%= link_to "Users", admin_users_path %></li><% end %>
+                <% if theme %><li><%= button_to "Follow the system's appearance", theme_path, method: :patch, form: { data: { turbo: false } } %></li><% end %>
+                <li><hr></li>
+                <li><%= button_to "Sign out", session_path, method: :delete %></li>
+              </ul>
+            </details>
+          <% end %>
         </div>
-      </header>
-    <% end %>
+      </div>
+    </header>
     <% if flash.any? %>
       <div class="flash-area">
         <% flash.each do |type, message| %>
@@ -51,4 +62,4 @@
     <% end %>
     <%= yield %>
   </body>
-</html>
+<% end %>

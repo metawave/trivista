@@ -71,12 +71,6 @@ class Commit < ApplicationRecord
     Finding.where(evaluation_id: [ evaluation_id ].compact).or(Finding.where(scan_id: [ scan_id ].compact))
   end
 
-  # The findings that count, per commit and severity.
-  def self.risk_counts(commits)
-    Finding.counted.of_commits(commits).group("commits.id", :severity).count
-      .each_with_object({}) { |((id, severity), count), counts| (counts[id] ||= {})[severity] = count }
-  end
-
   # The findings that appeared and those that disappeared since the predecessor (CONTEXT.md: Findings Diff), compared
   # only where both commits have them: an evaluated inventory, a scan.
   def findings_diff

@@ -1,161 +1,271 @@
-<% content_for :title, "Design System" %>
-<main class="page">
-  <div>
-    <h1><%= logo(size: 32, background: "#15181d") %> Design System</h1>
-    <p class="note">Rendered from <code>application.css</code> and the view helpers. Rules: <code>docs/design-system.md</code>, canvas sources: <code>docs/design/</code>.</p>
+<% content_for :title, "Design System · Trivista" %>
+<%# Every token, class and markup helper, rendered live with sample data, those of later slices too (docs/design-system.md). %>
+<% spark = ->(values, width, height) { values.each_with_index.map { |value, index| "#{(index * (width - 2.0) / (values.size - 1) + 1).round(1)},#{(height - 3 - value * (height - 6.0) / [ values.max, 5 ].max).round(1)}" }.join(" ") } %>
+<main class="page" id="main">
+  <div class="head">
+    <div>
+      <p class="eyebrow"><b>Design System</b><span>Ledger</span><span>Rules: <code>docs/design-system.md</code></span></p>
+      <h1 class="verdict">Table-first and dense; severity owns the warm colours.</h1>
+      <p class="verdict__sub">Rendered from <code>application.css</code> and the view helpers. The header above is the real one: its button switches between light and dark mode, the cookie keeps the choice.</p>
+    </div>
   </div>
 
-  <section class="panel panel--padded styleguide">
-    <h2>Page head and breadcrumb</h2>
-    <nav class="breadcrumb" aria-label="Breadcrumb">
-      <a href="#">Service accounts</a><span aria-hidden="true">/</span><span class="mono" aria-current="page">shop-ci</span>
-    </nav>
-    <div class="page-head">
-      <div>
-        <h1 class="mono">shop-ci</h1>
-        <p class="page-head__sub"><span>Owner <%= group_chip("trivista-team-a") %></span><span>Visible to all users</span></p>
-      </div>
-      <button type="button" class="btn"><%= icon(:plus) %>New service account</button>
+  <section class="panel" aria-labelledby="color-h">
+    <header class="panel__head"><h2 id="color-h">Colour</h2><p>One token per role, light and dark in one value: <code>light-dark()</code></p></header>
+    <div class="panel__body stack">
+      <% { "Surfaces and text" => %w[bg surface surface-2 hover line border border-strong text text-2 text-3 zero],
+           "Accent" => %w[accent accent-on accent-hover accent-tint accent-line],
+           "Gaps and danger" => %w[warn-ink warn-tint warn-line danger-text danger-tint danger-line],
+           "Severity" => %w[sev-c sev-c-on sev-h sev-h-on sev-m sev-m-on sev-l sev-l-on sev-u sev-u-on],
+           "Charts" => %w[spark] }.each do |group, tokens| %>
+        <div>
+          <h3><%= group %></h3>
+          <div class="swatches">
+            <% tokens.each do |token| %>
+              <div><div class="swatch" style="background: var(--<%= token %>)"></div><code>--<%= token %></code></div>
+            <% end %>
+          </div>
+        </div>
+      <% end %>
     </div>
   </section>
 
-  <section class="panel panel--padded styleguide">
-    <h2>Color</h2>
-    <% { "Neutrals" => %w[bg surface surface-2 line border border-strong text-3 text-2 text chrome chrome-2],
-         "Accent" => %w[accent accent-hover accent-tint accent-line],
-         "Feedback" => %w[danger-text danger-ink danger-tint danger-line warning-ink warning-tint warning-line],
-         "Severity" => %w[sev-critical sev-high sev-medium sev-low sev-unknown] }.each do |group, tokens| %>
-      <div class="styleguide-row">
-        <strong><%= group %></strong>
-        <div class="swatches">
-          <% tokens.each do |token| %>
-            <div><div class="swatch-tile" style="background: var(--<%= token %>)"></div><code>--<%= token %></code></div>
-          <% end %>
+  <section class="panel" aria-labelledby="type-h">
+    <header class="panel__head"><h2 id="type-h">Type</h2><p>IBM Plex Sans for the UI, IBM Plex Mono for what a developer copies</p></header>
+    <div class="panel__body stack">
+      <h1>Heading 24 · moviedb</h1>
+      <p class="verdict">Verdict 22 · Removes 1 HIGH and 2 MEDIUM, brings 1 new MEDIUM.</p>
+      <p class="verdict__sub">Verdict sub 15 · rails 8.0.2 → 8.1.1 and 13 other Packages, compared with a3f9c12, the tip of main.</p>
+      <h2>Panel heading 15 · Findings Diff</h2>
+      <p>Body 14 · Signed in via OIDC. Groups come from the identity provider.</p>
+      <p class="small muted">Small 12 · Counted per Location; ignored Findings stay listed and do not count.</p>
+      <p class="mono">Mono · trivista-users ghcr.io/metawave/trivista@sha256:4f2a91c8 renovate/rails-8.1.x</p>
+    </div>
+  </section>
+
+  <section class="panel" aria-labelledby="head-h">
+    <header class="panel__head"><h2 id="head-h">Page head</h2><p>Breadcrumb, eyebrow, the answer as one sentence, actions or view links</p></header>
+    <div class="panel__body">
+      <div class="head">
+        <div>
+          <nav class="crumbs" aria-label="Breadcrumb example"><a href="#">Overview</a><span aria-hidden="true">/</span><a href="#">moviedb</a><span aria-hidden="true">/</span><span>Repo <span class="mono">moviedb</span></span><span aria-hidden="true">/</span><span class="mono" aria-current="page">renovate/rails-8.1.x</span></nav>
+          <p class="eyebrow"><b>Commit <span class="mono">c7d1e05</span></b><span>Tip of <span class="mono">renovate/rails-8.1.x</span></span><span>Uploaded 22 Dec, 14:08 by <span class="mono">ci-moviedb</span></span></p>
+          <p class="verdict">Removes 1 HIGH and 2 MEDIUM, brings 1 new MEDIUM.</p>
+          <p class="verdict__sub">rails 8.0.2 → 8.1.1 and 13 other Packages, compared with <a class="mono" href="#">a3f9c12</a>, the tip of main when this Branch was first uploaded. Only on its Branch, not in the Next State.</p>
+          <p class="sub"><span>Owner <%= group_chip("trivista-team-a") %></span><span>Visible to all Users</span></p>
         </div>
+        <nav class="filters" aria-label="View example"><a href="#" aria-current="page">Diffs</a><a href="#">Findings · 58</a><a href="#">Inventory · 412 Packages</a></nav>
       </div>
+    </div>
+  </section>
+
+  <section class="panel" aria-labelledby="severity-h">
+    <header class="panel__head"><h2 id="severity-h">Severity</h2><p>The heavier, the more a mark stands out; every mark carries its letter or word, a zero too</p></header>
+    <div class="panel__body stack">
+      <div class="line"><% Finding::SEVERITIES.each do |severity| %><%= severity_pill(severity) %><% end %><span class="kev">KEV</span></div>
+      <div class="line"><% Finding::SEVERITIES.each do |severity| %><%= severity_count(severity, 3, letter: true) %><% end %></div>
+      <div class="line">Summary <%= severity_counts({ "CRITICAL" => 0, "HIGH" => 4, "MEDIUM" => 24, "LOW" => 41 }) %></div>
+      <div class="line">Lower bound, part unknown <%= severity_counts({ "CRITICAL" => 1, "HIGH" => 7, "MEDIUM" => 23, "LOW" => 41 }, partial: true) %></div>
+      <div class="line">With UNKNOWN <%= severity_counts({ "HIGH" => 2, "UNKNOWN" => 1 }) %></div>
+      <div class="line">Unknown, no SBOM <abbr class="unknown" title="Unknown: no SBOM">?</abbr><%= vh(" CRITICAL unknown") %></div>
+    </div>
+  </section>
+
+  <section class="panel" aria-labelledby="changes-h">
+    <header class="panel__head"><h2 id="changes-h">Changes</h2><p>Appeared in the accent, disappeared and changed neutral grey, never netted, never green</p></header>
+    <div class="panel__body stack">
+      <div class="line"><%= findings_delta({ "MEDIUM" => 1 }, { "CRITICAL" => 1, "HIGH" => 3 }) %></div>
+      <div class="line"><%= findings_delta({}, {}) %></div>
+      <p class="diffsum"><span><%= change_mark(:new) %> 1 appeared</span><span><%= change_mark(:gone) %> 3 disappeared</span><span><%= change_mark(:changed) %> 14 changed</span></p>
+      <div class="line"><span class="mono">rails 8.0.2<span class="arrow">→</span>8.1.1</span></div>
+      <div class="line"><span class="trend trend--up">▲ +7 C+H</span><span class="trend trend--down">▼ −4 C+H</span><span class="trend muted">±0 C+H</span></div>
+    </div>
+  </section>
+
+  <section class="panel" aria-labelledby="gaps-h">
+    <header class="panel__head"><h2 id="gaps-h">Gaps, pending and freshness</h2><p>A gap is amber and says what is missing; pending is neutral and needs nobody</p></header>
+    <div class="panel__body stack">
+      <div class="line"><%= gap("No SBOM") %><%= gap("2 gaps") %><%= gap("3 days old · 20 Dec") %><%= pending %><span class="ok"><%= icon(:notice, size: 14) %>Reported 5 h ago</span></div>
+      <div class="line"><span class="fresh"><%= icon(:notice, size: 14) %>Evaluated 03:14<span class="fresh__long">&#160;· vulnerability DB and KEV of 23 Dec</span></span><span class="fresh"><%= gap("Not evaluated yet") %></span></div>
+    </div>
+    <ul class="gaplist">
+      <li><span><%= gap("No SBOM") %> Image Version <span class="mono">docker.io/library/redis@9f3e1d20</span> in <span class="mono">moviedb</span></span><span class="fix">Its vulnerabilities and licenses are missing from the Risk. The Reporter of metawave-k3s uploads the SBOM.</span></li>
+      <li><span><%= gap("No Scan") %> Commit <a class="mono" href="#">2d8b6e1</a>, tip of <span class="mono">main</span> in <span class="mono">trivista</span></span><span class="fix">Its misconfigurations and secrets are missing from the Risk. CI of Repo trivista uploads the Scan.</span></li>
+    </ul>
+  </section>
+
+  <section class="panel" aria-label="Summary example">
+    <div class="facts">
+      <div class="fact"><span class="fact__label">Risk · Running State</span><span class="fact__value"><%= severity_counts({ "CRITICAL" => 1, "HIGH" => 7, "MEDIUM" => 23, "LOW" => 41 }, partial: true) %></span></div>
+      <div class="fact"><span class="fact__label">Next deploy changes</span><span class="fact__value"><%= findings_delta({ "MEDIUM" => 1 }, { "CRITICAL" => 1, "HIGH" => 3 }) %></span></div>
+      <div class="fact"><span class="fact__label">Known exploited · Fixable · Ignored</span><span class="fact__value"><span class="zero">0 KEV</span><span><b>6</b> fixable</span><a href="#">4 ignored</a></span></div>
+      <div class="fact"><span class="fact__label">Data</span><span class="fact__value"><a href="#"><%= gap("1 gap") %></a><span class="small muted">reported 5 h ago</span></span></div>
+    </div>
+  </section>
+
+  <section class="panel" aria-labelledby="table-h">
+    <header class="panel__head">
+      <h2 id="table-h">Table, stacked on phones</h2>
+      <div class="toolbar">
+        <nav class="filters" aria-label="Show example"><span>Show</span><a href="#" aria-current="page">All</a><a href="#">Rising</a><a href="#">With gaps</a></nav>
+        <nav class="filters" aria-label="Sort example"><span>Sort</span><a href="#" aria-current="page">Most severe</a><a href="#">Name</a></nav>
+      </div>
+    </header>
+    <% severities = severities_shown %>
+    <%= stacked_table "Product", *severity_columns(severities), [ "KEV", { class: "num" } ], [ "Fixable", { class: "num" } ], "90 days, C+H", "Next deploy", "Data" do %>
+      <% [ [ "progressia", "marcel", { "CRITICAL" => 2, "HIGH" => 11, "MEDIUM" => 30, "LOW" => 52 }, 1, 9, [ 6, 6, 8, 8, 9, 12, 12, 13 ], {}, false, nil ],
+           [ "moviedb", "marcel", { "CRITICAL" => 1, "HIGH" => 7, "MEDIUM" => 23, "LOW" => 41 }, 0, 6, [ 12, 12, 11, 11, 10, 9, 9, 8 ], [ { "MEDIUM" => 1 }, { "CRITICAL" => 1, "HIGH" => 3 } ], true, "1 gap" ],
+           [ "cookbook", "trivista-family", { "HIGH" => 5, "MEDIUM" => 17, "LOW" => 33 }, 0, 3, [ 2, 2, 3, 3, 3, 4, 5, 5 ], {}, false, nil ] ].each do |name, owner, counts, kev, fixable, series, next_deploy, partial, gaps| %>
+        <%= table_row do %>
+          <%= row_header tag.div(link_to(name, "#", class: "name") + (owner.start_with?("trivista-") ? group_chip(owner) : tag.span(owner, class: "owner")), class: "line") %>
+          <%= severity_cells(counts, severities, partial:) %>
+          <%= table_cell (kev.zero? ? tag.span("0", class: "zero") : tag.span("KEV #{kev}", class: "kev")), class: [ "num", ("is-zero" if kev.zero?) ] %>
+          <%= table_cell fixable, label: "Fixable", class: "num" %>
+          <%= table_cell class: "lead" do %>
+            <div class="line"><svg class="spark" width="112" height="28" viewBox="0 0 112 28" role="img" aria-label="<%= name %>: CRITICAL plus HIGH over 90 days, <%= series.first %> to <%= series.last %>"><title><%= series.first %> to <%= series.last %></title><polygon class="spark__area" points="1,28 <%= spark[series, 112, 28] %> 111,28"/><polyline class="spark__line" points="<%= spark[series, 112, 28] %>"/></svg>
+            <% change = series.last - series.first %><span class="trend <%= change.positive? ? "trend--up" : "trend--down" %>"><%= change.positive? ? "▲ +#{change}" : "▼ −#{change.abs}" %></span></div>
+          <% end %>
+          <%= table_cell (next_deploy.empty? ? tag.span("No change", class: "muted") : findings_delta(*next_deploy)), label: "Next deploy", class: ("is-none" if next_deploy.empty?) %>
+          <%= table_cell (gaps ? link_to(gap(gaps), "#") : tag.span(icon(:notice, size: 14) + "Reported 5 h ago", class: "ok")), class: ("is-ok" unless gaps) %>
+        <% end %>
+      <% end %>
+    <% end %>
+    <div class="panel__foot"><span class="muted">On phones: name and Trend first, then the counts with their letters, then labelled cells; zeros and confirmations drop out, gaps stay.</span></div>
+  </section>
+
+  <section class="panel" aria-labelledby="rows-h">
+    <header class="panel__head"><h2 id="rows-h">Finding rows</h2><p>Sorted by Severity; disappeared and ignored rows grey with their Severity outlined</p></header>
+    <%= stacked_table [ vh("Change") ], "Finding", "Package", "Location" do %>
+      <%= table_row class: "is-new" do %>
+        <%= table_cell change_mark(:new) %>
+        <%= table_cell tag.div(severity_pill("MEDIUM") + link_to("CVE-2026-26044", "#", class: "mono"), class: "line") %>
+        <%= table_cell class: "full" do %><span class="mono">rexml 3.4.0</span><div class="small muted">fixed in <span class="mono">3.4.1</span></div><% end %>
+        <%= table_cell "Commit c7d1e05", label: "Location", class: "small" %>
+      <% end %>
+      <%= table_row class: "is-gone" do %>
+        <%= table_cell change_mark(:gone) %>
+        <%= table_cell tag.div(severity_pill("HIGH") + link_to("CVE-2026-21402", "#", class: "mono"), class: "line") %>
+        <%= table_cell class: "full" do %><span class="mono">actionpack 8.0.2</span><div class="small muted">fixed in <span class="mono">8.0.2.1</span></div><% end %>
+        <%= table_cell "Commit a3f9c12", label: "Location", class: "small" %>
+      <% end %>
+      <%= table_row class: "is-ignored" do %>
+        <%= table_cell %>
+        <%= table_cell tag.div(severity_pill("HIGH") + link_to("CVE-2026-11873", "#", class: "mono"), class: "line") %>
+        <%= table_cell class: "wrap" do %><span class="mono">libldap-2.5-0 2.5.13+dfsg-5</span><div class="small">Ignore Rule: LDAP is not used; the library comes with the base image</div><% end %>
+        <%= table_cell "Image moviedb@7c1e2a9f", label: "Location", class: "small" %>
+      <% end %>
+      <%= table_row class: "is-group" do %><%= table_cell %><%= table_cell "Changed · 14" %><%= table_cell %><%= table_cell %><% end %>
+      <%= table_row do %>
+        <%= table_cell change_mark(:changed) %>
+        <%= table_cell "actionpack", class: "mono" %>
+        <%= table_cell class: "mono" do %>8.0.2<span class="arrow">→</span>8.1.1<% end %>
+        <%= table_cell "transitive", class: "small muted is-none" %>
+      <% end %>
     <% end %>
   </section>
 
-  <section class="panel panel--padded styleguide">
-    <h2>Type</h2>
-    <h1>Display 32 · Products</h1>
-    <h2>Heading 18 · Users</h2>
-    <p>Body 14 · Signed in via OIDC. Groups come from the identity provider.</p>
-    <p class="note">Note 13 · Only groups starting with the prefix count.</p>
-    <p class="mono">Mono · trivista-users ghcr.io/metawave/trivista 4f2a91c8</p>
-  </section>
-
-  <section class="panel panel--padded styleguide">
-    <h2>Chips and badges</h2>
-    <div class="filter-group">
-      <span class="chip">v2.4.1</span><span class="chip chip--fill">trivista-users</span><span class="badge badge--admin">ADMIN</span>
-    </div>
-  </section>
-
-  <section class="panel panel--padded styleguide">
-    <h2>Severity, gaps and diffs</h2>
-    <div class="filter-group">
-      <% Finding::SEVERITIES.each do |severity| %><%= severity_badge(severity) %><% end %>
-      <%= severity_badge("HIGH", outline: true) %>
-    </div>
-    <div class="filter-group">
-      <%= severity_counts("CRITICAL" => 2, "HIGH" => 14, "MEDIUM" => 9, "LOW" => 3, "UNKNOWN" => 1) %>
-      <%= severity_counts({}) %>
-      <%= gap("no scan") %>
-      <span class="diff"><span class="diff__new"><b>+3</b> new</span><span class="diff__gone"><b>−1</b> gone</span><span class="diff__changed">updated</span></span>
-    </div>
-  </section>
-
-  <section class="panel">
-    <nav class="tabs" aria-label="Example">
-      <a class="tab" href="#" aria-current="page">Findings <span class="count">12</span></a><a class="tab" href="#">Diffs</a><a class="tab" href="#">Inventory <span class="count">40</span></a>
-    </nav>
-    <div class="table-scroll">
-      <table class="table">
-        <thead><tr><th>Severity</th><th>Type</th><th>Finding</th><th>Location</th><th>Fixed in</th></tr></thead>
+  <section class="panel" aria-labelledby="chart-h">
+    <header class="panel__head">
+      <h2 id="chart-h">Trend</h2>
+      <nav class="filters" aria-label="Period example"><a href="#" aria-current="page">90 days</a><a href="#">1 year</a></nav>
+    </header>
+    <div class="panel__body">
+      <% critical = [ 2, 2, 2, 2, 2, 1, 1, 1, 1, 1, 1, 1, 1 ] %>
+      <% high = [ 10, 10, 9, 9, 9, 9, 8, 8, 8, 7, 7, 7, 7 ] %>
+      <% next_state = [ 12, 12, 11, 11, 11, 10, 9, 9, 9, 8, 8, 4, 4 ] %>
+      <% x = ->(index) { (index * 900.0 / (critical.size - 1)).round(1) } %>
+      <% y = ->(value) { (160 - value * 160.0 / 20).round(1) } %>
+      <% line = ->(values) { values.each_with_index.map { |value, index| "#{x[index]},#{y[value]}" } } %>
+      <% top = critical.zip(high).map(&:sum) %>
+      <figure class="chart">
+        <div class="chart__plot">
+          <div class="chart__y" aria-hidden="true"><span>20</span><span>10</span><span>0</span></div>
+          <svg class="chart__svg" viewBox="0 0 900 160" preserveAspectRatio="none" role="img" aria-label="moviedb, CRITICAL and HIGH over 90 days: 12 to 8; Next State 4">
+            <line class="chart__grid" x1="0" x2="900" y1="80" y2="80" vector-effect="non-scaling-stroke"/>
+            <polygon class="chart__h" points="<%= (line[top] + line[critical].reverse).join(" ") %>"/>
+            <polygon class="chart__c" points="<%= (line[critical] + [ "900,160", "0,160" ]).join(" ") %>"/>
+            <polyline class="chart__next" points="<%= line[next_state].join(" ") %>" vector-effect="non-scaling-stroke"/>
+          </svg>
+        </div>
+        <svg class="chart__x" aria-hidden="true"><% { "Oct" => 8, "Nov" => 41.5, "Dec" => 74.9 }.each do |month, percent| %><line x1="<%= percent %>%" x2="<%= percent %>%" y1="0" y2="6"/><text x="<%= percent + 0.5 %>%" y="15"><%= month %></text><% end %></svg>
+        <figcaption class="legend"><span><i class="key key--c"></i>CRITICAL</span><span><i class="key key--h"></i>HIGH</span><span><i class="key key--next"></i>Next State, C+H</span></figcaption>
+      </figure>
+      <% severities = severities_shown %>
+      <table class="t">
+        <thead><tr><th scope="col">Daily Count</th><% severities.each do |severity| %><th scope="col" class="num"><%= severity %></th><% end %></tr></thead>
         <tbody>
-          <tr><td><%= severity_badge("CRITICAL") %></td><td>vulnerability</td><td><span class="mono"><a href="#">CVE-2021-44228</a></span><br><span class="muted">log4j-core: remote code execution</span></td><td><span class="mono">org.apache.logging.log4j:log4j-core 2.14.1</span> <span class="muted">gradle.lockfile</span></td><td class="mono">2.15.0</td></tr>
-          <tr class="muted"><td><%= severity_badge("HIGH", outline: true) %></td><td>vulnerability</td><td><span class="mono">CVE-2021-23337</span><br><%= gap("ignored") %> lodash templates are not used</td><td><span class="mono">lodash 4.17.20</span> <span class="muted">package-lock.json</span></td><td class="mono">4.17.21</td></tr>
+          <tr><th scope="row" class="muted">25 Sep</th><%= severity_cells({ "CRITICAL" => 2, "HIGH" => 10, "MEDIUM" => 20, "LOW" => 44 }, severities) %></tr>
+          <tr><th scope="row">Today</th><%= severity_cells({ "CRITICAL" => 1, "HIGH" => 7, "MEDIUM" => 23, "LOW" => 41 }, severities) %></tr>
         </tbody>
       </table>
     </div>
   </section>
 
-  <section class="panel panel--padded styleguide">
-    <h2>Buttons</h2>
-    <div class="filter-group">
-      <button type="button" class="btn btn--primary"><%= icon(:sign_in) %>Sign in</button>
-      <button type="button" class="btn">End sessions</button>
-      <button type="button" class="btn" disabled>Disabled</button>
-      <button type="button" class="btn btn--small">Small</button>
+  <section class="panel" aria-labelledby="notes-h">
+    <header class="panel__head"><h2 id="notes-h">Notes and flashes</h2></header>
+    <div class="panel__body stack">
+      <p class="note"><%= icon(:info) %><span>First upload of this Branch, so the Predecessor is the tip of <span class="mono">main</span> at upload time.</span></p>
+      <p class="flash" role="status"><%= icon(:notice) %>Visibility saved.</p>
+      <p class="flash flash--alert" role="alert"><%= icon(:alert) %>Type the Product name to delete it.</p>
+      <p class="flash flash--warning" role="alert"><%= icon(:warning) %>Copy the Upload Token now. It is shown only once.</p>
     </div>
   </section>
 
-  <section class="panel table-scroll">
-    <table class="table">
-      <thead><tr><th>Name</th><th>Groups</th><th>Role</th><th><span class="visually-hidden">Actions</span></th></tr></thead>
-      <tbody>
-        <tr><td><strong>Alice</strong></td><td><span class="chip chip--fill">trivista-users</span></td><td></td><td class="num"><button type="button" class="btn btn--small">End sessions</button></td></tr>
-        <tr><td><strong>Root</strong></td><td><span class="filter-group"><span class="chip chip--fill">trivista-admins</span><span class="chip chip--fill">trivista-users</span></span></td><td><span class="badge badge--admin">ADMIN</span></td><td class="num"></td></tr>
-      </tbody>
-    </table>
-  </section>
-
-  <section class="panel panel--padded styleguide">
-    <h2>Flash</h2>
-    <p class="flash" role="status"><%= icon(:notice) %>Sessions ended.</p>
-    <p class="flash flash--alert" role="alert"><%= icon(:alert) %>Try again later.</p>
-    <p class="flash flash--warning" role="alert"><%= icon(:warning) %>Copy the token now. It is shown only once.</p>
-  </section>
-
-  <section class="panel panel--padded form">
-    <div>
-      <h2>Form</h2>
-      <p class="note">Every field has a visible label.</p>
-    </div>
-    <div class="form-row">
-      <div class="field">
-        <label for="design_name">Name</label>
-        <input type="text" id="design_name" class="mono" value="shop-ci">
+  <section class="panel" aria-labelledby="controls-h">
+    <header class="panel__head"><h2 id="controls-h">Controls and forms</h2><p>Every field has a visible label; filters are links</p></header>
+    <div class="panel__body form">
+      <div class="line">
+        <button type="button" class="btn btn--primary"><%= icon(:plus) %>New Service Account</button>
+        <button type="button" class="btn">Settings</button>
+        <button type="button" class="btn btn--small">End sessions</button>
+        <span class="tag">Default Branch</span><span class="tag">Admin</span><span class="tag">Third-party</span><%= group_chip("trivista-users") %>
+      </div>
+      <div class="form-row">
+        <div class="field">
+          <label for="design_name">Name</label>
+          <input type="text" id="design_name" class="mono" value="shop-ci">
+        </div>
+        <div class="field">
+          <label for="design_owner">Owner</label>
+          <select id="design_owner" class="mono"><option>Me (Alice)</option><option>trivista-team-a</option></select>
+          <span class="field__hint">Products created by its uploads belong to this Owner.</span>
+        </div>
+        <div class="field">
+          <label for="design_expires_on">Expires on</label>
+          <input type="date" id="design_expires_on" class="mono" value="2027-03-31">
+        </div>
+        <button type="button" class="btn btn--primary">Create</button>
       </div>
       <div class="field">
-        <label for="design_owner">Owner</label>
-        <select id="design_owner" class="mono"><option>Me (Alice)</option><option>trivista-team-a</option></select>
+        <span class="field__label">Upload Token</span>
+        <code class="token-secret">trv_9xKq2mVwPz7RbT4nLc8dYh3F</code>
       </div>
-      <div class="field">
-        <label for="design_expires_on">Expires on</label>
-        <input type="date" id="design_expires_on" class="mono" value="2027-03-31">
-      </div>
-      <button type="button" class="btn btn--primary">Create</button>
-    </div>
-    <div class="field">
-      <span class="field__label">Upload token</span>
-      <code class="token-secret">trv_9xKq2mVwPz7RbT4nLc8dYh3F</code>
-      <span class="field__hint">Expires on <span class="mono">2027-03-31</span>. Allows uploads only.</span>
     </div>
   </section>
 
-  <section class="panel panel--padded panel--danger form">
-    <div>
-      <h2 class="title-danger">Delete product</h2>
-      <p class="note">Destructive actions sit in their own section; deleting a product asks for its name.</p>
-    </div>
-    <div class="form-row">
+  <section class="panel panel--danger" aria-labelledby="danger-h">
+    <header class="panel__head"><h2 id="danger-h" class="title-danger">Delete Product</h2><p>Deleting what has a name asks for the name; smaller deletions confirm</p></header>
+    <div class="panel__body form-row">
       <div class="field">
         <label for="design_confirmation">Type shop to confirm</label>
         <input type="text" id="design_confirmation" class="mono">
       </div>
-      <button type="button" class="btn btn--danger">Delete product</button>
+      <button type="button" class="btn btn--danger">Delete Product</button>
       <button type="button" class="btn btn--small btn--danger">Revoke</button>
     </div>
   </section>
 
-  <section class="panel panel--padded styleguide">
-    <h2>Icons</h2>
-    <div class="filter-group">
-      <% ApplicationHelper::ICONS.each_key do |name| %><span class="chip chip--fill"><%= icon(name) %><%= name %></span><% end %>
-    </div>
-  </section>
-
-  <p class="panel empty muted">Empty state · No products yet.</p>
+  <div class="grid">
+    <section class="panel" aria-labelledby="icons-h">
+      <header class="panel__head"><h2 id="icons-h">Icons</h2></header>
+      <div class="panel__body line"><% ApplicationHelper::ICONS.each_key do |name| %><span class="chip"><%= icon(name) %> <%= name %></span><% end %></div>
+    </section>
+    <section class="panel span-2" aria-labelledby="empty-h">
+      <header class="panel__head"><h2 id="empty-h">Empty state</h2></header>
+      <div class="empty">
+        <strong>No Products yet</strong>
+        <span>Says what is missing and how it arrives, with a link to the first step.</span>
+      </div>
+    </section>
+  </div>
 </main>

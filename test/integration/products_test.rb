@@ -22,7 +22,7 @@ class ProductsTest < ActionDispatch::IntegrationTest
 
     get root_path
 
-    assert_select ".empty", text: /No products yet/
+    assert_select ".empty", text: /No Products yet/
   end
 
   test "a visible product shows its page, settings only to its managers" do
@@ -113,7 +113,7 @@ class ProductsTest < ActionDispatch::IntegrationTest
     assert vulnerabilities.exists?(identifier: "CVE-2021-23337", ignored: true)
     assert_equal vulnerabilities.where(ignored: false).group(:severity).count.transform_values { it * 2 },
       risk.filter_map { |(kind, severity), count| [ severity, count ] if kind == "vulnerability" }.to_h
-    assert_select "tr", text: /Secrets\s+CCRITICAL 4(?!\d)/
+    assert_select "tr", text: /Secrets\s*C4 CRITICAL/
     fixable = vulnerabilities.where(ignored: false, severity: %w[CRITICAL HIGH]).where.not(fixed_version: nil)
     assert vulnerabilities.where(ignored: true, severity: %w[CRITICAL HIGH]).where.not(fixed_version: nil).exists?
     assert_equal fixable.count * 2, products(:shop).risk.fixable
@@ -126,8 +126,8 @@ class ProductsTest < ActionDispatch::IntegrationTest
 
     get product_path(products(:shop))
 
-    assert_equal %w[main develop], css_select("tbody tr .chip--fill").map(&:text)
-    assert_select "tr", text: /main\s+default.*bbbbbbbbbbbb/m
+    assert_equal %w[main develop], css_select("tbody th[scope=row] span.mono").map(&:text)
+    assert_select "tr", text: /main\s+Default Branch.*bbbbbbbbbbbb/m
     assert_select "a[href=?]", commit_path(Commit.find_by!(sha: sha("a")))
   end
 

@@ -1,27 +1,20 @@
-<% content_for :title, "Users" %>
-<main class="page">
+<% content_for :title, "Users · Trivista" %>
+<main class="page page--narrow" id="main">
   <div>
     <h1>Users</h1>
-    <p class="page-head__sub"><span>Signed in via OIDC. Groups come from the identity provider; only those starting with <code><%= Rails.configuration.x.oidc.group_prefix %></code> count.</span></p>
+    <p class="sub"><span>Signed in via OIDC. Groups come from the identity provider; only those starting with <code><%= Rails.configuration.x.oidc.group_prefix %></code> count.</span></p>
   </div>
 
-  <div class="panel table-scroll">
-    <table class="table">
-      <thead><tr><th>Name</th><th>Groups</th><th>Role</th><th><span class="visually-hidden">Actions</span></th></tr></thead>
-      <tbody>
-        <% @users.each do |user| %>
-          <tr>
-            <td><strong><%= user.name || user.sub %></strong></td>
-            <td><span class="filter-group"><% user.groups.each do |group| %><span class="chip chip--fill"><%= group %></span><% end %></span></td>
-            <td><% if user.admin? %><span class="badge badge--admin">ADMIN</span><% end %></td>
-            <td class="num">
-              <% if user.sessions.any? %>
-                <%= button_to "End sessions", admin_user_sessions_path(user), method: :delete, class: "btn btn--small" %>
-              <% end %>
-            </td>
-          </tr>
+  <section class="panel" aria-label="Users">
+    <%= stacked_table "Name", "Groups", "Role", [ vh("Actions") ] do %>
+      <% @users.each do |user| %>
+        <%= table_row do %>
+          <%= row_header user.name || user.sub, class: "name" %>
+          <%= table_cell tag.div(safe_join(user.groups.map { group_chip(it) }), class: "line"), class: "full" %>
+          <%= table_cell (tag.span("Admin", class: "tag") if user.admin?) %>
+          <%= table_cell (button_to("End sessions", admin_user_sessions_path(user), method: :delete, class: "btn btn--small") if user.sessions.any?), class: "num" %>
         <% end %>
-      </tbody>
-    </table>
-  </div>
+      <% end %>
+    <% end %>
+  </section>
 </main>

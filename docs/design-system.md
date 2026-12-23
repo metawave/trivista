@@ -1,38 +1,65 @@
 # Design System
 
-Dense, read-only developer UI: severity first, structure through borders. Three places hold it:
+Ledger: dense, read-only developer UI, table-first; severity owns the warm colours, structure comes from borders; light and dark mode under the same rules. Chosen from four directions in the UX round (Design canvas with Ledger's pages in both modes at desktop width and 375 px: https://claude.ai/artifact/TVbtqAAEuZGRaGqpWcNvdo). Three places hold it:
 
-- `app/assets/stylesheets/application.css` is the source of truth in code. Values (colors, sizes, radii) live only there as `:root` tokens; reference tokens and existing classes, add a token before adding a raw value.
-- `/design` (development and test only, no sign-in) renders every token, class and markup helper live; check new UI against it.
-- `docs/design/` holds the sources of the Design canvas (https://claude.ai/artifact/MvLViJxrbTiST39eCe5vj9): `canvas.json` plus one `.dc.html` per artboard. They need the canvas runtime to render; republish them to a Design canvas to view or edit them. Its artboards still show the screens of the previous app.
+- `app/assets/stylesheets/application.css` is the source of truth in code. Values (colours, sizes, radii) live only there as `:root` tokens, each colour as `light-dark(<light>, <dark>)`; reference tokens and existing classes, add a token before adding a raw value.
+- `/design` (development and test only, no sign-in) renders every token, class and markup helper live with sample data, the patterns of later slices too; check new UI against it.
+- `test/integration/design_test.rb` checks every colour pair that carries text against WCAG AA (4.5:1; the CRITICAL and HIGH marks against the panel 3:1) in both modes, and that the severity marks keep their order.
 
-The previous app (history up to `ab41534`) had more patterns for findings, filters and overviews: toggles, segmented controls, the branch dropdown, header card, tiles and the trend panel, in `application.css`, `/design`, `ApplicationHelper` and this file. The slice that first needs one brings it back in the new vocabulary, with its rule here.
+## Principles
 
-## Color
+- **Answer first, then the evidence.** A page whose question has a one-sentence answer opens with it; the tables below are the evidence.
+- **Counts, not scores.** Risk shows as Findings per Severity, plus fixable (and KEV once it exists). No weighted score, no grade.
+- **Appeared and disappeared stay apart.** `+1 M −1 C −3 H`, never a net `−3`.
+- **Never a zero that isn't one.** Where an SBOM or a Scan is missing, the place shows a gap and every count that includes it is a lower bound, `C 1+?` ("1 or more CRITICAL"); an unknown count is `?`. A pending evaluation makes counts a lower bound too.
+- **Glossary words in the UI**, capitalised as in `CONTEXT.md`: Product, Repo, Branch, Default Branch, Commit, Next State, Findings Diff, Inventory Diff, Ignore Rule, Service Account, Upload Token, Owner.
+- **Owner beside every name** (ADR 0019): two Owners can have a Product of the same name.
+- **Links are filters.** Filters, sorting and views of one record are links with one query param each, preserving the others, the current one `aria-current="page"`; no `<select>` with an Apply button.
 
-- Severity owns the warm colors. Fills and on-colors come from `--sev-<level>` / `--sev-<level>-on`; the scale runs dark (CRITICAL) to light (UNKNOWN) so it reads in grayscale, and every severity mark carries its label or letter.
-- One accent (`--accent`) for links, primary actions, focus, selection and "new".
-- What only marks something as gone or not counted, such as a **Finding** that disappeared or an ignored one, stays neutral gray and never takes a severity fill or a success color.
-- Destructive actions are buttons with text in `--danger-text`, keeping red fills for severity.
+## Colour and appearance
+
+- The page follows the system's `prefers-color-scheme`. The header's toggle offers the other mode and stores `light` or `dark` in the `theme` cookie (`ThemesController`); the layout renders it as `<html data-theme>`, so there is no flash and no script. The toggle submits with a full reload (`data-turbo="false"`), because Turbo keeps `<html>`; without JavaScript it works the same. Which of the two toggle buttons shows is CSS: the stored theme, else the media query. "Follow the system's appearance" in the account menu deletes the cookie.
+- `light-dark()` needs Chrome 123, Safari 17.5 or Firefox 120; older browsers get uncoloured tokens, and every mark still carries its letter.
+- Severity: `--sev-<c|h|m|l|u>` with `--sev-<level>-on` for its letter. The heavier, the more a mark stands out from the panel: dark CRITICAL to light LOW on the light page, light CRITICAL to dark LOW on the dark one, UNKNOWN least, so the order survives greyscale in both modes. Every mark carries its letter or word, a zero too where no column header names it (`C 0`, outlined).
+- One accent (`--accent`, text on it `--accent-on`) for links, primary actions, focus, the current filter's underline and what appeared.
+- What disappeared or does not count (an ignored Finding) is neutral grey with its severity outlined; never a severity fill, never a success green, because gone is not safe.
+- Gaps are amber (`--warn-*`), dashed, with the warning icon, and say what is missing. Pending (an evaluation that has not run yet) is neutral, dashed, with a clock: it resolves itself and needs nobody, so it is no gap.
+- Destructive actions are buttons with text in `--danger-text`; red fills stay with severity.
+- The logo's square is `--logo-bg`; in dark mode it drops out and the three bars are the mark.
 
 ## Type and layout
 
-- IBM Plex Sans for UI, IBM Plex Mono for anything a developer copies: SHAs, IDs, versions, paths, image refs, names of repos, branches and groups. Self-hosted in `app/assets/fonts` (OFL).
-- Controls are 36 px (`--control-height`), small ones 32 px. Pages use `.page` (1360 px).
-- Every page works at 375 px: wide tables sit in `.table-scroll`, the header and button rows wrap.
+- IBM Plex Sans for UI, IBM Plex Mono for anything a developer copies: SHAs, IDs, versions, paths, image refs, names of repos, branches, groups and service accounts. Self-hosted in `app/assets/fonts` (OFL). Body 14 px, `h1` 24, a verdict 22, panel headings 15.
+- Controls are 36 px (`--control-height`), small ones and filter links 32 px.
+- Pages use `.page` (1360 px): lists and overviews full width, settings, detail and admin pages `.page--narrow`, single forms `.page--form`.
+- The header (`.top`) holds the brand, the places (Overview; Systems arrives with slice 4), the appearance toggle and the account menu: Service Accounts and Upload Tokens, Users (Admins), follow the system, Sign out. The menu is a `<details class="menu">`; the `menu` Stimulus controller closes it on Escape (focus back on it) and on a click outside. A skip link leads to `<main id="main">`, which every page has.
+- A page starts with `.crumbs` when it sits below another page, then an `.eyebrow` (what the page is about) or the `h1`, a `.sub` line (Owner, Visibility), and `.actions` or view links (`.filters`) beside it in a `.head`.
+
+## Tables
+
+Lists are `stacked_table` (`TablesHelper`): a `.t.t--stack` in a `.scroll`, every part with its ARIA role, because some browsers drop table semantics once rows are flex boxes. `table_row`, `row_header` and `table_cell` build the rest; `table_cell(label:)` names a cell on phones.
+
+- At 640 px and below the rows stack: the row header first (`.full`/`.wrap` cells take a line of their own, a `.lead` cell such as a sparkline shares the first line), then the counts with their letters, then labelled cells. Zero counts (`is-zero`), confirmations that nothing is wrong (`is-ok`, "Uploaded 5 minutes ago") and cells with nothing to say (`is-none`, "No change", "transitive") drop out; gaps, `?` and `+?` never do. Nothing scrolls sideways at 375 px.
+- Severity columns carry the full word (`severity_columns`), CRITICAL to LOW; UNKNOWN only when a row of the table has one (`severities_shown`). Cells come from `severity_cells`: a grey `0` under the header, the lettered count otherwise, `+?` when the count is a lower bound (then a zero keeps its letter, as it stays on phones).
+- Finding lists sort by severity, ignored rows last as `.is-ignored` with "Ignore Rule: <statement>". A diff marks rows `.is-new`, `.is-gone` (grey) and changed versions with `change_mark(:changed)`; `.is-group` rows head the groups of an Inventory Diff ("Changed · 14").
+- An empty list is an `.empty` that says what is missing and how it arrives, never an empty table.
 
 ## Building blocks
 
-The layout holds the dark `.app-header` (brand, main nav with `nav_link`, the signed-in user and Sign out) and the `.flash-area`; the sign-in page is its own `.sign-in` card on the chrome color. Lists are a `.table` in a `.panel.table-scroll`. Groups show as `.chip.chip--fill`, the admin role as `.badge--admin`; an **Owner** shows as the user's name or its group chip (`owner_label`). An empty list is a `.panel.empty`.
+Helpers render the recurring pieces; reach for them before writing markup: `icon`, `logo`, `nav_link`, `vh`, `group_chip`, `owner_label`, `severity_pill`, `severity_letter`, `severity_count`, `severity_counts`, `severities_shown`, `findings_delta`, `change_mark`, `gap`, `pending`, `error_messages`, and the table helpers above. Inline SVG icons live in `ApplicationHelper::ICONS` (24 px stroke icons, `aria-hidden`); icon-only buttons get an `aria-label` that says what they do ("Switch to dark mode").
 
-A severity shows as `severity_badge`, outlined for a **Finding** that does not count (ignored or gone); counts per severity as `severity_counts`, one segment with letter and number per severity that occurs and a dash for none. Finding tables sort by severity with ignored rows last; such a row is `.muted` and shows a dashed `ignored` chip with the rule's statement. What is missing, such as an SBOM, a scan or an evaluation that has not run, is a dashed chip (`gap`), never an empty cell or a zero. A diff marks rows `.diff__new` (accent), `.diff__gone` and `.diff__changed` (neutral). Views of one record switch with `.tabs`: links with one query param, the current one `aria-current="page"`, an optional `.count`. A `.panel__head` titles a part of a panel; `--stack` puts a `.note` under the title.
+- `.panel` with `.panel__head` (`h2` and a `p` that says what the panel answers), `.panel__body`, `.panel__foot` (counting rules, links to more).
+- `.facts` of `.fact`s (label, value) summarise a record under its head.
+- `.note` explains a rule once, plainly (the Predecessor of a first upload, Risk without Environments).
+- `.flash` (notice), `.flash--alert` (errors, also above form fields) and `.flash--warning`.
+- `.gaplist` lists what is missing, where, what it means for the numbers and who fixes it.
+- `.chip` for groups (`group_chip`), `.tag` for labels such as Default Branch, Admin and Third-party, `.kev` for KEV.
+- Forms that change data keep regular fields with a visible label: a `.form` of `.field`s (label, control, optional `.field__hint`) and a `.form-row` for fields beside their button. Deleting what has a name (a Product) sits in its own `.panel--danger` with a `.title-danger` heading and asks to type the name; smaller deletions (revoking an Upload Token, deleting a Service Account) ask through `turbo_confirm`. A secret shown once sits in a `.token-secret` under a `.flash--warning`.
 
-A page starts with its `h1`, under a `.breadcrumb` when it sits below another page, and with a `.page-head` when it has an action beside the title; the subline is `.page-head__sub`. Lists and overviews take the full `.page`, settings and detail pages `.page--narrow`, single forms `.page--form`.
+## Charts
 
-Filters are links, one query param each, preserving the other params; no `<select>` with an Apply button. Forms that change data keep regular fields with a visible label: a `.form` of `.field`s (label, control, optional `.field__hint`) and a `.form-row` for fields beside their button; errors show as `.flash--alert` above the fields (`error_messages`). Destructive actions are `.btn--danger`; deleting what has a name (a **Product**) sits in its own `.panel--danger` section with a `.title-danger` heading and asks to type the name, smaller ones (revoking a token, deleting a service account) ask through `turbo_confirm`. A secret shown once sits in a `.token-secret` under a `.flash--warning`.
-
-Helpers render the recurring pieces; reach for them before writing markup: `icon`, `logo`, `nav_link`, `group_chip`, `owner_label`, `error_messages`, `severity_badge`, `severity_counts`, `gap`. Inline SVG icons live in `ApplicationHelper::ICONS` (24 px stroke icons, `aria-hidden`). Icon-only buttons get an `aria-label`.
+Charts arrive with the Trend (slice 5); `/design` shows their markup. They are server-rendered inline SVG, with positions in SVG attributes, never in `style` attributes, so a strict Content Security Policy needs nothing extra: a sparkline (`.spark`, C+H over 90 days) and the trend (`.chart`: CRITICAL at the bottom, HIGH above at 80 %, the Next State as a dashed line). Axis labels are text, tooltips native `<title>`, and the numbers that matter also stand in a table (Daily Count, first day against today), so the chart is never the only carrier.
 
 ## Changing the system
 
-Change canvas, CSS and styleguide together: a new pattern gets drawn in the canvas's Components artboard (and its source copied to `docs/design/`), a class in `application.css`, an example on `/design`, then used in views.
+Add a token (and its pair to the contrast test when it carries text), then a class in `application.css`, an example on `/design`, then use it in views, in one commit. A pattern of a later slice goes on `/design` with sample data first; its helper comes with the slice that first renders real data in it.

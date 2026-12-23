@@ -3,14 +3,16 @@
 class ProductsController < ApplicationController
   def index
     @products = Product.visible_to(Current.user).includes(owner: :user).order(:name, :id)
+    # ponytail: a few queries per product; cache per evaluation once the nightly one exists (slice 5).
+    @risks = @products.to_h { [ it, it.risk ] }
   end
 
   def show
     @product = Product.visible_to(Current.user).find(params[:id])
     @manageable = Product.manageable_by(Current.user).exists?(@product.id)
+    @risk = @product.risk
     @repos = @product.repos.includes(:branches).order(:name)
-    @tips = Commit.tips.where(repo: @repos).includes(:evaluation).index_by(&:branch_id)
-    @tip_counts = Commit.risk_counts(@tips.values)
+    @tips = Commit.tips.where(repo: @repos).includes(:evaluation, :scan, predecessor: [ :evaluation, :scan ]).index_by(&:branch_id)
   end
 
   def edit

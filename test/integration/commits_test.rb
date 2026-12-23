@@ -16,13 +16,13 @@ class CommitsTest < ActionDispatch::IntegrationTest
     commit.evaluation.evaluate!
     sign_in_as users(:dave)
 
-    get commit_path(commit)
+    get commit_path(commit, view: "findings")
 
     assert_response :success
-    severities = css_select("tbody tr:not(.muted) .badge").map(&:text)
+    severities = css_select("tbody tr:not(.is-ignored) .pill").map(&:text)
     assert_equal severities.sort_by { Finding::SEVERITIES.index(it) }, severities
-    assert_select "tr.muted", text: /CVE-2021-23337.*ignored.*lodash templates are not used/m
-    assert_select "tr.muted", text: /aws-access-key-id.*fake key of a test fixture/m
+    assert_select "tr.is-ignored", text: /CVE-2021-23337.*Ignore Rule: lodash templates are not used/m
+    assert_select "tr.is-ignored", text: /aws-access-key-id.*Ignore Rule: fake key of a test fixture/m
     assert_select "a[href^='https://']", text: "CVE-2021-44228"
   end
 
@@ -32,8 +32,8 @@ class CommitsTest < ActionDispatch::IntegrationTest
 
     get commit_path(commit)
 
-    assert_select ".chip--dashed", text: "not evaluated"
-    assert_select ".chip--dashed", text: "no scan"
+    assert_select ".pending", text: "Evaluation pending"
+    assert_select ".gap", text: "No Scan"
   end
 
   test "the diffs compare findings and packages with the predecessor" do
@@ -42,13 +42,13 @@ class CommitsTest < ActionDispatch::IntegrationTest
     commit.evaluation.evaluate!
     sign_in_as users(:dave)
 
-    get commit_path(commit, view: "diffs")
+    get commit_path(commit)
 
     assert_select "a[href=?]", commit_path(commit.predecessor)
-    assert_select "tr", text: /gone.*CVE-2021-44228/m
-    assert_select "tr", text: /new/, count: 0
-    assert_select "tr", text: /updated.*log4j-core.*2\.14\.1.*2\.17\.1/m
-    assert_select "tr", text: /removed.*rack/m
+    assert_select "tr.is-gone", text: /CVE-2021-44228/
+    assert_select "tr.is-new", count: 0
+    assert_select "tr", text: /changed version.*log4j-core.*2\.14\.1.*2\.17\.1/m
+    assert_select "tr.is-gone", text: /disappeared.*rack/m
   end
 
   # A deleted branch takes its commits along; a commit that came after one of them keeps no predecessor.
@@ -58,9 +58,9 @@ class CommitsTest < ActionDispatch::IntegrationTest
     commit.repo.branches.find_by!(name: "main").destroy!
     sign_in_as users(:dave)
 
-    get commit_path(commit, view: "diffs")
+    get commit_path(commit)
 
-    assert_select ".empty", text: "No predecessor is stored: nothing to compare with."
+    assert_select ".empty", text: "No Predecessor is stored: nothing to compare with."
   end
 
   test "the inventory lists the packages with license and dependency" do

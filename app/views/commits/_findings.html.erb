@@ -1,25 +1,20 @@
 <%# Findings sorted by severity, ignored ones last; change marks rows of the findings diff (new or gone). %>
-<div class="table-scroll">
-  <table class="table">
-    <thead><tr><% if local_assigns[:change] %><th>Change</th><% end %><th>Severity</th><th>Type</th><th>Finding</th><th>Location</th><th>Fixed in</th></tr></thead>
-    <tbody>
-      <% findings.each do |finding| %>
-        <%= tag.tr class: ("muted" if finding.ignored || local_assigns[:change] == "gone") do %>
-          <% if local_assigns[:change] %><td><span class="diff"><span class="diff__<%= change %>"><%= change %></span></span></td><% end %>
-          <td><%= severity_badge(finding.severity, outline: finding.ignored || local_assigns[:change] == "gone") %></td>
-          <td><%= finding.kind %></td>
-          <td>
-            <span class="mono"><%= finding_identifier(finding) %></span>
-            <% if finding.ignored %>
-              <br><%= gap("ignored") %> <%= finding.ignore_statement || "no statement" %>
-            <% elsif finding.title %>
-              <br><span class="muted"><%= finding.title %></span>
-            <% end %>
-          </td>
-          <td><%= finding_location(finding) %></td>
-          <td><span class="mono"><%= finding.fixed_version %></span></td>
+<% change = local_assigns[:change] %>
+<%= stacked_table *([ [ vh("Change") ] ] if change), "Finding", "Type", "Location", "Fixed in" do %>
+  <% findings.each do |finding| %>
+    <%= table_row class: [ ("is-ignored" if finding.ignored), ("is-#{change}" if change) ] do %>
+      <% if change %><%= table_cell change_mark(change) %><% end %>
+      <%= table_cell class: "wrap" do %>
+        <div class="line"><%= severity_pill(finding.severity) %><%= finding_identifier(finding) %></div>
+        <% if finding.ignored %>
+          <div class="small">Ignore Rule: <%= finding.ignore_statement || "no statement" %></div>
+        <% elsif finding.title %>
+          <div class="small muted"><%= finding.title %></div>
         <% end %>
       <% end %>
-    </tbody>
-  </table>
-</div>
+      <%= table_cell finding.kind, class: "small" %>
+      <%= table_cell finding_location(finding), class: "full" %>
+      <%= table_cell (finding.fixed_version ? tag.span(finding.fixed_version, class: "mono") : nil), label: "Fixed in", class: "wrap" %>
+    <% end %>
+  <% end %>
+<% end %>
