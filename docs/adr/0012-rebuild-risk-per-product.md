@@ -25,5 +25,5 @@ The existing instance, its data and its code are removed before the rebuild star
 
 ## Consequences
 
-- Supersedes ADR 0008 and 0009; ADR 0001–0011 are deleted with the old code, and the domain core of 0001 and 0005–0007 returns as new ADRs with the slices that build it.
+- Supersedes ADR 0008 and 0009. ADR 0002, 0004 and 0008–0011 are deleted with the old code; ADR 0001, 0003 and 0005–0007 stay until the slices that rebuild their domain core replace them with new ADRs.
 - `app` and `registry.example.com/app` are different images.
