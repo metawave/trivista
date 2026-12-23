@@ -83,7 +83,7 @@ Die Beziehung, dass ein **Bestandteil** einen anderen braucht; direkt oder trans
 _Avoid_: Dependency, Edge
 
 **Inventar**:
-Die **Bestandteile** und **Abhängigkeiten** eines **Commits** oder einer **Image-Version**, aus deren **SBOM**. **Commits** mit gleichem Bestand teilen sich ein Inventar.
+Die **Bestandteile** und **Abhängigkeiten** eines **Commits** oder einer **Image-Version**, aus deren **SBOM**. **Commits** und **Image-Versionen** mit gleichem Bestand teilen sich ein Inventar.
 _Avoid_: SBOM, BOM, Bestand
 
 **Inventar-Diff**:
