@@ -10,7 +10,8 @@ module EnvironmentsHelper
 
   # Where the environment's product comes from: an assignment in Trivista overrides the reports (ADR 0014).
   def product_source(environment)
-    if environment.assigned_product_id then "assigned in Trivista"
+    if environment.assigned_to_system? then "assigned to the System in Trivista"
+    elsif environment.assigned_product_id then "assigned in Trivista"
     elsif environment.reported_product_id then "named by its Environment Report"
     end
   end

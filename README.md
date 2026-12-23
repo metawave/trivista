@@ -131,7 +131,7 @@ done
 |---|---|---|
 | `system` | yes | Name of the system, such as a cluster or a Docker host; one not known yet is created in the namespace of the service account's owner, at first visible to the owner user or group as a new product is ([ADR 0019](docs/adr/0019-owner-and-visibility.md)) |
 | `environment` | yes | Name of the environment within the system, such as a namespace or a Compose project; one not known yet is created in the system |
-| `product` | no | The product the environment belongs to; only an existing product of the service account's owner counts, and an assignment in Trivista overrides it, also in all later reports ([ADR 0014](docs/adr/0014-running-state-and-daily-counts.md)) |
+| `product` | no | The product the environment belongs to; only an existing product of the service account's owner counts, and an assignment in Trivista, to a product or to the system alone, overrides it, also in all later reports ([ADR 0014](docs/adr/0014-running-state-and-daily-counts.md)) |
 | `images` | yes, can be empty | The image versions running in the environment, init and sidecar containers included, each as `{"image": …, "digest": …}`: the image name with its registry, a tag or digest in it dropped, and the `sha256:` digest Kubernetes reports as the `imageID` of a container, for a multi-platform image the digest of its index. The same digest twice counts once |
 
 The answer is `201` for a new environment and `200` for one reported before:

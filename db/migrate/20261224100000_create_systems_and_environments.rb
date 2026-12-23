@@ -14,8 +14,9 @@ class CreateSystemsAndEnvironments < ActiveRecord::Migration[8.1]
     end
 
     # An environment keeps only its latest environment report (ADR 0015): when it came, with which service account,
-    # the product it named and the image versions it lists. Its product is the one assigned in Trivista, else the one
-    # the report named (ADR 0014); deleting a product leaves its environments with the system.
+    # the product it named and the image versions it lists. Its product is the one assigned in Trivista, none if it is
+    # assigned to the system alone, else the one the report named (ADR 0014); deleting a product leaves its
+    # environments with the system.
     create_table :environments do |t|
       t.references :system, null: false, foreign_key: { on_delete: :cascade }, index: false
       t.string :name, null: false
@@ -24,11 +25,14 @@ class CreateSystemsAndEnvironments < ActiveRecord::Migration[8.1]
       t.string :reported_product_name
       t.references :reported_product, foreign_key: { to_table: :products, on_delete: :nullify }
       t.references :assigned_product, foreign_key: { to_table: :products, on_delete: :nullify }
-      t.virtual :product_id, type: :bigint, as: "COALESCE(assigned_product_id, reported_product_id)", stored: true
+      t.boolean :assigned_to_system, null: false, default: false
+      t.virtual :product_id, type: :bigint, stored: true,
+        as: "CASE WHEN assigned_to_system THEN NULL ELSE COALESCE(assigned_product_id, reported_product_id) END"
       t.timestamps
 
       t.index %i[system_id name], unique: true
       t.index :product_id
+      t.check_constraint "NOT (assigned_to_system AND assigned_product_id IS NOT NULL)", name: "environments_assigned_to_product_or_system"
     end
 
     # The image versions of the latest report as it names them, image and digest: a digest no upload has brought yet

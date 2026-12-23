@@ -33,6 +33,27 @@ class EnvironmentTest < ActiveSupport::TestCase
     assert_equal products(:shop), environment.reload.product, "without an assignment, the latest report decides again"
   end
 
+  # ADR 0014: an assignment to the system alone overrides every report as one to a product does, so that a shared
+  # service whose report names a product stays with the system.
+  test "an assignment to the system alone overrides every report naming a product" do
+    environment = report("auth", product: "shop")
+
+    environment.update!(assignment: "system")
+    report("auth", product: "shop")
+    environment.reload
+    assert_equal [ nil, nil, "system" ], [ environment.product, environment.product_id, environment.assignment ]
+    assert_empty products(:shop).environments
+    report("auth", product: "unknown")
+    assert_empty environment.reload.report_gaps, "the assignment decided, so an unknown product is no gap"
+
+    environment.update!(assignment: products(:team_a_public).id.to_s)
+    assert_equal [ products(:team_a_public), false ], [ environment.reload.product, environment.assigned_to_system? ]
+    environment.update!(assignment: "")
+    assert_nil environment.reload.assigned_product
+    assert_equal [ :unknown_product ], environment.report_gaps, "without an assignment, the latest report decides again"
+    assert_raises(ActiveRecord::StatementInvalid) { environment.update_columns(assigned_to_system: true, assigned_product_id: products(:shop).id) }
+  end
+
   # ADR 0014, ADR 0012: a reported digest finds the image version among the images of the environment's product first,
   # then among the owner's third-party images without a product; never one of another owner, and never one of another
   # product.

@@ -35,7 +35,7 @@
         <% risk = @risks.fetch(environment) %>
         <%= table_row do %>
           <%= row_header link_to(environment.name, environment, class: "name mono") %>
-          <%= table_cell label: "Product" do %><%= product_link(environment.product) %><% if environment.assigned_product_id %> <span class="tag">Assigned</span><% end %><% end %>
+          <%= table_cell label: "Product" do %><%= product_link(environment.product) %><% if environment.assignment %> <span class="tag">Assigned</span><% end %><% end %>
           <%= table_cell report_age(environment), label: "Latest report", class: ("is-ok" unless environment.stale?) %>
           <%= severity_cells(risk.counts, severities, partial: risk.partial?) %>
           <% gaps = risk.gaps.size + environment.report_gaps.count(:unknown_product) %>

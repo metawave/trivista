@@ -7,7 +7,7 @@
       <nav class="crumbs" aria-label="Breadcrumb"><%= link_to "Systems", systems_path %><span aria-hidden="true">/</span><%= link_to_if(System.visible_to(Current.user).exists?(system.id), system.name, system, class: "mono") { tag.span(system.name, class: "mono") } %><span aria-hidden="true">/</span><span aria-current="page" class="mono"><%= @environment.name %></span></nav>
       <p class="eyebrow">
         <b>Environment <span class="mono"><%= @environment.name %></span></b>
-        <span>Product <%= product_link(product) %><% if product %> · <%= product_source(@environment) %><% end %></span>
+        <span>Product <%= product_link(product) %><% if (source = product_source(@environment)) %> · <%= source %><% end %></span>
         <span>Reported <time datetime="<%= @environment.reported_at.iso8601 %>"><%= l(@environment.reported_at, format: :short) %></time><% if @environment.service_account %> by <span class="mono"><%= @environment.service_account.name %></span><% end %></span>
       </p>
       <h1 class="verdict"><%= risk_verdict(@risk, "in this Environment") %></h1>
@@ -76,10 +76,10 @@
       <header class="panel__head"><h2 id="assignment-h">Product</h2><p>An assignment here overrides the Product of every Environment Report, the later ones too</p></header>
       <%= form_with model: @environment, class: "panel__body form-row" do |form| %>
         <div class="field">
-          <%= form.label :assigned_product_id, "Product" %>
-          <%= form.select :assigned_product_id, system.owner.products.order(:name).map { [ it.name, it.id ] },
+          <%= form.label :assignment, "Product" %>
+          <%= form.select :assignment, [ [ "No Product, System only", "system" ], *system.owner.products.order(:name).map { [ it.name, it.id ] } ],
             { include_blank: "As reported: #{@environment.reported_product&.name || "none"}" }, class: "mono" %>
-          <span class="field__hint">Products of the System's Owner <%= system.owner.name %>.</span>
+          <span class="field__hint">A Product of the System's Owner <%= system.owner.name %>, or the System alone, such as for a shared service.</span>
         </div>
         <%= form.submit "Save", class: "btn" %>
       <% end %>

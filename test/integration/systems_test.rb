@@ -109,24 +109,34 @@ class SystemsTest < ActionDispatch::IntegrationTest
     sign_in_as users(:dave)
 
     get environment_path(environment)
-    assert_select "select#environment_assigned_product_id option", text: "docs"
-    patch environment_path(environment), params: { environment: { assigned_product_id: products(:team_a_public).id } }
+    assert_select "select#environment_assignment option", text: "docs"
+    patch environment_path(environment), params: { environment: { assignment: products(:team_a_public).id } }
     assert_redirected_to environment_path(environment)
     assert_equal products(:team_a_public), environment.reload.product
 
-    patch environment_path(environment), params: { environment: { assigned_product_id: products(:alice_tools).id } }
+    patch environment_path(environment), params: { environment: { assignment: products(:alice_tools).id } }
     assert_redirected_to environment_path(environment)
     assert_equal "Assigned product must be a Product of the System's Owner", flash[:alert]
-    patch environment_path(environment), params: { environment: { assigned_product_id: 0 } }
+    patch environment_path(environment), params: { environment: { assignment: 0 } }
     assert_equal products(:team_a_public), environment.reload.product
 
+    patch environment_path(environment), params: { environment: { assignment: "system" } }
+    assert_redirected_to environment_path(environment)
+    assert_equal "Assigned to System k3s only.", flash[:notice]
+    assert_nil environment.reload.product
+    follow_redirect!
+    assert_select "select#environment_assignment option[selected]", text: "No Product, System only"
+    assert_select ".eyebrow", text: /Product\s+none · assigned to the System in Trivista/
+    patch environment_path(environment), params: { environment: { assignment: "" } }
+    assert_equal [ products(:shop), "The Environment Reports decide its Product again." ], [ environment.reload.product, flash[:notice] ]
+
     sign_in_as users(:bob)
-    patch environment_path(environment), params: { environment: { assigned_product_id: nil } }
+    patch environment_path(environment), params: { environment: { assignment: "" } }
     assert_response :not_found
-    products(:team_a_public).update!(visibility: "public")
+    products(:shop).update!(visibility: "public")
     get environment_path(environment)
     assert_response :success
-    assert_select "#environment_assigned_product_id", count: 0
+    assert_select "#environment_assignment", count: 0
   end
 
   test "the system page lists its environments with their product, report age and risk" do

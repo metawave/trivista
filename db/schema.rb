@@ -49,7 +49,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_24_100000) do
     t.string "reported_product_name"
     t.bigint "reported_product_id"
     t.bigint "assigned_product_id"
-    t.virtual "product_id", type: :bigint, as: "COALESCE(assigned_product_id, reported_product_id)", stored: true
+    t.boolean "assigned_to_system", default: false, null: false
+    t.virtual "product_id", type: :bigint, as: "\nCASE\n    WHEN assigned_to_system THEN NULL::bigint\n    ELSE COALESCE(assigned_product_id, reported_product_id)\nEND", stored: true
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.index ["assigned_product_id"], name: "index_environments_on_assigned_product_id"
@@ -57,6 +58,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_24_100000) do
     t.index ["reported_product_id"], name: "index_environments_on_reported_product_id"
     t.index ["service_account_id"], name: "index_environments_on_service_account_id"
     t.index ["system_id", "name"], name: "index_environments_on_system_id_and_name", unique: true
+    t.check_constraint "NOT (assigned_to_system AND assigned_product_id IS NOT NULL)", name: "environments_assigned_to_product_or_system"
   end
 
   create_table "evaluations", force: :cascade do |t|
