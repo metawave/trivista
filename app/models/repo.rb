@@ -1,0 +1,21 @@
+class Repo < ApplicationRecord
+  belongs_to :product
+  # Set only by managers; without it, the default branch is inferred.
+  belongs_to :default_branch, class_name: "Branch", optional: true
+  has_many :branches
+  has_many :commits
+
+  validates :name, presence: true
+  validate { errors.add(:default_branch, "must be a branch of the repo") if default_branch_id && !branches.exists?(default_branch_id) }
+
+  # The branch the next state comes from: the one managers set, else main, master or the first uploaded branch
+  # (CONTEXT.md: Default Branch). Inferred on read, so no upload has to write it, and a new branch needs no lock.
+  def default_branch
+    super || branches.min_by { [ %w[main master].index(it.name) || 2, it.created_at, it.id ] }
+  end
+
+  # CI names the branch with every upload; parallel first uploads race for the name like products do (ADR 0020).
+  def find_or_create_branch!(name)
+    branches.find_by(name:) || branches.create_or_find_by!(name:)
+  end
+end

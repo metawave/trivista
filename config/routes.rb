@@ -4,8 +4,13 @@ Rails.application.routes.draw do
   get "auth/failure" => "sessions#failure"
 
   resources :products, only: %i[ show edit update destroy ]
+  resources :commits, only: :show
   resources :service_accounts, only: %i[ index new create show destroy ] do
     resources :upload_tokens, only: %i[ create destroy ]
+  end
+
+  namespace :api do
+    resources :commits, only: :create
   end
 
   namespace :admin do

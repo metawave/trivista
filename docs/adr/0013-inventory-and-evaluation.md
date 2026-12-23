@@ -6,7 +6,7 @@ Commits and image versions with the same contents share one inventory. An invent
 
 The evaluation runs `trivy sbom --scanners vuln,license` on an inventory inside Trivista, one evaluation at a time, against a vulnerability database that Trivista downloads before the nightly run: vulnerabilities against the vulnerability database and the KEV catalog, licenses by Trivy's classification. It runs after every upload and every night for all stored inventories; ADR 0015 keeps only those still needed. A new CVE thus shows up without a new commit. After an upload it also re-evaluates the predecessor, that is the previous uploaded commit of the same branch (for the first upload of another branch, the tip of the default branch) or the previous image version of the same image, so that the comparison shows only changes in the contents and none in the vulnerability database. The inventory itself stays stored; only the latest evaluation result is kept. The daily counts hold the history (ADR 0014).
 
-Ignore rules arrive as `.trivyignore.yaml` with the SBOM and the scan: from the repo for commits and the images built from it, from the reporter for third-party images. An ignored finding stays visible with its justification but does not count towards the risk.
+Ignore rules arrive as `.trivyignore.yaml` with the SBOM and the scan: from the repo for commits and the images built from it, from the reporter for third-party images. An ignored finding stays visible with its justification but does not count towards the risk. Trivy applies the rules for vulnerabilities and licenses during the evaluation, so an inventory is evaluated once per set of ignore rules its commits came with; those for misconfigurations and secrets act in CI, whose scan reports what they ignore.
 
 A commit shows its inventory and findings, along with the inventory diff and the findings diff against its predecessor: dependency added, CRITICAL seen, dependency updated, CRITICAL fixed. The first upload after a rebase compares with a commit on the old base, so both diffs also show what the default branch changed in between; without git integration (ADR 0012) Trivista cannot tell. This applies to the commits that ADR 0015 keeps; there is no commit history.
 
@@ -19,6 +19,6 @@ A commit shows its inventory and findings, along with the inventory diff and the
 
 ## Consequences
 
-- Supersedes ADR 0011 and the storage of scans and occurrences from ADR 0002. The data minimization of ADR 0003 stays: Trivista stores only what it shows or needs for the evaluation.
+- Supersedes ADR 0011 and the storage of scans and occurrences from ADR 0002. Trivista stores only what it shows or needs for the evaluation (ADR 0021).
 - The source and image SBOM of the same commit complement each other: the image brings the OS packages including the base image, the source for example a bundled npm frontend. A package in both counts once (ADR 0014).
 - Without an SBOM, a commit or image version has no vulnerabilities and licenses; the UI shows the gap.

@@ -4,6 +4,8 @@ class Owner < ApplicationRecord
   belongs_to :user, optional: true
   has_many :products
   has_many :service_accounts
+  has_many :inventories
+  has_many :scans
 
   # The owner user, the members of the owner group and admins manage what an owner owns (ADR 0019).
   scope :manageable_by, ->(user) { user.admin? ? all : where(user:).or(where(group_name: user.groups)) }

@@ -1,0 +1,18 @@
+# A vulnerability or license from an evaluation, or a misconfiguration or secret from a scan (ADR 0013).
+class Finding < ApplicationRecord
+  SEVERITIES = %w[CRITICAL HIGH MEDIUM LOW UNKNOWN].freeze
+  KINDS = %w[vulnerability license misconfiguration secret].freeze
+
+  belongs_to :evaluation, optional: true
+  belongs_to :scan, optional: true
+
+  # Ignored findings stay visible but do not count towards the risk (CONTEXT.md: Ignore Rule).
+  scope :counted, -> { where(ignored: false) }
+  scope :ordered, -> { order(:ignored).in_order_of(:severity, SEVERITIES).order(:kind, :identifier, :target, :package_name, :start_line) }
+
+  # The same finding in two commits: same type, identifier and location, regardless of version and line, so that an
+  # update that does not fix it does not show as fixed (CONTEXT.md: Findings Diff).
+  def identity
+    [ kind, identifier, target, package_name ]
+  end
+end
