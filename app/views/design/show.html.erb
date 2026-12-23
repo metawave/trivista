@@ -170,13 +170,13 @@
     <% os = ->(name, version) { Inventory::OperatingSystem.new(name, version) } %>
     <%= stacked_table "Image", "Image Version", "Base OS", *severity_columns(severities) do %>
       <% [ [ "ghcr.io/metawave/moviedb", "e41b07c5a3d2", "a3f9c12", [ os["debian", "12.8"], os["debian", "12.9"] ], { "CRITICAL" => 1, "HIGH" => 7, "MEDIUM" => 23, "LOW" => 41 }, nil ],
-           [ "ghcr.io/metawave/moviedb-worker", "51b6726f9e30", "9b2e4d1", [ os["alpine", "3.20.3"] ], { "HIGH" => 2, "MEDIUM" => 4 }, "Not in the Next State: not built from the tip of a Default Branch" ],
+           [ "ghcr.io/metawave/moviedb-worker", "51b6726f9e30", "9b2e4d1", [ os["alpine", "3.20.3"] ], { "HIGH" => 2, "MEDIUM" => 4 }, "Not in the Next State: built from Branch renovate/alpine-3.21" ],
            [ "docker.io/library/redis", "9f3e1d20b7c4", nil, nil, nil, "Counts once an Environment runs it" ] ].each do |name, digest, commit, base, counts, note| %>
-        <% version = ImageVersion.new(image: Image.new(name:), digest: "sha256:#{digest}#{"0" * 52}") %>
+        <% version = ImageVersion.new(image: Image.new(name:), digest: "sha256:#{digest}#{"0" * 52}", git_tag: ("v2.4.0" if commit && !note), branch_name: ("renovate/alpine-3.21" if commit && note)) %>
         <%= table_row do %>
           <%= row_header do %><span class="mono"><%= name %></span><% unless commit %> <span class="tag">Third-party</span><% end %><% end %>
           <%= table_cell label: "Image Version", class: "wrap" do %>
-            <a href="#"><%= image_version_label(version) %></a><% if commit %> from <a href="#" class="mono"><%= commit %></a><% end %>
+            <a href="#"><%= image_version_label(version) %></a><% if commit %> from <a href="#" class="mono"><%= commit %></a> <%= built_on(version) %><% end %>
             <% if note %><div class="small muted"><%= note %></div><% end %>
           <% end %>
           <% if base.nil? %>

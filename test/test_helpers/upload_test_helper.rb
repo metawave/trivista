@@ -15,11 +15,12 @@ module UploadTestHelper
     Commit.upload!(service_account:, product:, repo:, branch:, sha:, **files)
   end
 
-  # Uploads Trivy fixtures for an image version, built from the commit of the repo if one is given.
-  def upload_image(digest, image: "registry.example.com/shop/web", commit: nil, repo: ("web" if commit), sbom: "sbom-alpine.cdx.json", ignore: nil,
-    scan: nil, product: "shop", service_account: service_accounts(:shop_ci))
+  # Uploads Trivy fixtures for an image version, built from the commit of the repo if one is given, on main unless
+  # from a Git Tag.
+  def upload_image(digest, image: "registry.example.com/shop/web", commit: nil, repo: ("web" if commit), tag: nil, branch: ("main" if commit && !tag),
+    sbom: "sbom-alpine.cdx.json", ignore: nil, scan: nil, product: "shop", service_account: service_accounts(:shop_ci))
     files = { sbom:, ignore:, scan: }.transform_values { file_fixture("trivy/#{it}").read if it }
-    ImageVersion.upload!(service_account:, product:, image:, digest:, repo:, commit:, **files)
+    ImageVersion.upload!(service_account:, product:, image:, digest:, repo:, commit:, branch:, tag:, **files)
   end
 end
 

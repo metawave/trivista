@@ -23,6 +23,7 @@ class ImageVersionsTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select ".crumbs", text: %r{Image registry.example.com/shop/web}
     assert_select ".eyebrow a[href=?]", commit_path(version.commit), text: "aaaaaaaaaaaa"
+    assert_select ".eyebrow", text: /Built from aaaaaaaaaaaa on main in web/
     assert_select "h1.verdict", text: /\ARemoves \d+/
     assert_select ".verdict__sub", text: /\ABase OS alpine 3\.18\.0 → 3\.19\.0, \d+ Packages changed.*compared with web@aaaaaaaaaaaa, the previous Image Version of this Image\. In the Next State/
     assert_select ".fact", text: /Base OS.*alpine 3\.18\.0 → 3\.19\.0/m
@@ -47,6 +48,27 @@ class ImageVersionsTest < ActionDispatch::IntegrationTest
     get image_version_path(version)
     assert_select ".eyebrow .tag", text: "Third-party"
     assert_select ".verdict__sub", text: "Third-party Image: it counts in the Risk once an Environment runs it."
+  end
+
+  # CONTEXT.md: Next State, Git Tag.
+  test "an image version says why it is in the next state or not" do
+    upload(sha("a"))
+    upload(sha("b"), branch: "feature")
+    feature = upload_image(digest("a"), commit: sha("b"), branch: "feature")
+    tagged = upload_image(digest("b"), commit: sha("b"), tag: "v1.0")
+    main = upload_image(digest("c"), commit: sha("a"))
+    sign_in_as users(:dave)
+
+    get image_version_path(feature)
+    assert_select ".eyebrow", text: /Built from bbbbbbbbbbbb on feature in web/
+    assert_select ".verdict__sub", text: /Not in the Next State: built from Branch feature, not from the Default Branch or a Git Tag\./
+
+    get image_version_path(tagged)
+    assert_select ".eyebrow", text: /Built from bbbbbbbbbbbb at Git Tag v1\.0 in web/
+    assert_select ".verdict__sub", text: /Not in the Next State: a later Image Version of this Image was built from the Default Branch or a Git Tag\./
+
+    get image_version_path(main)
+    assert_select ".verdict__sub", text: /In the Next State: the latest built from the Default Branch or a Git Tag\./
   end
 
   test "the commit page lists the image versions built from it" do

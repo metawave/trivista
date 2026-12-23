@@ -5,14 +5,14 @@ class ApiImageVersionsTest < ActionDispatch::IntegrationTest
   test "CI uploads SBOM, ignore file and scan of an image version with the commit it was built from" do
     upload(sha("a"))
 
-    post api_image_versions_path, params: fields(repo: "web", commit: sha("a"), sbom: file("sbom-alpine.cdx.json"), ignore: file("trivyignore.yaml"),
-      scan: file("scan-image.json")), headers: token
+    post api_image_versions_path, params: fields(repo: "web", commit: sha("a"), branch: "main", sbom: file("sbom-alpine.cdx.json"),
+      ignore: file("trivyignore.yaml"), scan: file("scan-image.json")), headers: token
 
     assert_response :created
     version = ImageVersion.find_by!(digest: digest("a"))
     assert_equal({ "url" => image_version_url(version) }, response.parsed_body)
     assert_equal [ owners(:team_a), "registry.example.com/shop/web" ], [ version.image.product.owner, version.image.name ]
-    assert_equal Commit.find_by!(sha: sha("a")), version.commit
+    assert_equal [ Commit.find_by!(sha: sha("a")), "main" ], [ version.commit, version.branch_name ]
     assert_equal({ "vulnerabilities" => 1, "licenses" => 1 }, version.evaluation.ignore_rules.transform_values(&:size))
     assert version.scan
     assert_enqueued_with job: EvaluationJob, args: [ version.evaluation ]
@@ -46,6 +46,22 @@ class ApiImageVersionsTest < ActionDispatch::IntegrationTest
     assert_equal products(:alice_tools), ImageVersion.find_by!(digest: digest("a")).image.product
   end
 
+  # CONTEXT.md: Git Tag. A tag build says so instead of its branch.
+  test "an image built from a commit names its branch or its Git Tag, one of them" do
+    post api_image_versions_path, params: fields(repo: "web", commit: sha("a"), tag: "v1.0", sbom: file("sbom-alpine.cdx.json")), headers: token
+    assert_response :created
+    assert_equal "v1.0", ImageVersion.find_by!(digest: digest("a")).git_tag
+
+    [ fields(repo: "web", commit: sha("b")), fields(repo: "web", commit: sha("b"), branch: "", tag: ""), fields(repo: "web", commit: sha("b"), branch: "main", tag: "v1.0"),
+      fields(branch: "main"), fields(tag: "v1.0"), fields(repo: "web", commit: sha("b"), branch: { name: "main" }) ].each do |params|
+      assert_no_difference "ImageVersion.count" do
+        post api_image_versions_path, params: params.merge(digest: digest("b"), sbom: file("sbom-alpine.cdx.json")), headers: token
+      end
+      assert_response :bad_request
+      assert_match(/branch|tag/, response.parsed_body["error"])
+    end
+  end
+
   test "missing fields or files are bad requests" do
     [ fields(digest: ""), fields(image: { name: "app" }), fields(repo: "web"), fields(commit: sha("a")), fields(repo: "web", commit: "") ].each do |params|
       post api_image_versions_path, params: params.merge(sbom: file("sbom-alpine.cdx.json")), headers: token
@@ -64,7 +80,7 @@ class ApiImageVersionsTest < ActionDispatch::IntegrationTest
 
   test "invalid names, digests and hashes are unprocessable" do
     { { image: "https://registry.example.com/app" } => "Name must be an image name", { digest: "sha256:abc" } => "Digest must be a sha256 digest",
-      { repo: "web", commit: "abc" } => "Sha must be a full SHA-1 or SHA-256 hash" }.each do |field, error|
+      { repo: "web", commit: "abc", branch: "main" } => "Sha must be a full SHA-1 or SHA-256 hash" }.each do |field, error|
       post api_image_versions_path, params: fields(**field, sbom: file("sbom-alpine.cdx.json")), headers: token
       assert_response :unprocessable_content
       assert_match error, response.parsed_body["error"]

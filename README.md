@@ -31,7 +31,7 @@ The evaluation runs `trivy sbom` from the image, one evaluation at a time. Trivy
 
 ## Upload API
 
-CI uploads the SBOM and the scan of every commit it builds, together with the repo's `.trivyignore.yaml`, and those of every image it builds, with the image's digest and the commit it was built from. Uploads need an upload token of a service account ([ADR 0020](docs/adr/0020-service-accounts-and-upload-tokens.md)): create a service account under *Service Accounts and Upload Tokens* in the account menu and a token on its page; the token is shown once.
+CI uploads the SBOM and the scan of every commit it builds, together with the repo's `.trivyignore.yaml`, and those of every image it builds, with the image's digest, the commit it was built from and its branch or Git tag. Uploads need an upload token of a service account ([ADR 0020](docs/adr/0020-service-accounts-and-upload-tokens.md)): create a service account under *Service Accounts and Upload Tokens* in the account menu and a token on its page; the token is shown once.
 
 ### Commits
 
@@ -77,9 +77,11 @@ trivy image --format json --scanners misconfig,secret --image-config-scanners mi
 curl --fail-with-body "$TRIVISTA_URL/api/image_versions" \
   -H "Authorization: Bearer $TRIVISTA_TOKEN" \
   --form-string product=shop --form-string image=ghcr.io/acme/shop-web --form-string digest="$DIGEST" \
-  --form-string repo=shop-web --form-string commit="$COMMIT" \
+  --form-string repo=shop-web --form-string commit="$COMMIT" --form-string branch="$BRANCH" \
   -F sbom=@sbom.cdx.json -F scan=@scan.json -F ignore=@.trivyignore.yaml
 ```
+
+A build of a Git tag sends `--form-string tag="$TAG"` instead of `branch`.
 
 `POST /api/image_versions` takes a multipart form with the token, files and answers of `POST /api/commits`:
 
@@ -87,18 +89,19 @@ curl --fail-with-body "$TRIVISTA_URL/api/image_versions" \
 |---|---|---|
 | `product` | yes | Name; one not known yet is created as for commits |
 | `image` | yes | The image name with its registry, such as `ghcr.io/acme/shop-web`; a tag or digest in it is dropped. `redis` and `docker.io/library/redis` are two images ([ADR 0012](docs/adr/0012-rebuild-risk-per-product.md)). One not known yet is created in the product |
-| `digest` | yes | `sha256:` and 64 hex digits: the digest the registry knows the pushed image by, as `docker buildx build --metadata-file` writes it (`containerimage.digest`) |
+| `digest` | yes | `sha256:` and 64 hex digits: the digest the registry knows the pushed image by, as `docker buildx build --metadata-file` writes it (`containerimage.digest`). For a multi-platform image that is the digest of its index, which Kubernetes also reports as the `imageID` of a container |
 | `repo`, `commit` | both or neither | The repo and the full commit hash the image was built from. Without them the image is a third-party image, such as Postgres or Redis |
+| `branch` or `tag` | one of them with `repo` and `commit`, else neither | The branch or the Git tag CI built the image from, as the name of the Git ref (`main`, `v1.4.0`) |
 | `sbom`, `scan`, `ignore` | as for commits | Written by `trivy image`; the `ignore` file is the one of the repo the image is built from |
 
-The answer is `201` for a new image version and `200` for one uploaded before, both with `{"url": "<image version page>"}`, and the errors are those of commits; an invalid image name or digest answers `422`.
+The answer is `201` for a new image version and `200` for one uploaded before, both with `{"url": "<image version page>"}`, and the errors are those of commits; `branch` and `tag` both or neither with a commit, or either without one, answer `400`, an invalid image name or digest `422`.
 
 What an image upload does:
 
-- The image version is the image at that digest. Its predecessor is the previous image version of the same image; uploading it again keeps its place and adds what the upload brings, a commit included.
+- The image version is the image at that digest. Its predecessor is the previous image version of the same image; uploading it again keeps its place and adds what the upload brings, a commit with its branch or tag included.
 - A commit that CI has not uploaded yet is created without a branch; its own upload lands it on its branch.
 - SBOM, scan and evaluation work as for commits: image versions and commits of the same owner with the same contents share one inventory and one scan. In a scan, the scanned reference at the start of a target becomes the image name, so that its tag or digest does not tell apart scans with the same findings.
-- Of each image, the image version most recently built from the tip of a default branch belongs to the product's next state. Third-party images count once an environment runs them.
+- Of each image, the image version uploaded last of those built from a default branch or a Git tag belongs to the product's next state, also when the default branch has moved on without a new image. One built from another branch shows on its commit's page only. Third-party images count once an environment runs them.
 
 ### Recommendations
 

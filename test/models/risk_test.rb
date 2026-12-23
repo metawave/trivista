@@ -21,22 +21,29 @@ end
 
 class NextStateRiskTest < ActiveSupport::TestCase
   # CONTEXT.md: Next State. Without environments, third-party images do not count yet: they count as they run.
-  test "the next state adds, of each image, the version most recently built from a default branch tip" do
-    tip = upload(sha("a"))
+  test "the next state adds, of each image, the version most recently built from the default branch or a Git Tag" do
+    upload(sha("a"))
     upload_image(digest("a"), commit: sha("a"))
-    latest = upload_image(digest("b"), commit: sha("a"), sbom: "sbom-alpine-updated.cdx.json")
+    main = upload_image(digest("b"), commit: sha("a"), sbom: "sbom-alpine-updated.cdx.json")
     worker = upload_image(digest("c"), image: "registry.example.com/shop/worker", commit: sha("a"))
-    upload(sha("b"), branch: "feature")
-    upload_image(digest("d"), commit: sha("b"))
+    feature = upload(sha("b"), branch: "feature")
+    feature_build = upload_image(digest("d"), commit: sha("b"), branch: "feature")
     upload_image(digest("e"), image: "docker.io/library/redis")
+    tip = upload(sha("f"))
 
     commits, versions = products(:shop).next_state
 
     assert_equal [ tip ], commits
-    assert_equal [ latest, worker ].sort_by(&:id), versions.sort_by(&:id)
+    assert_equal [ main, worker ].sort_by(&:id), versions.sort_by(&:id), "a tip no image was built from yet keeps the build before"
 
-    upload(sha("f"))
-    assert_empty products(:shop).next_state.last, "a tip that no image was built from yet brings none"
+    tagged = upload_image(digest("1"), image: "registry.example.com/shop/worker", commit: sha("b"), tag: "v1.0")
+    assert_equal [ main, tagged ].sort_by(&:id), products(:shop).next_state.last.sort_by(&:id), "a newer tag build wins"
+
+    newer = upload_image(digest("2"), image: "registry.example.com/shop/worker", commit: sha("f"))
+    assert_equal [ main, newer ].sort_by(&:id), products(:shop).next_state.last.sort_by(&:id), "a newer build of the default branch wins"
+
+    feature.repo.update!(default_branch: feature.branch)
+    assert_equal [ feature_build, tagged ].sort_by(&:id), products(:shop).next_state.last.sort_by(&:id), "the default branch managers set"
   end
 
   # CONTEXT.md: Risk. Per location: the same finding in two images counts twice, a package in both the source and the

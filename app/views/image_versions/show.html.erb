@@ -11,7 +11,7 @@
       <p class="eyebrow">
         <b>Image Version <span class="mono" title="<%= @version.digest %>"><%= short_digest(@version) %></span></b>
         <% if commit %>
-          <span>Built from <%= link_to short_sha(commit), commit, class: "mono" %> in <span class="mono"><%= commit.repo.name %></span></span>
+          <span>Built from <%= link_to short_sha(commit), commit, class: "mono" %> <%= built_on(@version) %> in <span class="mono"><%= commit.repo.name %></span></span>
         <% else %>
           <span class="tag">Third-party</span>
         <% end %>

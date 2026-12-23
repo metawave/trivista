@@ -30,7 +30,7 @@
         </div>
       </div>
     </section>
-    <p class="note"><%= icon(:info) %><span>No Environment reports this Product yet, so its Risk is its Next State: the tips of the Default Branches of its Repos and, of each Image, the Image Version most recently built from one of them.</span></p>
+    <p class="note"><%= icon(:info) %><span>No Environment reports this Product yet, so its Risk is its Next State: the tips of the Default Branches of its Repos and, of each Image, the Image Version most recently built from a Default Branch or a Git Tag.</span></p>
 
     <div class="grid">
       <section class="panel span-2" aria-labelledby="findings-h">
@@ -85,8 +85,8 @@
             <%= table_row do %>
               <%= row_header do %><span class="mono"><%= image.name %></span><% unless version.commit %> <span class="tag">Third-party</span><% end %><% end %>
               <%= table_cell label: "Image Version", class: "wrap" do %>
-                <%= link_to image_version_label(version), version %><% if version.commit %> from <%= link_to short_sha(version.commit), version.commit, class: "mono" %><% end %>
-                <% unless in_next_state %><div class="small muted"><%= version.commit ? "Not in the Next State: not built from the tip of a Default Branch" : "Counts once an Environment runs it" %></div><% end %>
+                <%= link_to image_version_label(version), version %><% if version.commit %> from <%= link_to short_sha(version.commit), version.commit, class: "mono" %> <%= built_on(version) %><% end %>
+                <% unless in_next_state %><div class="small muted"><%= version.commit ? "Not in the Next State: built from Branch #{version.branch_name}" : "Counts once an Environment runs it" %></div><% end %>
               <% end %>
               <%= table_cell base_os(version), label: "Base OS" %>
               <%= severity_cells(version.findings.counted.group(:severity).count, severities, partial: version.gaps.any? || version.evaluation_pending?) %>

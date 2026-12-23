@@ -19,11 +19,14 @@ class Product < ApplicationRecord
   before_validation { self.visibility_group = nil unless visible_to_group? && owner&.user }
 
   # Without environments, the risk of a product comes from its next state: the tips of its default branches and, of
-  # each image, the image version most recently built from one of them; environments join it with slice 4, and with
-  # them the third-party images as they run (CONTEXT.md: Risk, Next State).
+  # each image, the image version most recently built from a default branch or a Git Tag; environments join it with
+  # slice 4, and with them the third-party images as they run (CONTEXT.md: Risk, Next State).
   def next_state
-    commits = repos.includes(:branches).filter_map { it.default_branch&.tip }
-    [ commits, ImageVersion.where(commit: commits).latest_per_image.to_a ]
+    default_branches = repos.includes(:branches).filter_map(&:default_branch)
+    built = ImageVersion.where(image: images).joins(:commit)
+    releasable = default_branches.map { built.where(commits: { repo_id: it.repo_id }, branch_name: it.name) }
+      .reduce(built.where.not(git_tag: nil), :or)
+    [ default_branches.filter_map(&:tip), releasable.latest_per_image.to_a ]
   end
 
   def risk

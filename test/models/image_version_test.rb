@@ -59,6 +59,25 @@ class ImageVersionTest < ActiveSupport::TestCase
     assert_nil upload_image(digest("b"), image: "docker.io/library/redis").commit, "a third-party image version"
   end
 
+  # CONTEXT.md: Git Tag. Where it was built from comes with the image version: a commit named before its own upload
+  # has no branch yet.
+  test "an image version built from a commit keeps its branch or its Git Tag, exactly one" do
+    on_branch = upload_image(digest("a"), commit: sha("a"), branch: "feature")
+    tagged = upload_image(digest("b"), commit: sha("a"), tag: "v1.0")
+
+    assert_equal [ "feature", nil ], [ on_branch.branch_name, on_branch.git_tag ]
+    assert_equal [ nil, "v1.0" ], [ tagged.branch_name, tagged.git_tag ]
+    assert_nil on_branch.commit.branch
+
+    retagged = upload_image(digest("a"), commit: sha("a"), tag: "v1.1")
+    assert_equal [ on_branch, nil, "v1.1" ], [ retagged, retagged.branch_name, retagged.git_tag ], "another upload says where it was built from"
+    assert_equal [ nil, "v1.1" ], upload_image(digest("a"), sbom: nil, scan: "scan-image.json").values_at(:branch_name, :git_tag)
+
+    assert_raises(ActiveRecord::StatementInvalid) { upload_image(digest("c"), commit: sha("a"), branch: "main", tag: "v1.0") }
+    assert_raises(ActiveRecord::StatementInvalid) { upload_image(digest("c"), commit: sha("a"), branch: nil) }
+    assert_raises(ActiveRecord::StatementInvalid) { upload_image(digest("c"), image: "docker.io/library/redis", branch: "main") }
+  end
+
   # CI may upload the image before the commit; the commit's upload lands it on its branch later.
   test "a commit not uploaded yet comes into being without a branch" do
     version = upload_image(digest("a"), commit: sha("b"))

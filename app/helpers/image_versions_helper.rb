@@ -9,6 +9,11 @@ module ImageVersionsHelper
     version.digest.delete_prefix("sha256:").first(12)
   end
 
+  # Where an image version built from a commit comes from: "on main" or "at Git Tag v1.0".
+  def built_on(version)
+    version.git_tag ? safe_join([ "at Git Tag ", tag.span(version.git_tag, class: "mono") ]) : safe_join([ "on ", tag.span(version.branch_name, class: "mono") ])
+  end
+
   # "alpine 3.18.0 → 3.19.0", or with both names when the distribution changed.
   def base_os_change(before, after)
     "#{before} → #{before.name == after.name ? after.version : after}"
@@ -31,12 +36,10 @@ module ImageVersionsHelper
   end
 
   def image_version_place(version)
-    commit = version.commit
-    if commit.nil? then "Third-party Image: it counts in the Risk once an Environment runs it."
-    elsif version.image.product.next_state.last.include?(version) then "In the Next State: built from the tip of the Default Branch."
-    elsif commit.branch && commit.branch == commit.repo.default_branch && commit.branch.tip == commit
-      "Not in the Next State: a later Image Version of this Image was built from the same tip."
-    else "Not in the Next State: built from a Commit that is not the tip of a Default Branch."
+    if version.commit.nil? then "Third-party Image: it counts in the Risk once an Environment runs it."
+    elsif version.image.product.next_state.last.include?(version) then "In the Next State: the latest built from the Default Branch or a Git Tag."
+    elsif version.releasable? then "Not in the Next State: a later Image Version of this Image was built from the Default Branch or a Git Tag."
+    else "Not in the Next State: built from Branch #{version.branch_name}, not from the Default Branch or a Git Tag."
     end
   end
 end

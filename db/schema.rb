@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_23_180000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_23_190000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -85,12 +85,15 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_23_180000) do
     t.datetime "uploaded_at", null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.string "branch_name"
+    t.string "git_tag"
     t.index ["commit_id"], name: "index_image_versions_on_commit_id"
     t.index ["evaluation_id"], name: "index_image_versions_on_evaluation_id"
     t.index ["image_id", "digest"], name: "index_image_versions_on_image_id_and_digest", unique: true
     t.index ["predecessor_id"], name: "index_image_versions_on_predecessor_id"
     t.index ["scan_id"], name: "index_image_versions_on_scan_id"
     t.index ["service_account_id"], name: "index_image_versions_on_service_account_id"
+    t.check_constraint "commit_id IS NULL AND branch_name IS NULL AND git_tag IS NULL OR commit_id IS NOT NULL AND (branch_name IS NULL) <> (git_tag IS NULL)", name: "image_versions_built_from_branch_or_git_tag"
   end
 
   create_table "images", force: :cascade do |t|

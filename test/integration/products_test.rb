@@ -135,7 +135,7 @@ class ProductsTest < ActionDispatch::IntegrationTest
     upload_image(digest("a"), commit: sha("a"), scan: "scan-image.json")
     next_state = upload_image(digest("b"), commit: sha("a"), sbom: "sbom-alpine-updated.cdx.json")
     upload(sha("b"), branch: "feature")
-    upload_image(digest("c"), image: "registry.example.com/shop/preview", commit: sha("b"), scan: "scan-image.json")
+    upload_image(digest("c"), image: "registry.example.com/shop/preview", commit: sha("b"), branch: "feature", scan: "scan-image.json")
     upload_image(digest("d"), image: "docker.io/library/redis", scan: "scan-image.json")
     sign_in_as users(:dave)
 
@@ -146,7 +146,7 @@ class ProductsTest < ActionDispatch::IntegrationTest
       assert_select "a[href=?]", image_version_path(next_state)
       assert_select ".muted", text: /Not in the Next State/, count: 0
     end
-    assert_select "tr", text: %r{registry.example.com/shop/preview.*Not in the Next State: not built from the tip of a Default Branch}m
+    assert_select "tr", text: %r{registry.example.com/shop/preview.*Not in the Next State: built from Branch feature}m
     assert_select "tr", text: %r{docker.io/library/redis\s+Third-party.*Counts once an Environment runs it}m
     assert_select ".gaplist li", text: /No Scan\s+Image Version web@bbbbbbbbbbbb, built from aaaaaaaaaaaa in web.*CI of Repo web uploads the Scan\./m
     assert_select ".verdict__sub", text: /1 gap leaves part of it unknown\. 1 Branch tip and 1 Image Version are not evaluated\./
