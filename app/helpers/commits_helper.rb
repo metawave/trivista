@@ -27,7 +27,7 @@ module CommitsHelper
   def findings_diff_verdict(commit, appeared, disappeared)
     return "No Predecessor is stored: nothing to compare with." unless commit.predecessor
     unless commit.evaluations_compared? || commit.scans_compared?
-      return "Nothing to compare: #{[ missing("this Commit", commit), missing("its Predecessor", commit.predecessor) ].compact.join("; ")}."
+      return "Nothing to compare: #{missing_sides(commit)}."
     end
 
     removes = severity_phrase(disappeared)
@@ -44,11 +44,15 @@ module CommitsHelper
     predecessor = commit.predecessor
     parts = []
     if predecessor
-      parts << "Vulnerabilities and licenses not compared: an SBOM is #{[ commit, predecessor ].any?(&:evaluation_pending?) ? "not evaluated" : "missing"}." if commit.scans_compared? && !commit.evaluations_compared?
-      parts << "Misconfigurations and secrets not compared: a Scan is missing." if commit.evaluations_compared? && !commit.scans_compared?
+      parts << "Vulnerabilities and licenses not compared: #{missing_sides(commit)}." if commit.scans_compared? && !commit.evaluations_compared?
+      parts << "Misconfigurations and secrets not compared: #{missing_sides(commit)}." if commit.evaluations_compared? && !commit.scans_compared?
       relation = predecessor.branch == commit.branch ? "the previous upload of this Branch" : "the tip of #{predecessor.branch.name} when this Branch was first uploaded"
-      packages = (changes = commit.inventory_diff) ? "#{package_change(changes)}, compared" : "Compared"
-      parts << safe_join([ "#{packages} with ", link_to(short_sha(predecessor), predecessor, class: "mono"), ", #{relation}." ])
+      lead =
+        if (changes = commit.inventory_diff) then "#{package_change(changes)}, compared with "
+        elsif commit.evaluations_compared? || commit.scans_compared? then "Compared with "
+        else "Predecessor "
+        end
+      parts << safe_join([ lead, link_to(short_sha(predecessor), predecessor, class: "mono"), ", #{relation}." ])
     end
     parts << commit_place(commit)
     safe_join(parts, " ")
@@ -75,14 +79,20 @@ module CommitsHelper
     inventory_counts(changes).map { |kind, count| "#{count} #{kind}" }.join(", ")
   end
 
-  # A branch tip's findings diff in a row: signed counts, or why there are none.
+  # A branch tip's findings diff in a row: signed counts of what was compared, each source that was not marked, so a
+  # partial diff never reads as complete.
   def findings_diff_cell(commit)
-    return pending if [ commit, commit.predecessor ].compact.any?(&:evaluation_pending?)
     return tag.span("No Predecessor", class: "muted") unless commit.predecessor
-    return tag.span("Not compared", class: "muted") unless commit.evaluations_compared? || commit.scans_compared?
+
+    unknown = []
+    unless commit.evaluations_compared?
+      unknown << ([ commit, commit.predecessor ].any? { it.gaps.include?("SBOM") } ? gap("SBOM not compared") : pending)
+    end
+    unknown << gap("Scan not compared") unless commit.scans_compared?
+    return safe_join(unknown, " ") if unknown.size == 2
 
     appeared, disappeared = commit.findings_diff
-    findings_delta(appeared.map(&:severity).tally, disappeared.map(&:severity).tally)
+    safe_join([ findings_delta(appeared.map(&:severity).tally, disappeared.map(&:severity).tally, none: unknown.any? ? "No change known" : "No change"), *unknown ], " ")
   end
 
   def commit_place(commit)
@@ -96,6 +106,11 @@ module CommitsHelper
     def inventory_counts(changes)
       { "changed" => changes.count { it.before.any? && it.after.any? }, "added" => changes.count { it.before.empty? }, "removed" => changes.count { it.after.empty? } }
         .select { |_kind, count| count.positive? }
+    end
+
+    # "this Commit has no Scan; its Predecessor is not evaluated"
+    def missing_sides(commit)
+      [ missing("this Commit", commit), missing("its Predecessor", commit.predecessor) ].compact.join("; ")
     end
 
     # "this Commit has no Scan and is not evaluated"; nil when it has everything evaluated.

@@ -80,6 +80,27 @@ class CommitsTest < ActionDispatch::IntegrationTest
     assert_select "section[aria-labelledby=findings-diff-h] .empty", text: verdict
   end
 
+  test "the context does not claim a comparison when nothing was compared" do
+    upload(sha("a"), sbom: nil, scan: "scan.json")
+    commit = upload(sha("b"))
+    sign_in_as users(:dave)
+
+    get commit_path(commit)
+
+    assert_select ".verdict__sub", text: /\APredecessor aaaaaaaaaaaa, the previous upload of this Branch\./
+    assert_select ".verdict__sub", text: /Compared/, count: 0
+  end
+
+  test "the context names what keeps vulnerabilities and licenses from being compared" do
+    upload(sha("a"), sbom: nil, scan: "scan.json")
+    commit = upload(sha("b"), scan: "scan.json")
+    sign_in_as users(:dave)
+
+    get commit_path(commit)
+
+    assert_select ".verdict__sub", text: /Vulnerabilities and licenses not compared: this Commit is not evaluated; its Predecessor has no SBOM\./
+  end
+
   test "the inventory lists the packages with license and dependency" do
     commit = upload(sha("a"))
     sign_in_as users(:dave)

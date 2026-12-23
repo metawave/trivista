@@ -11,7 +11,7 @@ Ledger: dense, read-only developer UI, table-first; severity owns the warm colou
 - **Answer first, then the evidence.** A page whose question has a one-sentence answer opens with it (see Verdict); the tables below are the evidence.
 - **Counts, not scores.** Risk shows as Findings per Severity, plus fixable (and KEV once it exists). No weighted score, no grade.
 - **Appeared and disappeared stay apart.** `+1 M −1 C −3 H`, never a net `−3`.
-- **Never a zero that isn't one.** Where an SBOM or a Scan is missing, the place shows a gap and every count that includes it is a lower bound, `C 1+?` ("1 or more CRITICAL"); an unknown count is `?`. An SBOM that is not evaluated makes counts a lower bound too, fixable and ignored included.
+- **Never a zero that isn't one.** Where an SBOM or a Scan is missing, the place shows a gap and every count that includes it is a lower bound, `C 1+?` ("1 or more CRITICAL"); an unknown count is `?`. An SBOM that is not evaluated makes counts a lower bound too, fixable and ignored included. A Findings Diff over only one source shows it and marks the other ("Scan not compared"), with "No change known" instead of "No change".
 - **Glossary words in the UI**, capitalised as in `CONTEXT.md`: Product, Repo, Branch, Default Branch, Commit, Next State, Findings Diff, Inventory Diff, Ignore Rule, Service Account, Upload Token, Owner.
 - **Owner beside every name** (ADR 0019): two Owners can have a Product of the same name.
 - **Links are filters.** Filters, sorting and views of one record are links with one query param each, preserving the others, the current one `aria-current="page"`; no `<select>` with an Apply button.

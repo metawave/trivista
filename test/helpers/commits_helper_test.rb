@@ -2,6 +2,8 @@ require "test_helper"
 
 # The Commit page's verdict is a small decision table (docs/design-system.md, Verdict).
 class CommitsHelperTest < ActionView::TestCase
+  include ApplicationHelper
+
   test "names what the commit removes and brings per severity, appeared and disappeared apart" do
     commit = compared_commit
 
@@ -19,6 +21,24 @@ class CommitsHelperTest < ActionView::TestCase
       findings_diff_verdict(commit(sbom: Time.current, predecessor: commit(scan: true)), [], [])
     assert_equal "Nothing to compare: this Commit has no SBOM and no Scan; its Predecessor is not evaluated.",
       findings_diff_verdict(commit(predecessor: commit(sbom: nil, scan: true)), [], [])
+  end
+
+  # Never a zero that is not one: the source that was compared shows its diff, the one that was not is marked.
+  test "the findings diff of a tip shows what was compared and marks what was not" do
+    scans_only = commit(sbom: nil, scan: true, predecessor: commit(sbom: Time.current, scan: true))
+    def scans_only.findings_diff = [ [ Finding.new(severity: "HIGH") ], [] ]
+    assert_match(/\+1 H.*Not evaluated/m, text(findings_diff_cell(scans_only)))
+
+    no_sbom_before = text(findings_diff_cell(commit(sbom: nil, scan: true, predecessor: commit(scan: true))))
+    assert_match(/No change known.*SBOM not compared/m, no_sbom_before)
+    assert_no_match(/Not evaluated/, no_sbom_before)
+
+    assert_match(/No change known.*Scan not compared/m, text(findings_diff_cell(compared_commit)))
+    assert_equal "No change", text(findings_diff_cell(commit(sbom: Time.current, scan: true, predecessor: commit(sbom: Time.current, scan: true))))
+
+    nothing = text(findings_diff_cell(commit(sbom: nil, predecessor: commit(sbom: Time.current))))
+    assert_match(/Not evaluated.*Scan not compared/m, nothing)
+    assert_no_match(/change/, nothing)
   end
 
   test "names the one direct package update, else counts the packages" do
@@ -42,6 +62,10 @@ class CommitsHelperTest < ActionView::TestCase
     # sbom: the time its inventory was evaluated, nil for an SBOM not evaluated; left out, no SBOM.
     def commit(sbom: :none, scan: false, predecessor: nil)
       Commit.new(evaluation: (Evaluation.new(id: 1, evaluated_at: sbom) unless sbom == :none), scan: (Scan.new(id: 1) if scan), predecessor:)
+    end
+
+    def text(html)
+      Nokogiri::HTML5.fragment(html).text.squish
     end
 
     def findings(*severities)
