@@ -6,7 +6,7 @@ SBOMs, Trivy reports and ignore files can carry secrets in plain text: in the co
 - A scan and the output of an evaluation become findings: type, identifier, severity, title, target, package and version or lines, fixed version, the primary URL with only scheme, host and path, and for an ignored finding the statement of its rule. Code lines, descriptions, references and `Message`, where Trivy checks put command lines from the scanned input, stay out.
 - An ignore file becomes ignore rules: the entries for vulnerabilities and licenses with `id`, `paths`, `purls`, `statement` and `expired_at`, which act in `trivy sbom` like the original file. The sections for misconfigurations and secrets act in CI, whose scan reports the findings they ignore.
 
-Leaving out the scanned path, time stamps and serial numbers also lets commits with the same contents share one inventory and one scan (ADR 0013). Errors about unreadable files never quote them, because parser messages contain parts of the input, and the uploaded files are filtered from the request log.
+Leaving out the scanned path, time stamps and serial numbers, and the tag or digest of a scanned image at the start of a scan's targets, also lets commits and image versions with the same contents share one inventory and one scan (ADR 0013). Errors about unreadable files never quote them, because parser messages contain parts of the input, and the uploaded files are filtered from the request log.
 
 ## Considered Options
 

@@ -7,12 +7,14 @@ Rails.application.routes.draw do
   resources :products, only: %i[ show edit update destroy ]
   resources :repos, only: :update
   resources :commits, only: :show
+  resources :image_versions, only: :show
   resources :service_accounts, only: %i[ index new create show destroy ] do
     resources :upload_tokens, only: %i[ create destroy ]
   end
 
   namespace :api do
     resources :commits, only: :create
+    resources :image_versions, only: :create
   end
 
   namespace :admin do

@@ -2,11 +2,8 @@
 class Api::CommitsController < Api::BaseController
   def create
     product, repo, branch, sha = params.expect(:product, :repo, :branch, :commit)
-    sbom, ignore, scan = file_param(:sbom), file_param(:ignore), file_param(:scan)
-    raise ActionController::BadRequest, "an upload needs an sbom, a scan or both" unless sbom || scan
-    raise ActionController::BadRequest, "the ignore file comes with the sbom it applies to" if ignore && !sbom
 
-    commit = Commit.upload!(service_account: @upload_token.service_account, product:, repo:, branch:, sha:, sbom:, ignore:, scan:)
+    commit = Commit.upload!(service_account: @upload_token.service_account, product:, repo:, branch:, sha:, **upload_files)
     render json: { url: commit_url(commit) }, status: commit.previously_new_record? ? :created : :ok
   end
 end

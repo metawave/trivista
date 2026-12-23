@@ -1,0 +1,49 @@
+<% content_for :title, "#{@version.image.name.split("/").last}@#{short_digest(@version)} · Trivista" %>
+<% product = @version.image.product %>
+<% predecessor = @version.predecessor %>
+<% commit = @version.commit %>
+<main class="page" id="main">
+  <div class="head">
+    <div>
+      <nav class="crumbs" aria-label="Breadcrumb">
+        <%= link_to "Overview", root_path %><span aria-hidden="true">/</span><%= link_to product.name, product %><span aria-hidden="true">/</span><span>Image <span class="mono"><%= @version.image.name %></span></span>
+      </nav>
+      <p class="eyebrow">
+        <b>Image Version <span class="mono" title="<%= @version.digest %>"><%= short_digest(@version) %></span></b>
+        <% if commit %>
+          <span>Built from <%= link_to short_sha(commit), commit, class: "mono" %> <%= built_on(@version) %> in <span class="mono"><%= commit.repo.name %></span></span>
+        <% else %>
+          <span class="tag">Third-party</span>
+        <% end %>
+        <span>Uploaded <time datetime="<%= @version.uploaded_at.iso8601 %>"><%= l(@version.uploaded_at, format: :short) %></time><% if @version.service_account %> by <span class="mono"><%= @version.service_account.name %></span><% end %></span>
+        <% if @version.evaluation&.evaluated? %><span>Evaluated <time datetime="<%= @version.evaluation.evaluated_at.iso8601 %>"><%= l(@version.evaluation.evaluated_at, format: :short) %></time></span><% end %>
+      </p>
+      <% appeared, disappeared = @version.findings_diff if @view == "diffs" %>
+      <% if @view == "diffs" %>
+        <h1 class="verdict"><%= findings_diff_verdict(@version, appeared, disappeared) %></h1>
+        <p class="verdict__sub"><%= image_version_context(@version) %></p>
+      <% else %>
+        <h1 class="verdict"><%= @view == "findings" ? "Findings" : "Inventory" %> of <%= image_version_label(@version) %></h1>
+      <% end %>
+    </div>
+    <%= render "view_links", record: @version, view: @view %>
+  </div>
+
+  <section class="panel" aria-label="Image Version summary">
+    <div class="facts">
+      <div class="fact"><span class="fact__label">Compared with Predecessor</span><span class="fact__value"><% if predecessor %><%= link_to image_version_label(predecessor), predecessor %><span class="small muted">previous Image Version</span><% else %><span class="muted">none</span><% end %></span></div>
+      <% if @view == "diffs" %>
+        <div class="fact"><span class="fact__label">Findings Diff</span><span class="fact__value"><%= findings_diff_cell(@version) %></span></div>
+        <div class="fact"><span class="fact__label">Inventory Diff</span><span class="fact__value"><%= inventory_diff_summary(@version.inventory_diff) || tag.span("Not compared", class: "muted") %></span></div>
+      <% end %>
+      <div class="fact"><span class="fact__label">Base OS</span><span class="fact__value"><%= base_os(@version) %></span></div>
+      <div class="fact"><span class="fact__label">Findings of this Image Version</span><span class="fact__value"><%= severity_counts(@version.findings.counted.group(:severity).count, partial: @version.gaps.any? || @version.evaluation_pending?) %></span></div>
+      <div class="fact"><span class="fact__label">SBOM · Scan</span><span class="fact__value"><% if @version.gaps.empty? && !@version.evaluation_pending? %><span class="ok"><%= icon(:notice, size: 14) %>both uploaded</span><% else %><%= upload_gaps(@version) %><% end %></span></div>
+    </div>
+  </section>
+
+  <% if @view == "diffs" && commit %>
+    <p class="note"><%= icon(:info) %><span>While Commit <span class="mono"><%= short_sha(commit) %></span> is the tip of its Default Branch, a Package that its source has as well counts once for the Product, with the Commit, unless only the Commit ignores it.</span></p>
+  <% end %>
+  <%= render "evidence", record: @version, view: @view, appeared:, disappeared: %>
+</main>

@@ -119,6 +119,69 @@ class ProductsTest < ActionDispatch::IntegrationTest
     assert_equal fixable.count * 2, products(:shop).risk.fixable
   end
 
+  test "the image versions of the next state count in the risk, their findings with their location" do
+    upload(sha("a"), scan: "scan.json").evaluation.evaluate!
+    upload_image(digest("a"), commit: sha("a"), scan: "scan-image.json").evaluation.evaluate!
+    sign_in_as users(:dave)
+
+    get product_path(products(:shop))
+
+    assert_select "td[data-label=Location]", text: /Image Version web@aaaaaaaaaaaa/
+    assert_select "td[data-label=Location]", text: /Commit aaaaaaaaaaaa in web/
+  end
+
+  test "the product page lists its images with the image version in the next state and its base OS" do
+    upload(sha("a"), scan: "scan.json")
+    upload_image(digest("a"), commit: sha("a"), scan: "scan-image.json")
+    next_state = upload_image(digest("b"), commit: sha("a"), sbom: "sbom-alpine-updated.cdx.json")
+    upload(sha("b"), branch: "feature")
+    upload_image(digest("c"), image: "registry.example.com/shop/preview", commit: sha("b"), branch: "feature", scan: "scan-image.json")
+    upload_image(digest("d"), image: "docker.io/library/redis", scan: "scan-image.json")
+    sign_in_as users(:dave)
+
+    get product_path(products(:shop))
+
+    assert_select "section[aria-labelledby=images-h] tbody tr", count: 3
+    assert_select "tr", text: %r{registry.example.com/shop/web.*web@bbbbbbbbbbbb from aaaaaaaaaaaa.*alpine 3\.18\.0 → 3\.19\.0}m do
+      assert_select "a[href=?]", image_version_path(next_state)
+      assert_select ".muted", text: /Not in the Next State/, count: 0
+    end
+    assert_select "tr", text: %r{registry.example.com/shop/preview.*Not in the Next State: built from Branch feature}m
+    assert_select "tr", text: %r{docker.io/library/redis\s+Third-party.*Counts once an Environment runs it}m
+    assert_select ".gaplist li", text: /No Scan\s+Image Version web@bbbbbbbbbbbb, built from aaaaaaaaaaaa in web.*CI of Repo web uploads the Scan\./m
+    assert_select ".verdict__sub", text: /1 gap leaves part of it unknown\. 1 Branch tip and 1 Image Version are not evaluated\./
+  end
+
+  # The source part of the next state misses a default branch without a commit while other branches have one, as
+  # after an image built from main before main's commit upload, or once main's commit moved to another branch.
+  test "a default branch without a commit is a gap while other branches have one" do
+    upload_image(digest("a"), commit: sha("b"), scan: "scan-image.json").evaluation.evaluate!
+    assert_empty products(:shop).risk.gaps, "a repo known only from image uploads"
+
+    upload(sha("a"), branch: "feature", scan: "scan.json").evaluation.evaluate!
+    sign_in_as users(:dave)
+
+    get product_path(products(:shop))
+
+    assert_select ".gaplist li", text: /No Commit\s+Default Branch main in web has no Commit\..*source is missing from the Risk\. CI of Repo web uploads the Commit\./m
+    assert_select ".verdict__sub", text: /1 gap leaves part of it unknown/
+    assert %w[vulnerability license misconfiguration secret].all? { products(:shop).risk.partial?(it) }
+
+    upload(sha("c"), repo: "api")
+    upload(sha("c"), repo: "api", branch: "feature")
+    assert_equal [ "web", "api" ], products(:shop).risk.gaps.map { it.first.name }, "also a default branch whose commit moved to another branch"
+  end
+
+  test "a product with only third-party images shows them" do
+    upload_image(digest("a"), image: "docker.io/library/redis", product: "cache")
+    sign_in_as users(:dave)
+
+    get product_path(Product.find_by!(name: "cache"))
+
+    assert_select "section[aria-labelledby=images-h]", text: /redis/
+    assert_select ".verdict__sub", text: "No Findings in the Next State."
+  end
+
   # Never a zero that is not one: without an SBOM the fixable and ignored vulnerabilities are unknown.
   test "fixable and ignored are lower bounds while part of the risk is unknown" do
     upload(sha("a"), sbom: nil, scan: "scan.json")

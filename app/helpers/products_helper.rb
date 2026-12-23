@@ -36,8 +36,9 @@ module ProductsHelper
   private
     def unknown_part(risk)
       gaps = risk.gaps.size
-      pending = risk.pending.size
+      tips, versions = risk.pending.partition { it.is_a?(Commit) }.map(&:size)
+      pending = [ (pluralize(tips, "Branch tip") if tips.positive?), (pluralize(versions, "Image Version") if versions.positive?) ].compact
       [ ("#{pluralize(gaps, "gap")} #{gaps == 1 ? "leaves" : "leave"} part of it unknown." if gaps.positive?),
-        ("#{pluralize(pending, "Branch tip")} #{pending == 1 ? "is" : "are"} not evaluated." if pending.positive?) ].compact.join(" ").presence
+        ("#{pending.to_sentence} #{tips + versions == 1 ? "is" : "are"} not evaluated." if pending.any?) ].compact.join(" ").presence
     end
 end

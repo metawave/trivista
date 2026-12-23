@@ -27,8 +27,12 @@ A **Branch** other than the **Default Branch** that has had no upload for a numb
 _Avoid_: Stale branch, Dead branch
 
 **Commit**:
-A Git commit of a **Repo**, uploaded on a **Branch**; can have an **Inventory** and a **Scan**. While an **Image Version** holds it, it stays even without its **Branch**.
+A Git commit of a **Repo**, uploaded on a **Branch**; can have an **Inventory** and a **Scan**. While an **Image Version** holds it, it stays even without its **Branch**; one that an **Image Version** names before CI uploads it has no **Branch** yet.
 _Avoid_: Revision, SHA
+
+**Git Tag**:
+A Git tag of a **Repo**, such as `v1.4.0`, that CI builds an **Image Version** from. Like one built from the **Default Branch**, such an **Image Version** can be the one of its **Image** in the **Next State**.
+_Avoid_: Tag, Release
 
 ### Images and runtime
 
@@ -41,7 +45,7 @@ An **Image** of a **Product** with **Environments** that has had no new **Image 
 _Avoid_: Stale image, Orphaned image
 
 **Image Version**:
-An **Image** at one digest; can have an **Inventory** and a **Scan**. If built from a **Repo**, it knows the **Commit** it was built from.
+An **Image** at one digest; can have an **Inventory** and a **Scan**. If built from a **Repo**, it knows the **Commit** it was built from and the **Branch** or **Git Tag** CI built it on. "Tag" alone means a container tag, which Trivista drops.
 _Avoid_: Tag, Build, Release
 
 **Third-party Image**:
@@ -69,7 +73,7 @@ The **Image Versions** in the latest **Environment Reports** of all **Environmen
 _Avoid_: Production, Live
 
 **Next State**:
-What the next deployment brings: the tips of the **Default Branches** of a **Product**, the **Image Versions** most recently built from them, whether they run yet or not, except those of **Inactive Images**, and the **Third-party Images** of its **Environments** as they run.
+What the next deployment brings: the tips of the **Default Branches** of a **Product**, of each **Image** the **Image Version** most recently uploaded of those built from a **Default Branch** or a **Git Tag**, whether it runs yet or not, except those of **Inactive Images**, and the **Third-party Images** of its **Environments** as they run.
 _Avoid_: Staging, Main
 
 ### Inventory
@@ -91,7 +95,7 @@ The **Packages** and **Dependencies** of a **Commit** or an **Image Version**, t
 _Avoid_: SBOM, BOM, Bill of materials
 
 **Predecessor**:
-What a **Commit** or **Image Version** is compared with: the previous uploaded **Commit** of the same **Branch**, for the first upload of another **Branch** the tip of the **Default Branch**; the previous **Image Version** of the same **Image**. The very first upload has none.
+What a **Commit** or **Image Version** is compared with: the previous uploaded **Commit** of the same **Branch**, for the first upload of another **Branch** the tip of the **Default Branch**, if it has one; the previous **Image Version** of the same **Image**. The very first upload has none.
 _Avoid_: Parent, Base
 
 **Inventory Diff**:

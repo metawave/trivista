@@ -13,6 +13,10 @@ class ProductsController < ApplicationController
     @risk = @product.risk
     @repos = @product.repos.includes(:branches).order(:name)
     @tips = Commit.tips.where(repo: @repos).includes(:evaluation, :scan, predecessor: [ :evaluation, :scan ]).index_by(&:branch_id)
+    # Of each image the image version in the next state, else the latest upload; third-party images last.
+    @image_versions = ImageVersion.where(image: @product.images).latest_per_image.includes(:commit, evaluation: :inventory, predecessor: { evaluation: :inventory })
+      .index_by(&:image_id).merge(@risk.image_versions.index_by(&:image_id))
+    @images = @product.images.sort_by { [ @image_versions[it.id].commit ? 0 : 1, it.name ] }
   end
 
   def edit

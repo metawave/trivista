@@ -9,6 +9,7 @@ class Evaluation < ApplicationRecord
   belongs_to :inventory
   has_many :findings
   has_many :commits
+  has_many :image_versions
 
   def self.store!(inventory, ignore_file)
     rules = ignore_file&.rules || {}

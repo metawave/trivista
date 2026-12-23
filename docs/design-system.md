@@ -12,7 +12,7 @@ Ledger: dense, read-only developer UI, table-first; severity owns the warm colou
 - **Counts, not scores.** Risk shows as Findings per Severity, plus fixable (and KEV once it exists). No weighted score, no grade.
 - **Appeared and disappeared stay apart.** `+1 M −1 C −3 H`, never a net `−3`.
 - **Never a zero that isn't one.** Where an SBOM or a Scan is missing, the place shows a gap and every count that includes it is a lower bound, `C 1+?` ("1 or more CRITICAL"); an unknown count is `?`. An SBOM that is not evaluated makes counts a lower bound too, fixable and ignored included. A Findings Diff over only one source shows it and marks the other ("Scan not compared"), with "No change known" instead of "No change".
-- **Glossary words in the UI**, capitalised as in `CONTEXT.md`: Product, Repo, Branch, Default Branch, Commit, Next State, Findings Diff, Inventory Diff, Ignore Rule, Service Account, Upload Token, Owner.
+- **Glossary words in the UI**, capitalised as in `CONTEXT.md`: Product, Repo, Branch, Default Branch, Commit, Image, Image Version, Third-party Image, Next State, Findings Diff, Inventory Diff, Ignore Rule, Service Account, Upload Token, Owner.
 - **Owner beside every name** (ADR 0019): two Owners can have a Product of the same name.
 - **Links are filters.** Filters, sorting and views of one record are links with one query param each, preserving the others, the current one `aria-current="page"`; no `<select>` with an Apply button.
 
@@ -40,7 +40,8 @@ Ledger: dense, read-only developer UI, table-first; severity owns the warm colou
 A verdict is one sentence in `h1.verdict` (or `.verdict__sub` under a name), then `.verdict__sub` with the context. Each is a helper that is a small decision table with its own tests, the tricky case first:
 
 - Commit page (`findings_diff_verdict`, `findings_diff_context`): what the Commit removes and brings per Severity, "Removes 1 HIGH and 2 MEDIUM, brings 1 new MEDIUM.", "Changes no Findings.", or why there is nothing to compare (no Predecessor, or what each side is missing or has not evaluated: "this Commit has no Scan; its Predecessor has no SBOM."); then what was not compared, the one direct Package update ("rails 8.0.2 → 8.1.1 and 13 other Packages", else the counts of the Inventory Diff, "3 Packages changed, 1 added"), the Predecessor and why it is that one, and whether the Commit is in the Next State, only on its Branch or no longer a tip.
-- Product page (`risk_verdict`): CRITICAL and HIGH of the Risk and how many are fixable ("4 CRITICAL and 8 HIGH in the Next State, 4 of them fixable."), else the lighter severities, else "No Findings"; "known" and a gap clause when part is unknown, and the Branch tips not evaluated.
+- Image Version page (`findings_diff_verdict`, `image_version_context`): the answer of the commit page; the context names the base OS change before the Package change ("Base OS alpine 3.18.0 → 3.19.0, 14 Packages changed, compared with web@4f2a91c8e0b1, the previous Image Version of this Image."), then whether the Image Version is in the Next State, and why not, or that it is a Third-party Image.
+- Product page (`risk_verdict`): CRITICAL and HIGH of the Risk and how many are fixable ("4 CRITICAL and 8 HIGH in the Next State, 4 of them fixable."), else the lighter severities, else "No Findings"; "known" and a gap clause when part is unknown, and the Branch tips and Image Versions not evaluated.
 - Severity words take no plural; a Finding is counted once, so overlaps (a CRITICAL that is also KEV) are named as such ("2 CRITICAL, one of them known exploited").
 
 ## Tables
@@ -54,14 +55,15 @@ Lists are `stacked_table` (`TablesHelper`): a `.t.t--stack` in a `.scroll`, ever
 
 ## Building blocks
 
-Helpers render the recurring pieces; reach for them before writing markup: `icon`, `logo`, `nav_link`, `vh`, `group_chip`, `owner_label`, `severity_pill`, `severity_letter`, `severity_count`, `severity_counts`, `lower_bound`, `severities_shown`, `findings_delta`, `change_mark`, `gap`, `pending`, `error_messages`, and the table helpers above. Inline SVG icons live in `ApplicationHelper::ICONS` (24 px stroke icons, `aria-hidden`); icon-only buttons get an `aria-label` that says what they do ("Switch to dark mode").
+Helpers render the recurring pieces; reach for them before writing markup: `icon`, `logo`, `nav_link`, `vh`, `group_chip`, `owner_label`, `severity_pill`, `severity_letter`, `severity_count`, `severity_counts`, `lower_bound`, `severities_shown`, `findings_delta`, `change_mark`, `gap`, `pending`, `error_messages`, `upload_gaps`, `image_version_label`, `base_os`, and the table helpers above. Inline SVG icons live in `ApplicationHelper::ICONS` (24 px stroke icons, `aria-hidden`); icon-only buttons get an `aria-label` that says what they do ("Switch to dark mode").
 
 - `.panel` with `.panel__head` (`h2` and a `p` that says what the panel answers), `.panel__body`, `.panel__foot` (counting rules, links to more).
 - `.facts` of `.fact`s (label, value) summarise a record under its head.
 - `.note` explains a rule once, plainly (the Predecessor of a first upload, Risk without Environments).
 - `.flash` (notice), `.flash--alert` (errors, also above form fields) and `.flash--warning`.
-- `.gaplist` lists what is missing, where, what it means for the numbers and who fixes it.
+- `.gaplist` lists what is missing, where, what it means for the numbers and who fixes it: an SBOM or Scan of a tip or Image Version, or the Commit of a Default Branch that has none while other Branches have one.
 - `.chip` for groups (`group_chip`), `.tag` for labels such as Default Branch, Admin and Third-party, `.kev` for KEV.
+- An Image Version reads as the last part of its Image's name and the first 12 hex digits of its digest, `web@4f2a91c8e0b1` (`image_version_label`), with the full reference as its title; a Commit as the first 12 of its hash. The base OS (`base_os`) shows its change against the Predecessor like a version change, `~ alpine 3.18.0 → 3.19.0`.
 - Forms that change data keep regular fields with a visible label: a `.form` of `.field`s (label, control, optional `.field__hint`) and a `.form-row` for fields beside their button. Deleting what has a name (a Product) sits in its own `.panel--danger` with a `.title-danger` heading and asks to type the name; smaller deletions (revoking an Upload Token, deleting a Service Account) ask through `turbo_confirm`. A secret shown once sits in a `.token-secret` under a `.flash--warning`.
 
 ## Charts

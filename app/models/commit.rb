@@ -1,30 +1,26 @@
 # A Git commit of a repo, on the branch of its latest upload, with the evaluation of its inventory and its scan
-# (CONTEXT.md: Commit).
+# (CONTEXT.md: Commit). An image version holds the commit it was built from: then it stays without its branch, and one
+# named before CI uploaded it has no branch yet.
 class Commit < ApplicationRecord
+  include Uploadable
+
   belongs_to :repo
-  belongs_to :branch
+  belongs_to :branch, optional: true
   belongs_to :predecessor, class_name: "Commit", optional: true
-  # The service account of the latest upload (ADR 0020).
-  belongs_to :service_account, optional: true
-  belongs_to :evaluation, optional: true
-  belongs_to :scan, optional: true
+  has_many :image_versions
 
   normalizes :sha, with: -> { it.strip.downcase }
   validates :sha, format: { with: /\A(\h{40}|\h{64})\z/, message: "must be a full SHA-1 or SHA-256 hash" }
 
   scope :visible_to, ->(user) { where(repo: Repo.where(product: Product.visible_to(user))) }
-  scope :tips, -> { select("DISTINCT ON (commits.branch_id) commits.*").order(:branch_id, uploaded_at: :desc, id: :desc) }
-
-  delegate :inventory, to: :evaluation, allow_nil: true
+  scope :tips, -> { where.not(branch: nil).select("DISTINCT ON (commits.branch_id) commits.*").order(:branch_id, uploaded_at: :desc, id: :desc) }
+  scope :held, -> { where(id: ImageVersion.select(:commit_id)) }
 
   # An upload of CI (README: Upload API). Product, repo and branch are found or created in the namespace of the
   # service account's owner (ADR 0012, ADR 0020). The repo's lock serializes the uploads to a repo, so that the
-  # predecessor is the tip from before. The evaluation of the SBOM and the predecessor's are enqueued in the same
-  # transaction (ADR 0013, ADR 0018).
+  # predecessor is the tip from before.
   def self.upload!(service_account:, product:, repo:, branch:, sha:, sbom: nil, ignore: nil, scan: nil)
-    sbom = Trivy::Sbom.new(sbom) if sbom
-    ignore = Trivy::IgnoreFile.new(ignore) if ignore
-    scan = Trivy::Report.new(scan) if scan
+    files = read_files(sbom:, ignore:, scan:)
     owner = service_account.owner
 
     transaction do
@@ -33,64 +29,19 @@ class Commit < ApplicationRecord
       repo.with_lock do
         commit = repo.commits.find_or_initialize_by(sha:)
         commit.land_on(branch) unless commit.branch == branch
-        commit.evaluation = Evaluation.store!(Inventory.store!(owner, sbom), ignore) if sbom
-        commit.scan = Scan.store!(owner, scan) if scan
-        commit.update!(service_account:)
-        commit.evaluate_later if sbom
+        commit.store_files!(owner, service_account:, **files)
         commit
       end
     end
   end
 
   # A commit lands on the branch of its latest upload, after the branch's tip. The first upload of a branch follows
-  # the default branch's tip (CONTEXT.md: Predecessor).
+  # the default branch's tip, if it has one yet: a default branch that only image versions name has none, and a
+  # commit they name without a branch is no predecessor (CONTEXT.md: Predecessor).
   def land_on(branch)
     others = repo.commits.where.not(id:).order(:uploaded_at, :id)
-    self.predecessor = others.where(branch:).last || others.where(branch: repo.default_branch).last
+    self.predecessor = others.where(branch:).last || (others.where(branch: repo.default_branch).last if repo.default_branch)
     self.branch = branch
     self.uploaded_at = Time.current
-  end
-
-  # Re-evaluating the predecessor lets both diffs show changes in the contents only, none in the database (ADR 0013).
-  def evaluate_later
-    [ evaluation, predecessor&.evaluation ].compact.uniq.each { EvaluationJob.perform_later(it) }
-  end
-
-  # What the commit is missing: without an SBOM its vulnerabilities and licenses are unknown, without a scan its
-  # misconfigurations and secrets (ADR 0013).
-  def gaps
-    [ ("SBOM" unless evaluation_id), ("Scan" unless scan_id) ].compact
-  end
-
-  # Transient: the evaluation of a fresh upload runs within minutes and needs nobody, so it is no gap.
-  def evaluation_pending?
-    evaluation.present? && !evaluation.evaluated?
-  end
-
-  def findings
-    Finding.where(evaluation_id: [ evaluation_id ].compact).or(Finding.where(scan_id: [ scan_id ].compact))
-  end
-
-  # The findings that appeared and those that disappeared since the predecessor (CONTEXT.md: Findings Diff), compared
-  # only where both commits have them: an evaluated inventory, a scan.
-  def findings_diff
-    sources = []
-    sources << [ evaluation, predecessor.evaluation ] if evaluations_compared?
-    sources << [ scan, predecessor.scan ] if scans_compared?
-    now, before = [ 0, 1 ].map { |side| sources.flat_map { it[side].findings.ordered.to_a } }
-    [ now.reject { before.map(&:identity).include?(it.identity) }, before.reject { now.map(&:identity).include?(it.identity) } ]
-  end
-
-  def evaluations_compared?
-    evaluation&.evaluated? && predecessor&.evaluation&.evaluated? || false
-  end
-
-  def scans_compared?
-    scan_id.present? && predecessor&.scan_id.present?
-  end
-
-  # The packages added, removed or changed since the predecessor, when both have an inventory.
-  def inventory_diff
-    inventory.changes_since(predecessor.inventory) if inventory && predecessor&.inventory
   end
 end

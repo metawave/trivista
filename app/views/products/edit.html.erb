@@ -36,7 +36,7 @@
             <div class="field">
               <%= form.label :default_branch_id, repo.name, class: "mono" %>
               <%= form.select :default_branch_id, repo.branches.sort_by(&:name).map { [ it.name, it.id ] },
-                { include_blank: "Inferred: #{repo.inferred_default_branch&.name}" }, class: "mono" %>
+                { include_blank: "Inferred: #{repo.inferred_default_branch_name}" }, class: "mono" %>
             </div>
             <%= form.submit "Save", class: "btn" %>
           <% end %>

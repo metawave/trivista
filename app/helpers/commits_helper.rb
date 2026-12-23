@@ -13,21 +13,30 @@ module CommitsHelper
     end
   end
 
-  # What a commit is missing, and an evaluation that has not run yet (ADR 0013).
-  def commit_gaps(commit)
-    safe_join([ *commit.gaps.map { gap("No #{it}") }, (pending if commit.evaluation_pending?) ].compact, " ")
+  # What a commit or an image version is missing, and an evaluation that has not run yet (ADR 0013).
+  def upload_gaps(record)
+    safe_join([ *record.gaps.map { gap("No #{it}") }, (pending if record.evaluation_pending?) ].compact, " ")
   end
 
   def short_sha(commit)
     commit.sha.first(12)
   end
 
-  # The Commit page's answer (docs/design-system.md, Verdict): what the commit removes and brings per severity,
-  # appeared and disappeared apart, over what both it and its predecessor have.
-  def findings_diff_verdict(commit, appeared, disappeared)
-    return "No Predecessor is stored: nothing to compare with." unless commit.predecessor
-    unless commit.evaluations_compared? || commit.scans_compared?
-      return "Nothing to compare: #{missing_sides(commit)}."
+  # "Commit" or "Image Version", as the glossary writes them.
+  def upload_name(record)
+    record.class.name.titleize
+  end
+
+  def upload_label(record)
+    record.is_a?(Commit) ? tag.span(short_sha(record), class: "mono", title: record.sha) : image_version_label(record)
+  end
+
+  # The answer of the Commit and the Image Version page (docs/design-system.md, Verdict): what it removes and brings
+  # per severity, appeared and disappeared apart, over what both it and its predecessor have.
+  def findings_diff_verdict(record, appeared, disappeared)
+    return "No Predecessor is stored: nothing to compare with." unless record.predecessor
+    unless record.evaluations_compared? || record.scans_compared?
+      return "Nothing to compare: #{missing_sides(record)}."
     end
 
     removes = severity_phrase(disappeared)
@@ -41,21 +50,23 @@ module CommitsHelper
 
   # What was not compared, the main package change, the predecessor and where the commit stands.
   def findings_diff_context(commit)
-    predecessor = commit.predecessor
+    safe_join([ *comparison(commit, (predecessor_relation(commit) if commit.predecessor)), commit_place(commit) ], " ")
+  end
+
+  # What was not compared, the main change (lead) and which predecessor and why (relation).
+  def comparison(record, relation, lead: nil)
+    predecessor = record.predecessor
+    return [] unless predecessor
+
     parts = []
-    if predecessor
-      parts << "Vulnerabilities and licenses not compared: #{missing_sides(commit)}." if commit.scans_compared? && !commit.evaluations_compared?
-      parts << "Misconfigurations and secrets not compared: #{missing_sides(commit)}." if commit.evaluations_compared? && !commit.scans_compared?
-      relation = predecessor.branch == commit.branch ? "the previous upload of this Branch" : "the tip of #{predecessor.branch.name} when this Branch was first uploaded"
-      lead =
-        if (changes = commit.inventory_diff) then "#{package_change(changes)}, compared with "
-        elsif commit.evaluations_compared? || commit.scans_compared? then "Compared with "
-        else "Predecessor "
-        end
-      parts << safe_join([ lead, link_to(short_sha(predecessor), predecessor, class: "mono"), ", #{relation}." ])
-    end
-    parts << commit_place(commit)
-    safe_join(parts, " ")
+    parts << "Vulnerabilities and licenses not compared: #{missing_sides(record)}." if record.scans_compared? && !record.evaluations_compared?
+    parts << "Misconfigurations and secrets not compared: #{missing_sides(record)}." if record.evaluations_compared? && !record.scans_compared?
+    lead =
+      if (changes = record.inventory_diff) then "#{[ lead, package_change(changes) ].compact.join(", ")}, compared with "
+      elsif record.evaluations_compared? || record.scans_compared? then "Compared with "
+      else "Predecessor "
+      end
+    parts << safe_join([ lead, link_to(upload_label(predecessor), predecessor), ", #{relation}." ])
   end
 
   def package_change(changes)
@@ -95,8 +106,19 @@ module CommitsHelper
     safe_join([ findings_delta(appeared.map(&:severity).tally, disappeared.map(&:severity).tally, none: unknown.any? ? "No change known" : "No change"), *unknown ], " ")
   end
 
+  # Why the predecessor is that one.
+  def predecessor_relation(commit, short: false)
+    predecessor = commit.predecessor
+    if predecessor.branch.nil? then short ? "no Branch" : "no longer on a Branch"
+    elsif predecessor.branch == commit.branch then short ? "previous upload" : "the previous upload of this Branch"
+    else short ? "tip of #{predecessor.branch.name}" : "the tip of #{predecessor.branch.name} when this Branch was first uploaded"
+    end
+  end
+
   def commit_place(commit)
-    if commit.branch.tip != commit then "No longer the tip of #{commit.branch.name}."
+    if commit.branch.nil?
+      commit.uploaded_at ? "Its Branch is gone; an Image Version built from it keeps it." : "Not uploaded yet: an Image Version built from it names it, and CI's upload lands it on its Branch."
+    elsif commit.branch.tip != commit then "No longer the tip of #{commit.branch.name}."
     elsif commit.branch == commit.repo.default_branch then "In the Next State: the tip of the Default Branch."
     else "Only on its Branch, not in the Next State."
     end
@@ -109,8 +131,8 @@ module CommitsHelper
     end
 
     # "this Commit has no Scan; its Predecessor is not evaluated"
-    def missing_sides(commit)
-      [ missing("this Commit", commit), missing("its Predecessor", commit.predecessor) ].compact.join("; ")
+    def missing_sides(record)
+      [ missing("this #{upload_name(record)}", record), missing("its Predecessor", record.predecessor) ].compact.join("; ")
     end
 
     # "this Commit has no Scan and is not evaluated"; nil when it has everything evaluated.

@@ -152,7 +152,7 @@
         <%= table_cell %>
         <%= table_cell tag.div(severity_pill("HIGH") + link_to("CVE-2026-11873", "#", class: "mono"), class: "line") %>
         <%= table_cell class: "wrap" do %><span class="mono">libldap-2.5-0 2.5.13+dfsg-5</span><div class="small">Ignore Rule: LDAP is not used; the library comes with the base image</div><% end %>
-        <%= table_cell "Image moviedb@7c1e2a9f", label: "Location", class: "small" %>
+        <%= table_cell "Image Version moviedb@7c1e2a9f5b30", label: "Location", class: "small" %>
       <% end %>
       <%= table_row class: "is-group" do %><%= table_cell %><%= table_cell "Changed · 14" %><%= table_cell %><%= table_cell %><% end %>
       <%= table_row do %>
@@ -162,6 +162,37 @@
         <%= table_cell "transitive", class: "small muted is-none" %>
       <% end %>
     <% end %>
+  </section>
+
+  <section class="panel" aria-labelledby="images-h">
+    <header class="panel__head"><h2 id="images-h">Images</h2><p>Image Version as name and digest start, the full reference in its title; the base OS with its change</p></header>
+    <% severities = severities_shown %>
+    <% os = ->(name, version) { Inventory::OperatingSystem.new(name, version) } %>
+    <%= stacked_table "Image", "Image Version", "Base OS", *severity_columns(severities) do %>
+      <% [ [ "ghcr.io/metawave/moviedb", "e41b07c5a3d2", "a3f9c12", [ os["debian", "12.8"], os["debian", "12.9"] ], { "CRITICAL" => 1, "HIGH" => 7, "MEDIUM" => 23, "LOW" => 41 }, nil ],
+           [ "ghcr.io/metawave/moviedb-worker", "51b6726f9e30", "9b2e4d1", [ os["alpine", "3.20.3"] ], { "HIGH" => 2, "MEDIUM" => 4 }, "Not in the Next State: built from Branch renovate/alpine-3.21" ],
+           [ "docker.io/library/redis", "9f3e1d20b7c4", nil, nil, nil, "Counts once an Environment runs it" ] ].each do |name, digest, commit, base, counts, note| %>
+        <% version = ImageVersion.new(image: Image.new(name:), digest: "sha256:#{digest}#{"0" * 52}", git_tag: ("v2.4.0" if commit && !note), branch_name: ("renovate/alpine-3.21" if commit && note)) %>
+        <%= table_row do %>
+          <%= row_header do %><span class="mono"><%= name %></span><% unless commit %> <span class="tag">Third-party</span><% end %><% end %>
+          <%= table_cell label: "Image Version", class: "wrap" do %>
+            <a href="#"><%= image_version_label(version) %></a><% if commit %> from <a href="#" class="mono"><%= commit %></a> <%= built_on(version) %><% end %>
+            <% if note %><div class="small muted"><%= note %></div><% end %>
+          <% end %>
+          <% if base.nil? %>
+            <%= table_cell gap("No SBOM"), label: "Base OS" %>
+          <% else %>
+            <%= table_cell tag.span(base.one? ? base.first.to_s : safe_join([ change_mark(:changed), " ", base_os_change(*base) ]), class: "mono"), label: "Base OS" %>
+          <% end %>
+          <% if counts %>
+            <%= severity_cells(counts, severities) %>
+          <% else %>
+            <% severities.each do |severity| %><%= table_cell tag.abbr("?", class: "unknown", title: "Unknown: no SBOM") + vh(" #{severity} unknown"), class: "num" %><% end %>
+          <% end %>
+        <% end %>
+      <% end %>
+    <% end %>
+    <div class="panel__foot"><span class="muted">A Package also in the source of the Image Version's Commit counts once for the Product, so the rows do not add up to its Risk.</span></div>
   </section>
 
   <section class="panel" aria-labelledby="chart-h">

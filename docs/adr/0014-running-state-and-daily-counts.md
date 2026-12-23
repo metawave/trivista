@@ -4,7 +4,7 @@ Most products run within minutes of a merge: built from the default branch, tagg
 
 ## Running state
 
-A reporter sends an environment report for every environment at least daily, listing the digests of the running image versions, even when nothing changed. CI uploads the SBOM of each image version it builds together with digest and commit. Through the digest, Trivista finds the commit of a reported image version built by CI, and with it the commit's inventory and scan; the OCI label `org.opencontainers.image.revision` is only a fallback when CI sends no commit. A third-party image version has only its own inventory and scan.
+A reporter sends an environment report for every environment at least daily, listing the digests of the running image versions, even when nothing changed. CI uploads the SBOM of each image version it builds together with digest, commit and the branch or Git Tag it built from; the commit cannot tell, since CI may upload the image before the commit. Through the digest, Trivista finds the commit of a reported image version built by CI, and with it the commit's inventory and scan. The digest is the one buildx pushes, for a multi-platform image the digest of its index, which Kubernetes also reports as the `imageID` of a container. A third-party image version has only its own inventory and scan.
 
 The answer to an environment report lists, per digest, whether the SBOM or the scan is missing. The reporter generates and uploads those, mostly for third-party images; they belong to the owner of its service account. The reporter cannot fix a missing commit of an image version built by CI. Missing parts, an environment without an environment report, an environment report older than two days and a report naming a product its owner does not have show up in the UI as gaps instead of silently falling back to the default branch.
 
@@ -12,9 +12,9 @@ An environment report can assign its environment to a product, but only to an ex
 
 ## Risk
 
-The risk of a product is the findings, not ignored, of all image versions in its environments, for images built from its repos including the inventory and scan of their commits. It is counted per location: the same CVE in two images counts twice, because it has to be fixed in two places. An image version running in several environments, such as test and production, has the same locations and counts once; and when the source and image inventory of the same commit contain the same package, it counts once. The UI also shows the risk per environment, so these do not add up to the risk of the product.
+The risk of a product is the findings, not ignored, of all image versions in its environments, for images built from its repos including the inventory and scan of their commits. It is counted per location: the same CVE in two images counts twice, because it has to be fixed in two places. An image version running in several environments, such as test and production, has the same locations and counts once; and when the source and image inventory of the same commit contain the same package, it counts once: a vulnerability or license of the image version that the commit has for the same package, by name and version, is left to the commit. Ignored findings drop out first: one that only the commit ignores counts with the image version. The UI also shows the risk per environment, so these do not add up to the risk of the product.
 
-The next state is the tips of the default branches, the image versions most recently built from them, whether they run yet or not, except those of inactive images (ADR 0015), and the third-party image versions of the product's environments as they run, since nothing tells Trivista what will replace those. The difference to the running state thus shows what the next deploy of the product's own images fixes or introduces. A product without an environment, such as a library, has its next state as its risk.
+The next state is the tips of the default branches and, of each image, the image version uploaded last of those built from a default branch or a Git Tag, whether it runs yet or not, except those of inactive images (ADR 0015), and the third-party image versions of the product's environments as they run, since nothing tells Trivista what will replace those. The difference to the running state thus shows what the next deploy of the product's own images fixes or introduces. Products released by tag roll out the tag's build, others the build of the default branch; the newer of the two wins, without a setting per product. An image version of a feature branch shows on its commit's page but not in the next state, and a default branch tip without an image build keeps the image version built before. A product without an environment, such as a library, has its next state as its risk.
 
 ## Daily counts and trend
 
@@ -29,7 +29,9 @@ After every evaluation, a mail goes to the alarm address when the risk of a prod
 - Computing the trend from scans (ADR 0008): rejected. It needed an activity window that dropped quiet artifacts from the trend after 30 days, and a retention that spared the counters of old scans.
 - Risk from the default branch: rejected, it shows a state that does not run yet or no longer runs.
 - Counting only one production environment: rejected. A test environment in the same system can be attacked as well.
-- Reading the commit only from the OCI label: rejected. Not every build sets it, and third-party images have none.
+- Reading the commit from the OCI label, also as a fallback: rejected. Not every build sets it, third-party images have none, and CI sends the commit with the upload.
+- Only image versions built from the tip of a default branch in the next state: rejected. A tip without an image build, such as a change to the docs, would drop the image, and products released by tag would never have one.
+- A setting per product whether its tags or its default branch make the next state: rejected. The newest build of either is what rolls out next.
 - Assigning environments only in Trivista: rejected. Whoever already declares their namespaces with a label would have to assign each one by hand as well.
 
 ## Consequences

@@ -1,10 +1,14 @@
-# The packages and dependencies of a commit, projected from its SBOM (ADR 0013, ADR 0021). Commits with the same
-# contents share one inventory of their owner, found by the digest of the projection.
+# The packages and dependencies of a commit or an image version, projected from its SBOM (ADR 0013, ADR 0021). Commits and image
+# versions with the same contents share one inventory of their owner, found by the digest of the projection.
 class Inventory < ApplicationRecord
   Package = Data.define(:ecosystem, :name, :version, :licenses, :purl, :direct)
   # An entry of the inventory diff: no versions before means added, none after removed (CONTEXT.md: Inventory Diff).
   # Direct when the root needs it, after the change or, if removed, before.
   Change = Data.define(:ecosystem, :name, :before, :after, :direct)
+  # The base OS of an image, such as alpine 3.19.0.
+  OperatingSystem = Data.define(:name, :version) do
+    def to_s = [ name, version ].compact.join(" ")
+  end
 
   belongs_to :owner
   has_many :evaluations
@@ -30,6 +34,11 @@ class Inventory < ApplicationRecord
           licenses: component["licenses"].to_a.map { it.dig("license", "id") || it.dig("license", "name") || it["expression"] })
       end.sort_by { [ it.ecosystem.to_s, it.name, it.version.to_s ] }
     end
+  end
+
+  # The operating-system component that Trivy writes for an image; a commit's SBOM has none.
+  def operating_system
+    sbom["components"].find { it["type"] == "operating-system" }&.then { OperatingSystem.new(it["name"], it["version"]) }
   end
 
   # Packages are compared by ecosystem and name, so that a version update shows as a change.

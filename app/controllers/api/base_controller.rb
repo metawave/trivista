@@ -12,6 +12,15 @@ class Api::BaseController < ActionController::API
       render json: { error: error.message }, status:
     end
 
+    # An SBOM, a scan or both; the ignore file only with the SBOM it applies to.
+    def upload_files
+      files = { sbom: file_param(:sbom), ignore: file_param(:ignore), scan: file_param(:scan) }
+      raise ActionController::BadRequest, "an upload needs an sbom, a scan or both" unless files[:sbom] || files[:scan]
+      raise ActionController::BadRequest, "the ignore file comes with the sbom it applies to" if files[:ignore] && !files[:sbom]
+
+      files
+    end
+
     # Files come as file parts (`-F sbom=@sbom.cdx.json`); a text part is read as the file's content.
     def file_param(name)
       params[name].then { it.respond_to?(:read) ? it.read : it.presence }
