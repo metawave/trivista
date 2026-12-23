@@ -11,11 +11,14 @@ class CommitsHelperTest < ActionView::TestCase
     assert_equal "Changes no Findings.", findings_diff_verdict(commit, [], [])
   end
 
-  test "says why there is nothing to compare" do
+  test "says why there is nothing to compare: what each side is missing or has not evaluated" do
     assert_equal "No Predecessor is stored: nothing to compare with.", findings_diff_verdict(Commit.new, [], [])
-    assert_equal "Evaluation pending: the Findings Diff follows.", findings_diff_verdict(compared_commit(evaluated_at: nil), [], [])
-    assert_equal "Nothing to compare: this Commit and its Predecessor do not both have an SBOM or a Scan.",
-      findings_diff_verdict(Commit.new(predecessor: Commit.new), [], [])
+    assert_equal "Nothing to compare: this Commit is not evaluated; its Predecessor has no Scan.",
+      findings_diff_verdict(commit(sbom: nil, scan: true, predecessor: commit(sbom: Time.current)), [], [])
+    assert_equal "Nothing to compare: this Commit has no Scan; its Predecessor has no SBOM.",
+      findings_diff_verdict(commit(sbom: Time.current, predecessor: commit(scan: true)), [], [])
+    assert_equal "Nothing to compare: this Commit has no SBOM and no Scan; its Predecessor is not evaluated.",
+      findings_diff_verdict(commit(predecessor: commit(sbom: nil, scan: true)), [], [])
   end
 
   test "names the one direct package update, else counts the packages" do
@@ -25,14 +28,20 @@ class CommitsHelperTest < ActionView::TestCase
 
     assert_equal "rails 8.0.2 → 8.1.1 and 2 other Packages", package_change([ update, transitive, added ])
     assert_equal "rails 8.0.2 → 8.1.1", package_change([ update ])
-    assert_equal "2 Packages changed", package_change([ transitive, added ])
+    assert_equal "1 Package changed, 1 added", package_change([ transitive, added ])
+    assert_equal "2 Packages added", package_change([ added, added ])
     assert_equal "Packages unchanged", package_change([])
     assert_equal "1 changed, 1 added", inventory_diff_summary([ transitive, added ])
   end
 
   private
-    def compared_commit(evaluated_at: Time.current)
-      Commit.new(evaluation: Evaluation.new(evaluated_at:), predecessor: Commit.new(evaluation: Evaluation.new(evaluated_at: Time.current)))
+    def compared_commit
+      commit(sbom: Time.current, predecessor: commit(sbom: Time.current))
+    end
+
+    # sbom: the time its inventory was evaluated, nil for an SBOM not evaluated; left out, no SBOM.
+    def commit(sbom: :none, scan: false, predecessor: nil)
+      Commit.new(evaluation: (Evaluation.new(id: 1, evaluated_at: sbom) unless sbom == :none), scan: (Scan.new(id: 1) if scan), predecessor:)
     end
 
     def findings(*severities)

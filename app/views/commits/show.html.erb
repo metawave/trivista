@@ -65,7 +65,7 @@
     <section class="panel" aria-labelledby="inventory-diff-h">
       <header class="panel__head"><h2 id="inventory-diff-h">Inventory Diff</h2></header>
       <% if (changes = @commit.inventory_diff).nil? %>
-        <p class="empty">Not compared: <%= @commit.inventory ? "the Predecessor" : "this Commit" %> has no SBOM.</p>
+        <p class="empty"><%= predecessor ? "Not compared: #{@commit.inventory ? "the Predecessor" : "this Commit"} has no SBOM." : "No Predecessor is stored: nothing to compare with." %></p>
       <% elsif changes.empty? %>
         <p class="empty">The Packages did not change.</p>
       <% else %>

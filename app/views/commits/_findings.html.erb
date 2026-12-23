@@ -13,7 +13,7 @@
         <% end %>
       <% end %>
       <%= table_cell finding.kind, class: "small" %>
-      <%= table_cell finding_location(finding), class: "full" %>
+      <%= table_cell finding_location(finding), label: "Location", class: "full" %>
       <%= table_cell (finding.fixed_version ? tag.span(finding.fixed_version, class: "mono") : nil), label: "Fixed in", class: "wrap" %>
     <% end %>
   <% end %>

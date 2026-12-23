@@ -24,6 +24,7 @@ class CommitsTest < ActionDispatch::IntegrationTest
     assert_select "tr.is-ignored", text: /CVE-2021-23337.*Ignore Rule: lodash templates are not used/m
     assert_select "tr.is-ignored", text: /aws-access-key-id.*Ignore Rule: fake key of a test fixture/m
     assert_select "a[href^='https://']", text: "CVE-2021-44228"
+    assert_select "td[data-label=Location]", text: /log4j-core 2.14.1/
   end
 
   test "the commit page names what is missing" do
@@ -34,6 +35,7 @@ class CommitsTest < ActionDispatch::IntegrationTest
 
     assert_select ".pending", text: "Evaluation pending"
     assert_select ".gap", text: "No Scan"
+    assert_select "section[aria-labelledby=inventory-diff-h] .empty", text: "No Predecessor is stored: nothing to compare with."
   end
 
   test "the diffs compare findings and packages with the predecessor" do

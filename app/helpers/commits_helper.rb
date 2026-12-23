@@ -27,7 +27,7 @@ module CommitsHelper
   def findings_diff_verdict(commit, appeared, disappeared)
     return "No Predecessor is stored: nothing to compare with." unless commit.predecessor
     unless commit.evaluations_compared? || commit.scans_compared?
-      return [ commit, commit.predecessor ].any?(&:evaluation_pending?) ? "Evaluation pending: the Findings Diff follows." : "Nothing to compare: this Commit and its Predecessor do not both have an SBOM or a Scan."
+      return "Nothing to compare: #{[ missing("this Commit", commit), missing("its Predecessor", commit.predecessor) ].compact.join("; ")}."
     end
 
     removes = severity_phrase(disappeared)
@@ -44,7 +44,7 @@ module CommitsHelper
     predecessor = commit.predecessor
     parts = []
     if predecessor
-      parts << "Vulnerabilities and licenses #{[ commit, predecessor ].any?(&:evaluation_pending?) ? "follow with the Evaluation" : "not compared: an SBOM is missing"}." if commit.scans_compared? && !commit.evaluations_compared?
+      parts << "Vulnerabilities and licenses not compared: an SBOM is #{[ commit, predecessor ].any?(&:evaluation_pending?) ? "not evaluated" : "missing"}." if commit.scans_compared? && !commit.evaluations_compared?
       parts << "Misconfigurations and secrets not compared: a Scan is missing." if commit.evaluations_compared? && !commit.scans_compared?
       relation = predecessor.branch == commit.branch ? "the previous upload of this Branch" : "the tip of #{predecessor.branch.name} when this Branch was first uploaded"
       packages = (changes = commit.inventory_diff) ? "#{package_change(changes)}, compared" : "Compared"
@@ -58,7 +58,9 @@ module CommitsHelper
     return "Packages unchanged" if changes.empty?
 
     updated = changes.select { it.direct && it.before.any? && it.after.any? }
-    return "#{pluralize(changes.size, "Package")} changed" unless updated.one?
+    unless updated.one?
+      return inventory_counts(changes).map.with_index { |(kind, count), index| "#{index.zero? ? pluralize(count, "Package") : count} #{kind}" }.join(", ")
+    end
 
     change = updated.first
     others = changes.size - 1
@@ -70,8 +72,7 @@ module CommitsHelper
     return unless changes
     return "No change" if changes.empty?
 
-    { "changed" => changes.count { it.before.any? && it.after.any? }, "added" => changes.count { it.before.empty? }, "removed" => changes.count { it.after.empty? } }
-      .filter_map { |kind, count| "#{count} #{kind}" if count.positive? }.join(", ")
+    inventory_counts(changes).map { |kind, count| "#{count} #{kind}" }.join(", ")
   end
 
   # A branch tip's findings diff in a row: signed counts, or why there are none.
@@ -92,6 +93,17 @@ module CommitsHelper
   end
 
   private
+    def inventory_counts(changes)
+      { "changed" => changes.count { it.before.any? && it.after.any? }, "added" => changes.count { it.before.empty? }, "removed" => changes.count { it.after.empty? } }
+        .select { |_kind, count| count.positive? }
+    end
+
+    # "this Commit has no Scan and is not evaluated"; nil when it has everything evaluated.
+    def missing(subject, commit)
+      phrases = [ ("has #{commit.gaps.map { "no #{it}" }.to_sentence}" if commit.gaps.any?), ("is not evaluated" if commit.evaluation_pending?) ].compact
+      "#{subject} #{phrases.to_sentence}" if phrases.any?
+    end
+
     def severity_phrase(findings, prefix = "")
       tally = findings.map(&:severity).tally
       Finding::SEVERITIES.filter_map { "#{tally[it]} #{prefix}#{it}" if tally[it] }.to_sentence.presence
