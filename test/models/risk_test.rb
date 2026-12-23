@@ -60,4 +60,22 @@ class NextStateRiskTest < ActiveSupport::TestCase
     assert_equal source.ignored, risk.ignored
     assert_equal [ commit.id ], risk.heavy_findings.where(identifier: "CVE-2021-44228").map(&:commit_id)
   end
+
+  # CONTEXT.md: Ignore Rule. Ignored findings do not count, so a package ignored in the source but not in the image
+  # counts with the image version; ignored in both, it is listed once, with the commit.
+  test "a package counts once only where it is not ignored" do
+    commit = upload(sha("a"), ignore: "trivyignore.yaml")
+    image = upload_image(digest("a"), commit: sha("a"), sbom: "sbom.cdx.json")
+    both = upload_image(digest("b"), image: "registry.example.com/shop/worker", commit: sha("a"), sbom: "sbom.cdx.json", ignore: "trivyignore.yaml")
+    [ commit, image ].map(&:evaluation).each(&:evaluate!)
+    assert commit.findings.exists?(identifier: "CVE-2021-23337", ignored: true)
+    assert image.findings.exists?(identifier: "CVE-2021-23337", ignored: false)
+
+    risk = Risk.new([ commit ], [ image, both ])
+
+    assert_equal Risk.new([], [ image ]).by_kind, risk.by_kind
+    assert_equal Risk.new([ commit ]).ignored, risk.ignored
+    assert_equal [ [ commit.id, nil, true ], [ nil, image.id, false ] ],
+      risk.heavy_findings.where(identifier: "CVE-2021-23337").map { [ it.commit_id, it.image_version_id, it.ignored ] }.uniq.sort_by { it.first.to_i }.reverse
+  end
 end

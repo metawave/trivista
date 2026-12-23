@@ -43,7 +43,7 @@
   </section>
 
   <% if @view == "diffs" && commit %>
-    <p class="note"><%= icon(:info) %><span>A Package that the source of Commit <span class="mono"><%= short_sha(commit) %></span> has as well counts once for the Product, with the Commit.</span></p>
+    <p class="note"><%= icon(:info) %><span>While Commit <span class="mono"><%= short_sha(commit) %></span> is the tip of its Default Branch, a Package that its source has as well counts once for the Product, with the Commit, unless only the Commit ignores it.</span></p>
   <% end %>
   <%= render "evidence", record: @version, view: @view, appeared:, disappeared: %>
 </main>

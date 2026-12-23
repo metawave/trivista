@@ -1,7 +1,7 @@
 # The Risk of a set of commits and image versions (CONTEXT.md: Risk): the findings that count, per location, so once
 # per commit or image version they occur in, even where they share an inventory or a scan; with what a fixed version
 # would remove and what leaves part of it unknown. A package in both the source and the image inventory of the same
-# commit counts once, with the commit.
+# commit counts once, with the commit, unless the commit ignores it and the image version does not.
 class Risk
   attr_reader :commits, :image_versions
 
@@ -53,12 +53,14 @@ class Risk
 
   private
     # One row per location and finding. A vulnerability or license of an image version that the commit it was built
-    # from also has, for the same package, is left to the commit when that commit counts too.
+    # from also has, for the same package, is left to the commit when that commit counts too, and counts there or is
+    # ignored in both: ignored findings drop out first, then the package counts once.
     def located
       in_source = <<~SQL.squish
         findings.kind IN ('vulnerability', 'license') AND EXISTS (
           SELECT 1 FROM findings source JOIN commits built_from ON built_from.evaluation_id = source.evaluation_id
           WHERE built_from.id = image_versions.commit_id AND built_from.id IN (:commits)
+            AND (NOT source.ignored OR findings.ignored)
             AND source.kind = findings.kind AND source.identifier = findings.identifier
             AND source.package_name IS NOT DISTINCT FROM findings.package_name
             AND source.package_version IS NOT DISTINCT FROM findings.package_version)
