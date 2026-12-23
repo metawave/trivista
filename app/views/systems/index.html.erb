@@ -1,0 +1,48 @@
+<% content_for :title, "Systems · Trivista" %>
+<main class="page" id="main">
+  <div class="head">
+    <div>
+      <h1>Systems</h1>
+      <p class="sub"><span><%= pluralize(@systems.size, "System") %></span><span>Risk: Findings of the Environments without a Product, not ignored, counted per Location</span></p>
+    </div>
+  </div>
+
+  <section class="panel" aria-labelledby="systems-h">
+    <header class="panel__head">
+      <h2 id="systems-h">Systems</h2>
+      <p>The Environments of a Product count for the Product, those without one for their System</p>
+    </header>
+    <% if @systems.any? %>
+      <% severities = severities_shown(*@risks.values.map(&:counts)) %>
+      <%= stacked_table "System", [ "Environments", { class: "num" } ], *severity_columns(severities), "Data" do %>
+        <% @systems.each do |system| %>
+          <% risk = @risks.fetch(system) %>
+          <% gaps = risk.gaps.size + system.environments.sum { it.report_gaps.size } %>
+          <%= table_row do %>
+            <%= row_header tag.div(link_to(system.name, system, class: "name mono") + owner_label(system.owner), class: "line") %>
+            <%= table_cell system.environments.size, label: "Environments", class: "num" %>
+            <%= severity_cells(risk.counts, severities, partial: risk.partial?) %>
+            <% if gaps.positive? %>
+              <%= table_cell link_to(gap(pluralize(gaps, "gap")), system_path(system, anchor: "gaps")) %>
+            <% elsif risk.pending.any? %>
+              <%= table_cell pending %>
+            <% elsif (oldest = system.environments.min_by(&:reported_at)) %>
+              <%= table_cell report_age(oldest), class: "is-ok" %>
+            <% else %>
+              <%= table_cell "No Environment", class: "muted" %>
+            <% end %>
+          <% end %>
+        <% end %>
+      <% end %>
+    <% else %>
+      <div class="empty">
+        <strong>No Systems yet</strong>
+        <span>A Reporter creates a System with its first Environment Report, owned by the Owner of its Service Account:</span>
+        <ol>
+          <li><%= link_to "Create a Service Account", new_service_account_path %> for the Owner of the System, and an Upload Token on its page.</li>
+          <li>Let the Reporter send <code>POST /api/environment_reports</code> for every Environment at least daily, and upload the SBOMs and Scans its answer asks for (README, Environment reports).</li>
+        </ol>
+      </div>
+    <% end %>
+  </section>
+</main>

@@ -13,7 +13,12 @@ class ImageVersion < ApplicationRecord
   normalizes :digest, with: -> { it.strip.downcase }
   validates :digest, format: { with: DIGEST, message: "must be a sha256 digest such as sha256:4f2a…" }
 
-  scope :visible_to, ->(user) { where(image: Image.where(product: Product.visible_to(user))) }
+  # Whoever sees its product, manages the owner of a third-party image without a product, or sees an environment it
+  # runs in: what runs in a visible environment is visible with it (ADR 0019).
+  scope :visible_to, ->(user) {
+    where(image: Image.where(product: Product.visible_to(user)).or(Image.where(owner: Owner.manageable_by(user))))
+      .or(running_in(Environment.visible_to(user)))
+  }
   # Those that the latest environment reports of these environments find running (ReportedImageVersion).
   scope :running_in, ->(environments) {
     where(id: ReportedImageVersion.where(environment: environments).select(ReportedImageVersion::IMAGE_VERSION))

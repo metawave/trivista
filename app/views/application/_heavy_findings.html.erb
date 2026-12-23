@@ -1,0 +1,23 @@
+<%# The CRITICAL and HIGH Findings of a Risk, ignored ones last, each with its Location. %>
+<% commits, versions = risk.commits.index_by(&:id), risk.image_versions.index_by(&:id) %>
+<% if (findings = risk.heavy_findings.to_a).any? %>
+  <%= stacked_table "Finding", "Type", "Package or path", "Location" do %>
+    <% findings.each do |finding| %>
+      <%= table_row class: ("is-ignored" if finding.ignored) do %>
+        <%= table_cell tag.div(severity_pill(finding.severity) + finding_identifier(finding), class: "line") %>
+        <%= table_cell finding.kind, class: "small" %>
+        <%= table_cell class: "wrap" do %>
+          <%= finding_location(finding) %>
+          <% if finding.ignored %><div class="small">Ignore Rule: <%= finding.ignore_statement || "no statement" %></div>
+          <% elsif finding.fixed_version %><div class="small muted">fixed in <span class="mono"><%= finding.fixed_version %></span></div><% end %>
+        <% end %>
+        <%= table_cell label: "Location", class: "small" do %>
+          <% if (commit = commits[finding.commit_id]) %>Commit <%= link_to short_sha(commit), commit, class: "mono" %> in <span class="mono"><%= commit.repo.name %></span>
+          <% else %><% version = versions.fetch(finding.image_version_id) %>Image Version <%= link_to image_version_label(version), version %><% end %>
+        <% end %>
+      <% end %>
+    <% end %>
+  <% end %>
+<% else %>
+  <p class="empty"><%= none %></p>
+<% end %>

@@ -10,7 +10,7 @@ A reported digest finds its image version among the images of the environment's 
 
 The answer to an environment report lists, per digest, whether the SBOM or the scan is missing. The reporter generates and uploads those, mostly for third-party images, without a product; they belong to the owner of its service account. The answer asks only for what such an upload completes: both for a digest no upload has brought yet, and what a third-party image version without a product lacks. An image version of the product is CI's: the reporter cannot fix a missing commit of an image version built by CI, and an upload without a product would not reach it. Missing parts, an environment without an environment report, an environment report older than two days and a report naming a product its owner does not have show up in the UI as gaps instead of silently falling back to the default branch.
 
-An environment report can assign its environment to a product, but only to an existing product of the owner of its service account (ADR 0012); naming one that does not exist leaves the environment with the system until a later report finds it. An assignment made in Trivista overrides the environment report, including all later ones. An environment without an assignment belongs only to the system. Third-party images in a product's environment count towards that product's risk, those in environments without a product towards the system's; an image version running in both counts for both.
+An environment report can assign its environment to a product, but only to an existing product of the owner of its service account (ADR 0012); naming one that does not exist leaves the environment with the system until a later report finds it. An assignment made in Trivista by the managers of the system, to a product of the system's owner, overrides the environment report, including all later ones; once removed, the latest report decides again. An environment without an assignment belongs only to the system. Third-party images in a product's environment count towards that product's risk, those in environments without a product towards the system's; an image version running in both counts for both.
 
 ## Risk
 
@@ -40,4 +40,5 @@ After every evaluation, a mail goes to the alarm address when the risk of a prod
 
 - Supersedes the trend and counters of ADR 0008.
 - A reporter that stops freezes the running state; the UI shows the age of the latest environment report.
+- Environments come into being only with an environment report, so an environment without one does not arise; a system or product whose reporter never reported an environment simply has none.
 - A daily count does not change when an ignore rule is added later.

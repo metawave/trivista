@@ -1,0 +1,43 @@
+<%# What is missing, where, what it means for the numbers and who fixes it (docs/design-system.md, .gaplist): the gaps
+    of a Risk as record and what it lacks, and the report gaps of Environments. %>
+<% meaning = { "SBOM" => "Its vulnerabilities and licenses are missing from the Risk.", "Scan" => "Its misconfigurations and secrets are missing from the Risk." } %>
+<section class="panel" id="gaps" aria-labelledby="gaps-h">
+  <header class="panel__head"><h2 id="gaps-h">Gaps</h2><p>What is missing, and who can fix it</p></header>
+  <ul class="gaplist">
+    <% risk_gaps.each do |record, missing| %>
+      <li>
+        <% case record %>
+        <% when Repo %>
+          <span><%= gap("No Commit") %> Default Branch <span class="mono"><%= record.default_branch_name %></span> in <span class="mono"><%= record.name %></span> has no Commit.</span>
+          <span class="fix">Its source is missing from the Risk. CI of Repo <span class="mono"><%= record.name %></span> uploads the Commit.</span>
+        <% when Commit %>
+          <span><%= gap("No #{missing}") %> Commit <%= link_to short_sha(record), record, class: "mono" %>,
+            <% if record.branch %>tip of <span class="mono"><%= record.branch.name %></span><% else %>built into a running Image Version<% end %> in <span class="mono"><%= record.repo.name %></span></span>
+          <span class="fix"><%= meaning.fetch(missing) %> CI of Repo <span class="mono"><%= record.repo.name %></span> uploads the <%= missing %>.</span>
+        <% when ImageVersion %>
+          <span><%= gap("No #{missing}") %> Image Version <%= link_to image_version_label(record), record %><% if record.commit %>, built from <span class="mono"><%= short_sha(record.commit) %></span> in <span class="mono"><%= record.commit.repo.name %></span><% else %> <span class="tag">Third-party</span><% end %></span>
+          <span class="fix"><%= meaning.fetch(missing) %>
+            <% if record.commit %>CI of Repo <span class="mono"><%= record.commit.repo.name %></span> uploads the <%= missing %>.
+            <% elsif record.image.product %>CI of Product <%= record.image.product.name %> uploads the <%= missing %>.
+            <% else %>The Reporter uploads the <%= missing %>; the answer to its next Environment Report asks for it.<% end %></span>
+        <% when ReportedImageVersion %>
+          <span><%= gap("No #{missing}") %> <%= image_version_label(record, name: record.image_name) %> in Environment <%= link_to record.environment.name, record.environment, class: "mono" %>, not uploaded yet</span>
+          <span class="fix"><%= meaning.fetch(missing) %> The Reporter of <span class="mono"><%= record.environment.system.name %></span> uploads the <%= missing %>; the answer to its next Environment Report asks for it.</span>
+        <% end %>
+      </li>
+    <% end %>
+    <% environments.each do |environment| %>
+      <% environment.report_gaps.each do |kind| %>
+        <li>
+          <% if kind == :stale %>
+            <span><%= report_age(environment) %> Environment <%= link_to environment.name, environment, class: "mono" %> in <span class="mono"><%= environment.system.name %></span></span>
+            <span class="fix">What runs there may have changed since its latest Environment Report. Its Reporter reports it at least daily.</span>
+          <% else %>
+            <span><%= gap("No Product #{environment.reported_product_name}") %> Environment <%= link_to environment.name, environment, class: "mono" %> names a Product its Owner does not have</span>
+            <span class="fix">It counts for System <span class="mono"><%= environment.system.name %></span> until its Reporter names an existing Product or a manager assigns it to one.</span>
+          <% end %>
+        </li>
+      <% end %>
+    <% end %>
+  </ul>
+</section>

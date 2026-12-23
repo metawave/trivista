@@ -8,6 +8,7 @@ Rails.application.routes.draw do
   resources :repos, only: :update
   resources :commits, only: :show
   resources :image_versions, only: :show
+  resources :systems, only: %i[ index show edit update destroy ]
   resources :environments, only: %i[ show update ]
   resources :service_accounts, only: %i[ index new create show destroy ] do
     resources :upload_tokens, only: %i[ create destroy ]

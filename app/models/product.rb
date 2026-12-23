@@ -6,6 +6,9 @@ class Product < ApplicationRecord
   # Assigned in Trivista, else named by their latest environment report (ADR 0014).
   has_many :environments
 
+  # The period after which an image of a product with environments becomes inactive (ADR 0015).
+  validates :inactive_after_days, numericality: { only_integer: true, greater_than: 0 }
+
   # What the next deployment brings (CONTEXT.md: Next State): the tips of its default branches and, of each image, the
   # image version most recently built from a default branch or a Git Tag, except those of inactive images, and the
   # third-party image versions of its environments as they run.
@@ -20,7 +23,7 @@ class Product < ApplicationRecord
   # The risk of a product with environments comes from its running state, of one without from its next state
   # (ADR 0014).
   def risk
-    environments.exists? ? Risk.running_in(environments) : next_state_risk
+    environments.any? ? Risk.running_in(environments) : next_state_risk
   end
 
   # A default branch without a commit while other branches have one, as after an image built from main before main's

@@ -14,7 +14,7 @@ class Environment < ApplicationRecord
 
   validates :name, presence: true
   validate do
-    if assigned_product && assigned_product.owner_id != system.owner_id
+    if assigned_product_id && assigned_product&.owner_id != system.owner_id
       errors.add(:assigned_product, "must be a Product of the System's Owner")
     end
   end

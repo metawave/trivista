@@ -2,21 +2,28 @@
 # management for the settings, a product answers 404 (ADR 0019).
 class ProductsController < ApplicationController
   def index
-    @products = Product.visible_to(Current.user).includes(owner: :user).order(:name, :id)
+    @products = Product.visible_to(Current.user).includes(:environments, owner: :user).order(:name, :id)
     # ponytail: a few queries per product; cache per evaluation once the nightly one exists (slice 5).
     @risks = @products.to_h { [ it, it.risk ] }
   end
 
+  # With Environments, the Risk is the running state and the next state shows beside it (ADR 0014).
   def show
     @product = Product.visible_to(Current.user).find(params[:id])
     @manageable = Product.manageable_by(Current.user).exists?(@product.id)
-    @risk = @product.risk
+    @environments = @product.environments.includes(system: { owner: :user }).sort_by { [ it.system.name, it.name ] }
+    @next_risk = @product.next_state_risk
+    @risk = @environments.any? ? Risk.running_in(@environments) : @next_risk
+    @next_deploy = @risk.changes_to(@next_risk) if @environments.any?
+    @environment_risks = @environments.to_h { [ it, it.risk ] }
     @repos = @product.repos.includes(:branches).order(:name)
     @tips = Commit.tips.where(repo: @repos).includes(:evaluation, :scan, predecessor: [ :evaluation, :scan ]).index_by(&:branch_id)
-    # Of each image the image version in the next state, else the latest upload; third-party images last.
+    # Of each image the image version in the next state, else the latest upload; the running third-party images of
+    # its environments too; third-party images last.
     @image_versions = ImageVersion.where(image: @product.images).latest_per_image.includes(:commit, evaluation: :inventory, predecessor: { evaluation: :inventory })
-      .index_by(&:image_id).merge(@risk.image_versions.index_by(&:image_id))
-    @images = @product.images.sort_by { [ @image_versions[it.id].commit ? 0 : 1, it.name ] }
+      .index_by(&:image_id).merge(@next_risk.image_versions.index_by(&:image_id))
+    @images = (@product.images.to_a | @next_risk.image_versions.map(&:image)).sort_by { [ @image_versions[it.id].commit ? 0 : 1, it.name ] }
+    @inactive_images = @product.inactive_images.to_a
   end
 
   def edit
@@ -25,8 +32,8 @@ class ProductsController < ApplicationController
 
   def update
     @product = manageable_product
-    if @product.update(params.expect(product: %i[ visibility visibility_group ]))
-      redirect_to edit_product_path(@product), notice: "Visibility saved."
+    if @product.update(params.expect(product: %i[ visibility visibility_group inactive_after_days ]))
+      redirect_to edit_product_path(@product), notice: "Settings saved."
     else
       render :edit, status: :unprocessable_content
     end

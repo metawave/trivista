@@ -1,0 +1,88 @@
+<% content_for :title, "#{@environment.name} · #{@environment.system.name} · Trivista" %>
+<% system = @environment.system %>
+<% product = @environment.product %>
+<main class="page" id="main">
+  <div class="head">
+    <div>
+      <nav class="crumbs" aria-label="Breadcrumb"><%= link_to "Systems", systems_path %><span aria-hidden="true">/</span><%= link_to system.name, system, class: "mono" %><span aria-hidden="true">/</span><span aria-current="page" class="mono"><%= @environment.name %></span></nav>
+      <p class="eyebrow">
+        <b>Environment <span class="mono"><%= @environment.name %></span></b>
+        <span>Product <%= product_link(product) %><% if product %> · <%= product_source(@environment) %><% end %></span>
+        <span>Reported <time datetime="<%= @environment.reported_at.iso8601 %>"><%= l(@environment.reported_at, format: :short) %></time><% if @environment.service_account %> by <span class="mono"><%= @environment.service_account.name %></span><% end %></span>
+      </p>
+      <h1 class="verdict"><%= risk_verdict(@risk, "in this Environment") %></h1>
+      <p class="sub"><span>Owner <%= owner_label(system.owner) %></span><span>Visible to <%= visibility_label(system) %><%= ", and to who sees #{product.name}" if product %></span></p>
+    </div>
+  </div>
+
+  <section class="panel" aria-label="Risk summary">
+    <div class="facts">
+      <div class="fact"><span class="fact__label">Risk · this Environment</span><span class="fact__value"><%= severity_counts(@risk.counts, partial: @risk.partial?) %></span></div>
+      <div class="fact"><span class="fact__label">Fixable CRITICAL and HIGH · Ignored</span><span class="fact__value"><span><b><%= @risk.fixable %></b><%= lower_bound if @risk.partial?("vulnerability") %> fixable</span><span><%= @risk.ignored %><%= lower_bound if @risk.partial? %> ignored</span></span></div>
+      <div class="fact">
+        <span class="fact__label">Data</span>
+        <span class="fact__value">
+          <% gaps = @risk.gaps.size + @environment.report_gaps.size %>
+          <% if gaps.positive? %><%= link_to gap(pluralize(gaps, "gap")), "#gaps" %><% end %>
+          <% if @risk.pending.any? %><%= pending %><% end %>
+          <% unless @environment.stale? %><%= report_age(@environment) %><% end %>
+        </span>
+      </div>
+    </div>
+  </section>
+  <p class="note"><%= icon(:info) %><span><%= product ? "This Environment counts for Product #{product.name}, which counts each Image Version once however many of its Environments run it." : "Without a Product, this Environment counts for System #{system.name}." %> Image Versions built by CI count with the Commit they were built from.</span></p>
+
+  <section class="panel" aria-labelledby="running-h">
+    <header class="panel__head"><h2 id="running-h">Running Image Versions</h2><p>As the latest Environment Report lists them, with their base OS and Findings</p></header>
+    <% if @reported.any? %>
+      <% versions = @reported.filter_map(&:image_version) %>
+      <% severities = severities_shown(*versions.map { it.findings.counted.group(:severity).count }) %>
+      <%= stacked_table "Image", "Image Version", "Base OS", *severity_columns(severities) do %>
+        <% @reported.each do |reported| %>
+          <% version = reported.image_version %>
+          <%= table_row do %>
+            <%= row_header do %><span class="mono"><%= version&.image&.name || reported.image_name %></span><% unless version&.commit %> <span class="tag">Third-party</span><% end %><% end %>
+            <% if version %>
+              <%= table_cell label: "Image Version", class: "wrap" do %>
+                <%= link_to image_version_label(version), version %><% if version.commit %> from <%= link_to short_sha(version.commit), version.commit, class: "mono" %> <%= built_on(version) %><% end %>
+              <% end %>
+              <%= table_cell base_os(version), label: "Base OS" %>
+              <%= severity_cells(version.findings.counted.group(:severity).count, severities, partial: version.gaps.any? || version.evaluation_pending?) %>
+            <% else %>
+              <%= table_cell label: "Image Version", class: "wrap" do %><%= image_version_label(reported, name: reported.image_name) %> <%= gap("Not uploaded") %><% end %>
+              <%= table_cell gap("No SBOM"), label: "Base OS" %>
+              <% severities.each do |severity| %><%= table_cell tag.abbr("?", class: "unknown", title: "Unknown: no SBOM and no Scan") + vh(" #{severity} unknown"), class: "num" %><% end %>
+            <% end %>
+          <% end %>
+        <% end %>
+      <% end %>
+      <div class="panel__foot"><span class="muted">The Findings of each Image Version; a Package also in the source of its Commit counts once, with the Commit, so the rows do not add up to the Risk.</span></div>
+    <% else %>
+      <p class="empty">The latest Environment Report lists no running Image Version.</p>
+    <% end %>
+  </section>
+
+  <section class="panel" aria-labelledby="findings-h">
+    <header class="panel__head"><h2 id="findings-h">CRITICAL and HIGH in this Environment</h2><p>Ignored Findings last, with their Ignore Rule</p></header>
+    <%= render "heavy_findings", risk: @risk, none: "No CRITICAL or HIGH Findings in this Environment#{" known" if @risk.partial?}." %>
+  </section>
+
+  <% if @risk.gaps.any? || @environment.report_gaps.any? %>
+    <%= render "gaps", risk_gaps: @risk.gaps, environments: [ @environment ] %>
+  <% end %>
+
+  <% if @manageable %>
+    <section class="panel" aria-labelledby="assignment-h">
+      <header class="panel__head"><h2 id="assignment-h">Product</h2><p>An assignment here overrides the Product of every Environment Report, the later ones too</p></header>
+      <%= form_with model: @environment, class: "panel__body form-row" do |form| %>
+        <div class="field">
+          <%= form.label :assigned_product_id, "Product" %>
+          <%= form.select :assigned_product_id, system.owner.products.order(:name).map { [ it.name, it.id ] },
+            { include_blank: "As reported: #{@environment.reported_product&.name || "none"}" }, class: "mono" %>
+          <span class="field__hint">Products of the System's Owner <%= system.owner.name %>.</span>
+        </div>
+        <%= form.submit "Save", class: "btn" %>
+      <% end %>
+    </section>
+  <% end %>
+</main>

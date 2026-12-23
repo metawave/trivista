@@ -3,29 +3,32 @@
   <div class="head">
     <div>
       <h1>Overview</h1>
-      <p class="sub"><span><%= pluralize(@products.size, "Product") %></span><span>Risk: Findings of the Next State, not ignored, counted per Location</span></p>
+      <p class="sub"><span><%= pluralize(@products.size, "Product") %></span><span>Risk: Findings of the Running State, or without Environments of the Next State, not ignored, counted per Location</span></p>
     </div>
   </div>
 
   <section class="panel" aria-labelledby="products-h">
     <header class="panel__head">
       <h2 id="products-h">Products</h2>
-      <p>No Environment reports them yet, so the Risk of each is its Next State: the tips of its Default Branches and the Image Versions built from them</p>
+      <p>The Risk of each is what runs in its Environments; without Environments, the tips of its Default Branches and the Image Versions built from them</p>
     </header>
     <% if @products.any? %>
       <% severities = severities_shown(*@risks.values.map(&:counts)) %>
       <%= stacked_table "Product", *severity_columns(severities), [ tag.abbr("Fixable", title: "CRITICAL and HIGH Findings with a fixed version"), { class: "num" } ], "Data" do %>
         <% @products.each do |product| %>
           <% risk = @risks.fetch(product) %>
+          <% gaps = risk.gaps.size + product.environments.sum { it.report_gaps.size } %>
           <%= table_row do %>
             <%= row_header tag.div(link_to(product.name, product, class: "name") + owner_label(product.owner), class: "line") %>
             <%= severity_cells(risk.counts, severities, partial: risk.partial?) %>
             <% fixable_zero = risk.fixable.zero? && !risk.partial?("vulnerability") %>
             <%= table_cell (fixable_zero ? tag.span("0", class: "zero") : safe_join([ risk.fixable, (lower_bound if risk.partial?("vulnerability")) ])), label: "Fixable", class: [ "num", ("is-zero" if fixable_zero) ] %>
-            <% if risk.gaps.any? %>
-              <%= table_cell link_to(gap(pluralize(risk.gaps.size, "gap")), product_path(product, anchor: "gaps")) %>
+            <% if gaps.positive? %>
+              <%= table_cell link_to(gap(pluralize(gaps, "gap")), product_path(product, anchor: "gaps")) %>
             <% elsif risk.pending.any? %>
               <%= table_cell pending %>
+            <% elsif (oldest = product.environments.min_by(&:reported_at)) %>
+              <%= table_cell report_age(oldest), class: "is-ok" %>
             <% elsif (uploaded_at = (risk.commits + risk.image_versions).map(&:uploaded_at).max) %>
               <%= table_cell tag.span(icon(:notice, size: 14) + "Uploaded #{time_ago_in_words(uploaded_at)} ago", class: "ok"), class: "is-ok" %>
             <% else %>

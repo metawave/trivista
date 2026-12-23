@@ -31,6 +31,7 @@
         <% if authenticated? %>
           <nav class="nav" aria-label="Main">
             <%= nav_link "Overview", root_path, active: current_page?(root_path) %>
+            <%= nav_link "Systems", systems_path, active: controller_name.in?(%w[systems environments]) %>
           </nav>
         <% end %>
         <div class="top__end">
