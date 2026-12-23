@@ -62,7 +62,7 @@ class ApiEnvironmentReportsTest < ActionDispatch::IntegrationTest
   end
 
   test "missing fields are bad requests, invalid images unprocessable, and nothing is stored" do
-    [ { environment: "prod", images: [] }, { system: "k3s", images: [] }, { system: "k3s", environment: "prod" }, { system: "k3s", environment: "prod", images: "a" },
+    [ { environment: "prod", images: [] }, { system: "k3s", images: [] }, { system: "k3s", environment: "prod" },
       { system: "k3s", environment: "prod", images: [ { image: WEB } ] }, { system: "k3s", environment: "prod", images: [ { digest: digest("a") } ] },
       { system: { name: "k3s" }, environment: "prod", images: [] } ].each do |params|
       assert_no_difference %w[System.count Environment.count] do
@@ -79,6 +79,22 @@ class ApiEnvironmentReportsTest < ActionDispatch::IntegrationTest
       assert_response :unprocessable_content
       assert_match error, response.parsed_body["error"]
     end
+  end
+
+  # Strong parameters drop what does not fit; a dropped entry or product would report less than runs (AGENTS.md).
+  test "an images entry that is no object, or a product that is no name, is a bad request and keeps the report before" do
+    environment = report("prod", [ [ WEB, digest("a") ] ], product: "shop")
+
+    [ { images: "a" }, { images: [ "a" ] }, { images: [ image(WEB, "b"), "x" ] }, { images: [ image(WEB, "b") ], product: [ "shop" ] },
+      { images: [ image(WEB, "b") ], product: { name: "shop" } } ].each do |params|
+      post api_environment_reports_path, as: :json, headers: token, params: { system: "k3s", environment: "prod", **params }
+      assert_response :bad_request, params.inspect
+    end
+    assert_equal [ [ digest("a") ], products(:shop) ], [ environment.reported_image_versions.pluck(:digest), environment.reload.product ]
+
+    post api_environment_reports_path, as: :json, headers: token, params: { system: "k3s", environment: "prod", images: [], product: nil }
+    assert_response :ok
+    assert_nil environment.reload.product, "null is no product, as an empty one or none"
   end
 
   private

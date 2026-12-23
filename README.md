@@ -94,7 +94,7 @@ A build of a Git tag sends `--form-string tag="$TAG"` instead of `branch`.
 | `branch` or `tag` | one of them with `repo` and `commit`, else neither | The branch or the Git tag CI built the image from, as the name of the Git ref (`main`, `v1.4.0`) |
 | `sbom`, `scan`, `ignore` | as for commits | Written by `trivy image`; the `ignore` file is the one of the repo the image is built from |
 
-The answer is `201` for a new image version and `200` for one uploaded before, both with `{"url": "<image version page>"}`, and the errors are those of commits; `branch` and `tag` both or neither with a commit, or either without one, answer `400`, an invalid image name or digest `422`.
+The answer is `201` for a new image version and `200` for one uploaded before, both with `{"url": "<image version page>"}`, and the errors are those of commits; `branch` and `tag` both or neither with a commit, or either without one, answer `400`, as does a `product`, `branch` or `tag` that is a list or an object rather than a name; an invalid image name or digest answers `422`.
 
 What an image upload does:
 
@@ -147,7 +147,7 @@ The answer is `201` for a new environment and `200` for one reported before:
 }
 ```
 
-`product` is the product the environment belongs to after the report, `null` for none, also when the named one does not exist. `missing` lists per digest what the reporter uploads through `POST /api/image_versions` without `product`: SBOM and scan of a digest no upload has brought yet, and what a third-party image version uploaded without a product lacks. The image versions of the product are CI's to upload, so they ask for nothing; what they or the commits they were built from lack shows as a gap. Errors answer as for uploads: `400` for a missing field, including an entry of `images` without `image` or `digest`, `422` for an invalid image name or digest, and `401` without a valid token.
+`product` is the product the environment belongs to after the report, `null` for none, also when the named one does not exist. `missing` lists per digest what the reporter uploads through `POST /api/image_versions` without `product`: SBOM and scan of a digest no upload has brought yet, and what a third-party image version uploaded without a product lacks. The image versions of the product are CI's to upload, so they ask for nothing; what they or the commits they were built from lack shows as a gap. Errors answer as for uploads: `400` for a missing field, including an entry of `images` without `image` or `digest`, for `images` that is not a list of objects and for a `product` that is a list or an object rather than a name, `422` for an invalid image name or digest, and `401` without a valid token.
 
 What a report does:
 

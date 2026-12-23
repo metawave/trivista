@@ -40,6 +40,11 @@ class ApiImageVersionsTest < ActionDispatch::IntegrationTest
     post api_image_versions_path, params: fields(product: "", repo: "web", commit: sha("b"), branch: "main", digest: digest("b"), sbom: file("sbom-alpine.cdx.json")), headers: token
     assert_response :bad_request
     assert_match "param is missing", response.parsed_body["error"]
+
+    assert_no_difference "ImageVersion.count", "a product that is no name fails instead of making a third-party image of the owner" do
+      post api_image_versions_path, params: fields(product: [ "shop" ], image: "docker.io/library/redis", digest: digest("c"), sbom: file("sbom-alpine.cdx.json")), headers: token
+    end
+    assert_response :bad_request
   end
 
   # ADR 0020: uploads only with a valid upload token.

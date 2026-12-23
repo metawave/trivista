@@ -21,6 +21,12 @@ class Api::BaseController < ActionController::API
       files
     end
 
+    # An optional name: absent, null or empty is none. Strong parameters would drop a list or an object and so make it
+    # none; here it fails instead (AGENTS.md: failures surface).
+    def optional_name(key)
+      params.expect(key) unless params[key].in?([ nil, "" ])
+    end
+
     # Files come as file parts (`-F sbom=@sbom.cdx.json`); a text part is read as the file's content.
     def file_param(name)
       params[name].then { it.respond_to?(:read) ? it.read : it.presence }
