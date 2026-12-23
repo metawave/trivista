@@ -7,12 +7,12 @@ Trivista is being rebuilt slice by slice along `docs/rebuild-plan.md` (ADR 0012)
 ## Commands
 
 - Setup: `mise install`, then `mise exec -- pre-commit install`, then start Postgres with `docker run -d --name trivista-postgres -e POSTGRES_PASSWORD=postgres -p 127.0.0.1:55432:5432 postgres:18`. Development env vars come from `[env]` in `mise.toml`; run commands through `mise exec --` unless mise is activated in the shell.
-- Done means `mise exec -- bin/ci` is green once slice 0 has brought it back; until then `mise exec -- pre-commit run --all-files`.
+- Done means `mise exec -- bin/ci` is green once slice 0 has brought it back, together with the RuboCop, Brakeman and bundler-audit hooks; until then `mise exec -- pre-commit run --all-files`.
 
 ## Conventions
 
-- Code and specs move together. The specs are `CONTEXT.md`, `docs/adr/`, `docs/design-system.md` and the README sections on configuration and the upload API. A change to behavior or vocabulary updates code, tests and every affected spec in the same commit, and a spec change brings code and tests along; search the specs for the changed term before committing. Specs are written in English.
-- Rails way first (ADR 0016): sessions, CSRF, CSP, cookies, encryption, validations, jobs and the like use what Rails ships or generates (for example the session part of `bin/rails generate authentication`) as is, changing only what the app forces. Where Rails has nothing, keep the code minimal, explain in a comment why the framework does not cover it, and test it. Security beyond Rails is a separate hardening step at the end, recorded in `docs/security.md`.
+- Code and specs move together. The specs are `CONTEXT.md`, `docs/adr/` and `docs/design-system.md`, and the README sections on configuration and the upload API once they return. A change to behavior or vocabulary updates code, tests and every affected spec in the same commit, and a spec change brings code and tests along; search the specs for the changed term before committing. Specs are written in English.
+- Rails way first (ADR 0016): sessions, CSRF, CSP, cookies, encryption, validations, jobs and the like use what Rails ships or generates (for example the session part of `bin/rails generate authentication`) as is, changing only what the app forces. Where Rails has nothing, keep the code minimal, explain in a comment why the framework does not cover it, and test it. Security beyond Rails waits for the hardening step at the end of the rebuild, which records it in `docs/security.md`.
 - Test-first. Every rule that guards data (authorization, data minimization, data lifetime) has a test that turns red when the rule is removed; confirm it by removing the rule once.
 - Failures surface: explicit status codes and exceptions; DB constraints and counters stay strict instead of being clamped.
 - UI and styling (views, CSS, helpers that render markup): follow `docs/design-system.md`.
