@@ -22,11 +22,11 @@ class Product < ApplicationRecord
   # each image, the image version most recently built from a default branch or a Git Tag; environments join it with
   # slice 4, and with them the third-party images as they run (CONTEXT.md: Risk, Next State).
   def next_state
-    default_branches = repos.includes(:branches).filter_map(&:default_branch)
+    known = repos.includes(:branches).to_a
     built = ImageVersion.where(image: images).joins(:commit)
-    releasable = default_branches.map { built.where(commits: { repo_id: it.repo_id }, branch_name: it.name) }
+    releasable = known.filter_map { |repo| repo.default_branch_name&.then { built.where(commits: { repo_id: repo.id }, branch_name: it) } }
       .reduce(built.where.not(git_tag: nil), :or)
-    [ default_branches.filter_map(&:tip), releasable.latest_per_image.to_a ]
+    [ known.filter_map { it.default_branch&.tip }, releasable.latest_per_image.to_a ]
   end
 
   def risk

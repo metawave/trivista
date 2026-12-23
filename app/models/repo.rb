@@ -4,6 +4,7 @@ class Repo < ApplicationRecord
   belongs_to :default_branch, class_name: "Branch", optional: true
   has_many :branches
   has_many :commits
+  has_many :image_versions, through: :commits
 
   # The image versions built from it go with it: a commit an image version holds cannot be deleted (ADR 0015). So do
   # the images left without one, which the product page could not show.
@@ -16,13 +17,20 @@ class Repo < ApplicationRecord
   validate { errors.add(:default_branch, "must be a branch of the repo") if default_branch_id && !branches.exists?(default_branch_id) }
 
   # The branch the next state comes from: the one managers set, else main, master or the first uploaded branch
-  # (CONTEXT.md: Default Branch). Inferred on read, so no upload has to write it, and a new branch needs no lock.
+  # (CONTEXT.md: Default Branch). Inferred on read, so no upload has to write it, and a new branch needs no lock. CI
+  # may upload an image before its commit, so the branches image versions were built from count as uploaded too:
+  # until a commit lands on it, the default branch has only its name.
   def default_branch
-    super || inferred_default_branch
+    super || branches.find { it.name == inferred_default_branch_name }
   end
 
-  def inferred_default_branch
-    branches.min_by { [ %w[main master].index(it.name) || 2, it.created_at, it.id ] }
+  def default_branch_name
+    default_branch_id ? default_branch.name : inferred_default_branch_name
+  end
+
+  def inferred_default_branch_name
+    uploaded = branches.map { [ it.name, it.created_at ] } + image_versions.where.not(branch_name: nil).group(:branch_name).minimum(:uploaded_at).to_a
+    uploaded.min_by { |name, uploaded_at| [ %w[main master].index(name) || 2, uploaded_at ] }&.first
   end
 
   # CI names the branch with every upload; parallel first uploads race for the name like products do (ADR 0020).

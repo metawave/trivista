@@ -43,7 +43,7 @@ class ImageVersion < ApplicationRecord
   # Built from the default branch of the commit's repo or from a Git Tag: of these, the latest of each image is in the
   # next state (CONTEXT.md: Next State).
   def releasable?
-    git_tag.present? || (branch_name.present? && branch_name == commit.repo.default_branch&.name)
+    git_tag.present? || (branch_name.present? && branch_name == commit.repo.default_branch_name)
   end
 
   # The base OS and, if it changed, the one of the predecessor before it.
