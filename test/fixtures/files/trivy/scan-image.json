@@ -1,0 +1,716 @@
+{
+  "SchemaVersion": 2,
+  "Trivy": {
+    "Version": "0.77.0"
+  },
+  "ReportID": "01a2a4ce-2f7f-7737-aa77-27122fd9d2c8",
+  "CreatedAt": "2026-12-23T22:28:25.727475+01:00",
+  "ArtifactID": "sha256:cf49d5fd0d41bdd8e915d23a70427f8d67c38c28f72e0e26e62179b8717f04c6",
+  "ArtifactName": "alpine:3.18.0",
+  "ArtifactType": "container_image",
+  "Metadata": {
+    "Size": 8015360,
+    "OS": {
+      "Family": "alpine",
+      "Name": "3.18.0"
+    },
+    "ImageID": "sha256:44dd6f2230041eede4ee5e792728313e43921b3e46c1809399391535c0c0183b",
+    "DiffIDs": [
+      "sha256:94dd7d531fa5695c0c033dcb69f213c2b4c3b5a3ae6e497252ba88da87169c3f"
+    ],
+    "RepoTags": [
+      "alpine:3.18.0"
+    ],
+    "RepoDigests": [
+      "alpine@sha256:02bb6f428431fbc2809c5d1b41eab5a68350194fb508869a33cb1af4444c9b11"
+    ],
+    "Reference": "alpine:3.18.0",
+    "ImageConfig": {
+      "architecture": "arm64",
+      "created": "2023-05-09T23:11:08.277523196Z",
+      "history": [
+        {
+          "created": "2023-05-09T23:11:08Z",
+          "created_by": "/bin/sh -c #(nop) ADD file:df7fccc3453b6ec1401d27a1295b0882a83e731fde8f23db9d3f687a2b6b4e70 in / "
+        },
+        {
+          "created": "2023-05-09T23:11:08Z",
+          "created_by": "/bin/sh -c #(nop)  CMD [\"/bin/sh\"]",
+          "empty_layer": true
+        }
+      ],
+      "os": "linux",
+      "rootfs": {
+        "type": "layers",
+        "diff_ids": [
+          "sha256:94dd7d531fa5695c0c033dcb69f213c2b4c3b5a3ae6e497252ba88da87169c3f"
+        ]
+      },
+      "config": {
+        "Cmd": [
+          "/bin/sh"
+        ],
+        "Env": [
+          "PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+        ]
+      }
+    },
+    "Layers": [
+      {
+        "Size": 8015360,
+        "DiffID": "sha256:94dd7d531fa5695c0c033dcb69f213c2b4c3b5a3ae6e497252ba88da87169c3f"
+      }
+    ]
+  },
+  "Results": [
+    {
+      "Target": "alpine:3.18.0 (alpine 3.18.0)",
+      "Class": "os-pkgs",
+      "Type": "alpine",
+      "Packages": [
+        {
+          "ID": "alpine-baselayout@3.4.3-r1",
+          "Name": "alpine-baselayout",
+          "Identifier": {
+            "PURL": "pkg:apk/alpine/alpine-baselayout@3.4.3-r1?arch=aarch64\u0026distro=3.18.0",
+            "UID": "add9e2bbca48bc88"
+          },
+          "Version": "3.4.3-r1",
+          "Arch": "aarch64",
+          "SrcName": "alpine-baselayout",
+          "SrcVersion": "3.4.3-r1",
+          "Licenses": [
+            "GPL-2.0-only"
+          ],
+          "Maintainer": "Natanael Copa \u003cncopa@alpinelinux.org\u003e",
+          "DependsOn": [
+            "alpine-baselayout-data@3.4.3-r1",
+            "busybox-binsh@1.36.0-r9"
+          ],
+          "Layer": {
+            "DiffID": "sha256:94dd7d531fa5695c0c033dcb69f213c2b4c3b5a3ae6e497252ba88da87169c3f"
+          },
+          "Digest": "sha1:830914090c94050e62c5424c53dba07e526f695f",
+          "Digests": [
+            {
+              "Digest": "sha1:830914090c94050e62c5424c53dba07e526f695f",
+              "Source": "apk-installed-db"
+            }
+          ],
+          "InstalledFiles": [
+            "etc/motd",
+            "etc/crontabs/root",
+            "etc/modprobe.d/aliases.conf",
+            "etc/modprobe.d/blacklist.conf",
+            "etc/modprobe.d/i386.conf",
+            "etc/modprobe.d/kms.conf",
+            "etc/profile.d/20locale.sh",
+            "etc/profile.d/README",
+            "etc/profile.d/color_prompt.sh.disabled",
+            "lib/sysctl.d/00-alpine.conf",
+            "var/run",
+            "var/spool/mail",
+            "var/spool/cron/crontabs"
+          ],
+          "AnalyzedBy": "apk"
+        },
+        {
+          "ID": "alpine-baselayout-data@3.4.3-r1",
+          "Name": "alpine-baselayout-data",
+          "Identifier": {
+            "PURL": "pkg:apk/alpine/alpine-baselayout-data@3.4.3-r1?arch=aarch64\u0026distro=3.18.0",
+            "UID": "b370a5f921996fbb"
+          },
+          "Version": "3.4.3-r1",
+          "Arch": "aarch64",
+          "SrcName": "alpine-baselayout",
+          "SrcVersion": "3.4.3-r1",
+          "Licenses": [
+            "GPL-2.0-only"
+          ],
+          "Maintainer": "Natanael Copa \u003cncopa@alpinelinux.org\u003e",
+          "Layer": {
+            "DiffID": "sha256:94dd7d531fa5695c0c033dcb69f213c2b4c3b5a3ae6e497252ba88da87169c3f"
+          },
+          "Digest": "sha1:5451b64ae25d0121a55f0957177f7be536dba505",
+          "Digests": [
+            {
+              "Digest": "sha1:5451b64ae25d0121a55f0957177f7be536dba505",
+              "Source": "apk-installed-db"
+            }
+          ],
+          "InstalledFiles": [
+            "etc/fstab",
+            "etc/group",
+            "etc/hostname",
+            "etc/hosts",
+            "etc/inittab",
+            "etc/modules",
+            "etc/mtab",
+            "etc/nsswitch.conf",
+            "etc/passwd",
+            "etc/profile",
+            "etc/protocols",
+            "etc/services",
+            "etc/shadow",
+            "etc/shells",
+            "etc/sysctl.conf"
+          ],
+          "AnalyzedBy": "apk"
+        },
+        {
+          "ID": "alpine-keys@2.4-r1",
+          "Name": "alpine-keys",
+          "Identifier": {
+            "PURL": "pkg:apk/alpine/alpine-keys@2.4-r1?arch=aarch64\u0026distro=3.18.0",
+            "UID": "77e66e222cd9abd8"
+          },
+          "Version": "2.4-r1",
+          "Arch": "aarch64",
+          "SrcName": "alpine-keys",
+          "SrcVersion": "2.4-r1",
+          "Licenses": [
+            "MIT"
+          ],
+          "Maintainer": "Natanael Copa \u003cncopa@alpinelinux.org\u003e",
+          "Layer": {
+            "DiffID": "sha256:94dd7d531fa5695c0c033dcb69f213c2b4c3b5a3ae6e497252ba88da87169c3f"
+          },
+          "Digest": "sha1:897f40ea72e88c24f66197e06ede6692dda96b77",
+          "Digests": [
+            {
+              "Digest": "sha1:897f40ea72e88c24f66197e06ede6692dda96b77",
+              "Source": "apk-installed-db"
+            }
+          ],
+          "InstalledFiles": [
+            "etc/apk/keys/alpine-devel@lists.alpinelinux.org-524d27bb.rsa.pub",
+            "etc/apk/keys/alpine-devel@lists.alpinelinux.org-58199dcc.rsa.pub",
+            "etc/apk/keys/alpine-devel@lists.alpinelinux.org-616a9724.rsa.pub",
+            "etc/apk/keys/alpine-devel@lists.alpinelinux.org-616adfeb.rsa.pub",
+            "etc/apk/keys/alpine-devel@lists.alpinelinux.org-616ae350.rsa.pub",
+            "usr/share/apk/keys/alpine-devel@lists.alpinelinux.org-4a6a0840.rsa.pub",
+            "usr/share/apk/keys/alpine-devel@lists.alpinelinux.org-5243ef4b.rsa.pub",
+            "usr/share/apk/keys/alpine-devel@lists.alpinelinux.org-524d27bb.rsa.pub",
+            "usr/share/apk/keys/alpine-devel@lists.alpinelinux.org-5261cecb.rsa.pub",
+            "usr/share/apk/keys/alpine-devel@lists.alpinelinux.org-58199dcc.rsa.pub",
+            "usr/share/apk/keys/alpine-devel@lists.alpinelinux.org-58cbb476.rsa.pub",
+            "usr/share/apk/keys/alpine-devel@lists.alpinelinux.org-58e4f17d.rsa.pub",
+            "usr/share/apk/keys/alpine-devel@lists.alpinelinux.org-5e69ca50.rsa.pub",
+            "usr/share/apk/keys/alpine-devel@lists.alpinelinux.org-60ac2099.rsa.pub",
+            "usr/share/apk/keys/alpine-devel@lists.alpinelinux.org-6165ee59.rsa.pub",
+            "usr/share/apk/keys/alpine-devel@lists.alpinelinux.org-61666e3f.rsa.pub",
+            "usr/share/apk/keys/alpine-devel@lists.alpinelinux.org-616a9724.rsa.pub",
+            "usr/share/apk/keys/alpine-devel@lists.alpinelinux.org-616abc23.rsa.pub",
+            "usr/share/apk/keys/alpine-devel@lists.alpinelinux.org-616ac3bc.rsa.pub",
+            "usr/share/apk/keys/alpine-devel@lists.alpinelinux.org-616adfeb.rsa.pub",
+            "usr/share/apk/keys/alpine-devel@lists.alpinelinux.org-616ae350.rsa.pub",
+            "usr/share/apk/keys/alpine-devel@lists.alpinelinux.org-616db30d.rsa.pub",
+            "usr/share/apk/keys/aarch64/alpine-devel@lists.alpinelinux.org-58199dcc.rsa.pub",
+            "usr/share/apk/keys/aarch64/alpine-devel@lists.alpinelinux.org-616ae350.rsa.pub",
+            "usr/share/apk/keys/armhf/alpine-devel@lists.alpinelinux.org-524d27bb.rsa.pub",
+            "usr/share/apk/keys/armhf/alpine-devel@lists.alpinelinux.org-616a9724.rsa.pub",
+            "usr/share/apk/keys/armv7/alpine-devel@lists.alpinelinux.org-524d27bb.rsa.pub",
+            "usr/share/apk/keys/armv7/alpine-devel@lists.alpinelinux.org-616adfeb.rsa.pub",
+            "usr/share/apk/keys/mips64/alpine-devel@lists.alpinelinux.org-5e69ca50.rsa.pub",
+            "usr/share/apk/keys/ppc64le/alpine-devel@lists.alpinelinux.org-58cbb476.rsa.pub",
+            "usr/share/apk/keys/ppc64le/alpine-devel@lists.alpinelinux.org-616abc23.rsa.pub",
+            "usr/share/apk/keys/riscv64/alpine-devel@lists.alpinelinux.org-60ac2099.rsa.pub",
+            "usr/share/apk/keys/riscv64/alpine-devel@lists.alpinelinux.org-616db30d.rsa.pub",
+            "usr/share/apk/keys/s390x/alpine-devel@lists.alpinelinux.org-58e4f17d.rsa.pub",
+            "usr/share/apk/keys/s390x/alpine-devel@lists.alpinelinux.org-616ac3bc.rsa.pub",
+            "usr/share/apk/keys/x86/alpine-devel@lists.alpinelinux.org-4a6a0840.rsa.pub",
+            "usr/share/apk/keys/x86/alpine-devel@lists.alpinelinux.org-5243ef4b.rsa.pub",
+            "usr/share/apk/keys/x86/alpine-devel@lists.alpinelinux.org-61666e3f.rsa.pub",
+            "usr/share/apk/keys/x86_64/alpine-devel@lists.alpinelinux.org-4a6a0840.rsa.pub",
+            "usr/share/apk/keys/x86_64/alpine-devel@lists.alpinelinux.org-5261cecb.rsa.pub",
+            "usr/share/apk/keys/x86_64/alpine-devel@lists.alpinelinux.org-6165ee59.rsa.pub"
+          ],
+          "AnalyzedBy": "apk"
+        },
+        {
+          "ID": "apk-tools@2.14.0-r0",
+          "Name": "apk-tools",
+          "Identifier": {
+            "PURL": "pkg:apk/alpine/apk-tools@2.14.0-r0?arch=aarch64\u0026distro=3.18.0",
+            "UID": "ad53a1d0dc7a0feb"
+          },
+          "Version": "2.14.0-r0",
+          "Arch": "aarch64",
+          "SrcName": "apk-tools",
+          "SrcVersion": "2.14.0-r0",
+          "Licenses": [
+            "GPL-2.0-only"
+          ],
+          "Maintainer": "Natanael Copa \u003cncopa@alpinelinux.org\u003e",
+          "DependsOn": [
+            "ca-certificates-bundle@20230506-r0",
+            "libcrypto3@3.1.0-r4",
+            "libssl3@3.1.0-r4",
+            "musl@1.2.4-r0",
+            "zlib@1.2.13-r1"
+          ],
+          "Layer": {
+            "DiffID": "sha256:94dd7d531fa5695c0c033dcb69f213c2b4c3b5a3ae6e497252ba88da87169c3f"
+          },
+          "Digest": "sha1:f6f3ddb62432f3a1a1fc5b414d0d11eba070a5c2",
+          "Digests": [
+            {
+              "Digest": "sha1:f6f3ddb62432f3a1a1fc5b414d0d11eba070a5c2",
+              "Source": "apk-installed-db"
+            }
+          ],
+          "InstalledFiles": [
+            "lib/libapk.so.2.14.0",
+            "sbin/apk"
+          ],
+          "AnalyzedBy": "apk"
+        },
+        {
+          "ID": "busybox@1.36.0-r9",
+          "Name": "busybox",
+          "Identifier": {
+            "PURL": "pkg:apk/alpine/busybox@1.36.0-r9?arch=aarch64\u0026distro=3.18.0",
+            "UID": "8eeca8e6ec901ef4"
+          },
+          "Version": "1.36.0-r9",
+          "Arch": "aarch64",
+          "SrcName": "busybox",
+          "SrcVersion": "1.36.0-r9",
+          "Licenses": [
+            "GPL-2.0-only"
+          ],
+          "Maintainer": "Sören Tempel \u003csoeren+alpine@soeren-tempel.net\u003e",
+          "DependsOn": [
+            "musl@1.2.4-r0"
+          ],
+          "Layer": {
+            "DiffID": "sha256:94dd7d531fa5695c0c033dcb69f213c2b4c3b5a3ae6e497252ba88da87169c3f"
+          },
+          "Digest": "sha1:927ac5496b983e8c3699f652dce5f15171890d47",
+          "Digests": [
+            {
+              "Digest": "sha1:927ac5496b983e8c3699f652dce5f15171890d47",
+              "Source": "apk-installed-db"
+            }
+          ],
+          "InstalledFiles": [
+            "bin/busybox",
+            "etc/securetty",
+            "etc/udhcpd.conf",
+            "etc/busybox-paths.d/busybox",
+            "etc/logrotate.d/acpid",
+            "etc/network/if-up.d/dad",
+            "usr/share/udhcpc/default.script"
+          ],
+          "AnalyzedBy": "apk"
+        },
+        {
+          "ID": "busybox-binsh@1.36.0-r9",
+          "Name": "busybox-binsh",
+          "Identifier": {
+            "PURL": "pkg:apk/alpine/busybox-binsh@1.36.0-r9?arch=aarch64\u0026distro=3.18.0",
+            "UID": "9a3ccab6704ee888"
+          },
+          "Version": "1.36.0-r9",
+          "Arch": "aarch64",
+          "SrcName": "busybox",
+          "SrcVersion": "1.36.0-r9",
+          "Licenses": [
+            "GPL-2.0-only"
+          ],
+          "Maintainer": "Sören Tempel \u003csoeren+alpine@soeren-tempel.net\u003e",
+          "DependsOn": [
+            "busybox@1.36.0-r9"
+          ],
+          "Layer": {
+            "DiffID": "sha256:94dd7d531fa5695c0c033dcb69f213c2b4c3b5a3ae6e497252ba88da87169c3f"
+          },
+          "Digest": "sha1:a42e0fbe4aed4a7178bdc04c1fb03ebf49d685af",
+          "Digests": [
+            {
+              "Digest": "sha1:a42e0fbe4aed4a7178bdc04c1fb03ebf49d685af",
+              "Source": "apk-installed-db"
+            }
+          ],
+          "InstalledFiles": [
+            "bin/sh"
+          ],
+          "AnalyzedBy": "apk"
+        },
+        {
+          "ID": "ca-certificates-bundle@20230506-r0",
+          "Name": "ca-certificates-bundle",
+          "Identifier": {
+            "PURL": "pkg:apk/alpine/ca-certificates-bundle@20230506-r0?arch=aarch64\u0026distro=3.18.0",
+            "UID": "e1e8e9766386f906"
+          },
+          "Version": "20230506-r0",
+          "Arch": "aarch64",
+          "SrcName": "ca-certificates",
+          "SrcVersion": "20230506-r0",
+          "Licenses": [
+            "MPL-2.0",
+            "MIT"
+          ],
+          "Maintainer": "Natanael Copa \u003cncopa@alpinelinux.org\u003e",
+          "Layer": {
+            "DiffID": "sha256:94dd7d531fa5695c0c033dcb69f213c2b4c3b5a3ae6e497252ba88da87169c3f"
+          },
+          "Digest": "sha1:db80cc4225bf2a6004def993fc2baf687cada875",
+          "Digests": [
+            {
+              "Digest": "sha1:db80cc4225bf2a6004def993fc2baf687cada875",
+              "Source": "apk-installed-db"
+            }
+          ],
+          "InstalledFiles": [
+            "etc/ssl/cert.pem",
+            "etc/ssl/certs/ca-certificates.crt",
+            "etc/ssl1.1/cert.pem",
+            "etc/ssl1.1/certs"
+          ],
+          "AnalyzedBy": "apk"
+        },
+        {
+          "ID": "libc-utils@0.7.2-r5",
+          "Name": "libc-utils",
+          "Identifier": {
+            "PURL": "pkg:apk/alpine/libc-utils@0.7.2-r5?arch=aarch64\u0026distro=3.18.0",
+            "UID": "20e962fbcc7bd24"
+          },
+          "Version": "0.7.2-r5",
+          "Arch": "aarch64",
+          "SrcName": "libc-dev",
+          "SrcVersion": "0.7.2-r5",
+          "Licenses": [
+            "BSD-2-Clause",
+            "BSD-3-Clause"
+          ],
+          "Maintainer": "Natanael Copa \u003cncopa@alpinelinux.org\u003e",
+          "DependsOn": [
+            "musl-utils@1.2.4-r0"
+          ],
+          "Layer": {
+            "DiffID": "sha256:94dd7d531fa5695c0c033dcb69f213c2b4c3b5a3ae6e497252ba88da87169c3f"
+          },
+          "Digest": "sha1:2e59dafeb8bca0786540846c686f121ae8348a42",
+          "Digests": [
+            {
+              "Digest": "sha1:2e59dafeb8bca0786540846c686f121ae8348a42",
+              "Source": "apk-installed-db"
+            }
+          ],
+          "AnalyzedBy": "apk"
+        },
+        {
+          "ID": "libcrypto3@3.1.0-r4",
+          "Name": "libcrypto3",
+          "Identifier": {
+            "PURL": "pkg:apk/alpine/libcrypto3@3.1.0-r4?arch=aarch64\u0026distro=3.18.0",
+            "UID": "161d71f057bfe431"
+          },
+          "Version": "3.1.0-r4",
+          "Arch": "aarch64",
+          "SrcName": "openssl",
+          "SrcVersion": "3.1.0-r4",
+          "Licenses": [
+            "Apache-2.0"
+          ],
+          "Maintainer": "Ariadne Conill \u003cariadne@dereferenced.org\u003e",
+          "DependsOn": [
+            "musl@1.2.4-r0"
+          ],
+          "Layer": {
+            "DiffID": "sha256:94dd7d531fa5695c0c033dcb69f213c2b4c3b5a3ae6e497252ba88da87169c3f"
+          },
+          "Digest": "sha1:cc21fd5cddffbfef873cbabf2b29ad63aa1e6aed",
+          "Digests": [
+            {
+              "Digest": "sha1:cc21fd5cddffbfef873cbabf2b29ad63aa1e6aed",
+              "Source": "apk-installed-db"
+            }
+          ],
+          "InstalledFiles": [
+            "etc/ssl/ct_log_list.cnf",
+            "etc/ssl/ct_log_list.cnf.dist",
+            "etc/ssl/openssl.cnf",
+            "etc/ssl/openssl.cnf.dist",
+            "etc/ssl/misc/CA.pl",
+            "etc/ssl/misc/tsget",
+            "etc/ssl/misc/tsget.pl",
+            "lib/libcrypto.so.3",
+            "usr/lib/libcrypto.so.3",
+            "usr/lib/engines-3/afalg.so",
+            "usr/lib/engines-3/capi.so",
+            "usr/lib/engines-3/loader_attic.so",
+            "usr/lib/engines-3/padlock.so",
+            "usr/lib/ossl-modules/legacy.so"
+          ],
+          "AnalyzedBy": "apk"
+        },
+        {
+          "ID": "libssl3@3.1.0-r4",
+          "Name": "libssl3",
+          "Identifier": {
+            "PURL": "pkg:apk/alpine/libssl3@3.1.0-r4?arch=aarch64\u0026distro=3.18.0",
+            "UID": "108d43bb4959e945"
+          },
+          "Version": "3.1.0-r4",
+          "Arch": "aarch64",
+          "SrcName": "openssl",
+          "SrcVersion": "3.1.0-r4",
+          "Licenses": [
+            "Apache-2.0"
+          ],
+          "Maintainer": "Ariadne Conill \u003cariadne@dereferenced.org\u003e",
+          "DependsOn": [
+            "libcrypto3@3.1.0-r4",
+            "musl@1.2.4-r0"
+          ],
+          "Layer": {
+            "DiffID": "sha256:94dd7d531fa5695c0c033dcb69f213c2b4c3b5a3ae6e497252ba88da87169c3f"
+          },
+          "Digest": "sha1:74e68bcba12c1922d74e81836118bd66a9d1660d",
+          "Digests": [
+            {
+              "Digest": "sha1:74e68bcba12c1922d74e81836118bd66a9d1660d",
+              "Source": "apk-installed-db"
+            }
+          ],
+          "InstalledFiles": [
+            "lib/libssl.so.3",
+            "usr/lib/libssl.so.3"
+          ],
+          "AnalyzedBy": "apk"
+        },
+        {
+          "ID": "musl@1.2.4-r0",
+          "Name": "musl",
+          "Identifier": {
+            "PURL": "pkg:apk/alpine/musl@1.2.4-r0?arch=aarch64\u0026distro=3.18.0",
+            "UID": "c593876297810707"
+          },
+          "Version": "1.2.4-r0",
+          "Arch": "aarch64",
+          "SrcName": "musl",
+          "SrcVersion": "1.2.4-r0",
+          "Licenses": [
+            "MIT"
+          ],
+          "Maintainer": "Timo Teräs \u003ctimo.teras@iki.fi\u003e",
+          "Layer": {
+            "DiffID": "sha256:94dd7d531fa5695c0c033dcb69f213c2b4c3b5a3ae6e497252ba88da87169c3f"
+          },
+          "Digest": "sha1:e214c3b4c713ae1ae4c137213f9b81f60af97c1f",
+          "Digests": [
+            {
+              "Digest": "sha1:e214c3b4c713ae1ae4c137213f9b81f60af97c1f",
+              "Source": "apk-installed-db"
+            }
+          ],
+          "InstalledFiles": [
+            "lib/ld-musl-aarch64.so.1",
+            "lib/libc.musl-aarch64.so.1"
+          ],
+          "AnalyzedBy": "apk"
+        },
+        {
+          "ID": "musl-utils@1.2.4-r0",
+          "Name": "musl-utils",
+          "Identifier": {
+            "PURL": "pkg:apk/alpine/musl-utils@1.2.4-r0?arch=aarch64\u0026distro=3.18.0",
+            "UID": "407285d52935dc65"
+          },
+          "Version": "1.2.4-r0",
+          "Arch": "aarch64",
+          "SrcName": "musl",
+          "SrcVersion": "1.2.4-r0",
+          "Licenses": [
+            "MIT",
+            "BSD-2-Clause",
+            "GPL-2.0-or-later"
+          ],
+          "Maintainer": "Timo Teräs \u003ctimo.teras@iki.fi\u003e",
+          "DependsOn": [
+            "musl@1.2.4-r0",
+            "scanelf@1.3.7-r1"
+          ],
+          "Layer": {
+            "DiffID": "sha256:94dd7d531fa5695c0c033dcb69f213c2b4c3b5a3ae6e497252ba88da87169c3f"
+          },
+          "Digest": "sha1:712e9cee4fbf411c3d48bceafd9b8d7e26ae136f",
+          "Digests": [
+            {
+              "Digest": "sha1:712e9cee4fbf411c3d48bceafd9b8d7e26ae136f",
+              "Source": "apk-installed-db"
+            }
+          ],
+          "InstalledFiles": [
+            "sbin/ldconfig",
+            "usr/bin/getconf",
+            "usr/bin/getent",
+            "usr/bin/iconv",
+            "usr/bin/ldd"
+          ],
+          "AnalyzedBy": "apk"
+        },
+        {
+          "ID": "scanelf@1.3.7-r1",
+          "Name": "scanelf",
+          "Identifier": {
+            "PURL": "pkg:apk/alpine/scanelf@1.3.7-r1?arch=aarch64\u0026distro=3.18.0",
+            "UID": "145cac7a659afbd7"
+          },
+          "Version": "1.3.7-r1",
+          "Arch": "aarch64",
+          "SrcName": "pax-utils",
+          "SrcVersion": "1.3.7-r1",
+          "Licenses": [
+            "GPL-2.0-only"
+          ],
+          "Maintainer": "Natanael Copa \u003cncopa@alpinelinux.org\u003e",
+          "DependsOn": [
+            "musl@1.2.4-r0"
+          ],
+          "Layer": {
+            "DiffID": "sha256:94dd7d531fa5695c0c033dcb69f213c2b4c3b5a3ae6e497252ba88da87169c3f"
+          },
+          "Digest": "sha1:755984495a53a7f958f3a52582449b5dc79ffcf2",
+          "Digests": [
+            {
+              "Digest": "sha1:755984495a53a7f958f3a52582449b5dc79ffcf2",
+              "Source": "apk-installed-db"
+            }
+          ],
+          "InstalledFiles": [
+            "usr/bin/scanelf"
+          ],
+          "AnalyzedBy": "apk"
+        },
+        {
+          "ID": "ssl_client@1.36.0-r9",
+          "Name": "ssl_client",
+          "Identifier": {
+            "PURL": "pkg:apk/alpine/ssl_client@1.36.0-r9?arch=aarch64\u0026distro=3.18.0",
+            "UID": "1833bb1b93a8830c"
+          },
+          "Version": "1.36.0-r9",
+          "Arch": "aarch64",
+          "SrcName": "busybox",
+          "SrcVersion": "1.36.0-r9",
+          "Licenses": [
+            "GPL-2.0-only"
+          ],
+          "Maintainer": "Sören Tempel \u003csoeren+alpine@soeren-tempel.net\u003e",
+          "DependsOn": [
+            "libcrypto3@3.1.0-r4",
+            "libssl3@3.1.0-r4",
+            "musl@1.2.4-r0"
+          ],
+          "Layer": {
+            "DiffID": "sha256:94dd7d531fa5695c0c033dcb69f213c2b4c3b5a3ae6e497252ba88da87169c3f"
+          },
+          "Digest": "sha1:82c6f5e7630740636fe6365d32d2611c8e8af9a2",
+          "Digests": [
+            {
+              "Digest": "sha1:82c6f5e7630740636fe6365d32d2611c8e8af9a2",
+              "Source": "apk-installed-db"
+            }
+          ],
+          "InstalledFiles": [
+            "usr/bin/ssl_client"
+          ],
+          "AnalyzedBy": "apk"
+        },
+        {
+          "ID": "zlib@1.2.13-r1",
+          "Name": "zlib",
+          "Identifier": {
+            "PURL": "pkg:apk/alpine/zlib@1.2.13-r1?arch=aarch64\u0026distro=3.18.0",
+            "UID": "9abf8b74e275a64b"
+          },
+          "Version": "1.2.13-r1",
+          "Arch": "aarch64",
+          "SrcName": "zlib",
+          "SrcVersion": "1.2.13-r1",
+          "Licenses": [
+            "Zlib"
+          ],
+          "Maintainer": "Natanael Copa \u003cncopa@alpinelinux.org\u003e",
+          "DependsOn": [
+            "musl@1.2.4-r0"
+          ],
+          "Layer": {
+            "DiffID": "sha256:94dd7d531fa5695c0c033dcb69f213c2b4c3b5a3ae6e497252ba88da87169c3f"
+          },
+          "Digest": "sha1:a400336d2381483f2219ef64f623bf335318edd9",
+          "Digests": [
+            {
+              "Digest": "sha1:a400336d2381483f2219ef64f623bf335318edd9",
+              "Source": "apk-installed-db"
+            }
+          ],
+          "InstalledFiles": [
+            "lib/libz.so.1",
+            "lib/libz.so.1.2.13"
+          ],
+          "AnalyzedBy": "apk"
+        }
+      ]
+    },
+    {
+      "Target": "alpine:3.18.0",
+      "Class": "config",
+      "Type": "dockerfile",
+      "MisconfSummary": {
+        "Successes": 25,
+        "Failures": 2
+      },
+      "Misconfigurations": [
+        {
+          "Type": "Dockerfile Security Check",
+          "ID": "DS-0002",
+          "Title": "Image user should not be 'root'",
+          "Description": "Running containers with 'root' user can lead to a container escape situation. It is a best practice to run containers as non-root users, which can be done by adding a 'USER' statement to the Dockerfile.",
+          "Message": "Specify at least 1 USER command in Dockerfile with non-root user as argument",
+          "Namespace": "builtin.dockerfile.DS002",
+          "Query": "data.builtin.dockerfile.DS002.deny",
+          "Resolution": "Add 'USER \u003cnon root user name\u003e' line to the Dockerfile",
+          "Severity": "HIGH",
+          "PrimaryURL": "https://avd.aquasec.com/misconfig/ds-0002",
+          "References": [
+            "https://docs.docker.com/develop/develop-images/dockerfile_best-practices/",
+            "https://avd.aquasec.com/misconfig/ds-0002"
+          ],
+          "Status": "FAIL",
+          "CauseMetadata": {
+            "Provider": "Dockerfile",
+            "Service": "general"
+          }
+        },
+        {
+          "Type": "Dockerfile Security Check",
+          "ID": "DS-0026",
+          "Title": "No HEALTHCHECK defined",
+          "Description": "You should add HEALTHCHECK instruction in your docker container images to perform the health check on running containers.",
+          "Message": "Add HEALTHCHECK instruction in your Dockerfile",
+          "Namespace": "builtin.dockerfile.DS026",
+          "Query": "data.builtin.dockerfile.DS026.deny",
+          "Resolution": "Add HEALTHCHECK instruction in Dockerfile",
+          "Severity": "LOW",
+          "PrimaryURL": "https://avd.aquasec.com/misconfig/ds-0026",
+          "References": [
+            "https://blog.aquasec.com/docker-security-best-practices",
+            "https://avd.aquasec.com/misconfig/ds-0026"
+          ],
+          "Status": "FAIL",
+          "CauseMetadata": {
+            "Provider": "Dockerfile",
+            "Service": "general"
+          }
+        }
+      ]
+    }
+  ]
+}
