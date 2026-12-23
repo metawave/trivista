@@ -15,17 +15,17 @@ class ServiceAccountsTest < ActionDispatch::IntegrationTest
   test "users create service accounts for themselves and for their own groups only" do
     sign_in_as(users(:dave))
     get new_service_account_path
-    assert_select "select#service_account_owner_group option", text: "trivista_team_a"
+    assert_select "select#service_account_owner_group option", text: "trivista-team-a"
 
     post service_accounts_path, params: { service_account: { name: "personal", owner_group: "" } }
     assert_redirected_to service_account_path(ServiceAccount.last)
     assert_equal users(:dave), ServiceAccount.last.owner.user
 
-    post service_accounts_path, params: { service_account: { name: "team", owner_group: "trivista_team_a" } }
+    post service_accounts_path, params: { service_account: { name: "team", owner_group: "trivista-team-a" } }
     assert_equal owners(:team_a), ServiceAccount.last.owner
 
     assert_no_difference "ServiceAccount.count" do
-      post service_accounts_path, params: { service_account: { name: "foreign", owner_group: "trivista_team_z" } }
+      post service_accounts_path, params: { service_account: { name: "foreign", owner_group: "trivista-team-z" } }
     end
     assert_response :unprocessable_content
   end

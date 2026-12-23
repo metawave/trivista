@@ -20,7 +20,7 @@ class AdminUsersTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     assert_select "tbody tr", text: /Alice/ do
-      assert_select ".chip", text: "trivista_team_a"
+      assert_select ".chip", text: "trivista-team-a"
     end
   end
 

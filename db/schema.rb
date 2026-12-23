@@ -102,7 +102,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_23_170000) do
     t.datetime "updated_at", null: false
     t.index ["owner_id", "name"], name: "index_products_on_owner_id_and_name", unique: true
     t.check_constraint "visibility::text = 'group'::text OR visibility_group IS NULL", name: "products_visibility_group_only_for_group"
-    t.check_constraint "visibility::text = ANY (ARRAY['user'::character varying::text, 'group'::character varying::text, 'public'::character varying::text])", name: "products_visibility_known"
+    t.check_constraint "visibility::text = ANY (ARRAY['user'::character varying, 'group'::character varying, 'public'::character varying]::text[])", name: "products_visibility_known"
   end
 
   create_table "repos", force: :cascade do |t|

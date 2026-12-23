@@ -13,7 +13,7 @@
     <div class="page-head">
       <div>
         <h1 class="mono">shop-ci</h1>
-        <p class="page-head__sub"><span>Owner <%= group_chip("trivista_team_a") %></span><span>Visible to all users</span></p>
+        <p class="page-head__sub"><span>Owner <%= group_chip("trivista-team-a") %></span><span>Visible to all users</span></p>
       </div>
       <button type="button" class="btn"><%= icon(:plus) %>New service account</button>
     </div>
@@ -42,13 +42,13 @@
     <h2>Heading 18 · Users</h2>
     <p>Body 14 · Signed in via OIDC. Groups come from the identity provider.</p>
     <p class="note">Note 13 · Only groups starting with the prefix count.</p>
-    <p class="mono">Mono · trivista_users ghcr.io/metawave/trivista 4f2a91c8</p>
+    <p class="mono">Mono · trivista-users ghcr.io/metawave/trivista 4f2a91c8</p>
   </section>
 
   <section class="panel panel--padded styleguide">
     <h2>Chips and badges</h2>
     <div class="filter-group">
-      <span class="chip">v2.4.1</span><span class="chip chip--fill">trivista_users</span><span class="badge badge--admin">ADMIN</span>
+      <span class="chip">v2.4.1</span><span class="chip chip--fill">trivista-users</span><span class="badge badge--admin">ADMIN</span>
     </div>
   </section>
 
@@ -95,8 +95,8 @@
     <table class="table">
       <thead><tr><th>Name</th><th>Groups</th><th>Role</th><th><span class="visually-hidden">Actions</span></th></tr></thead>
       <tbody>
-        <tr><td><strong>Alice</strong></td><td><span class="chip chip--fill">trivista_users</span></td><td></td><td class="num"><button type="button" class="btn btn--small">End sessions</button></td></tr>
-        <tr><td><strong>Root</strong></td><td><span class="filter-group"><span class="chip chip--fill">trivista_admins</span><span class="chip chip--fill">trivista_users</span></span></td><td><span class="badge badge--admin">ADMIN</span></td><td class="num"></td></tr>
+        <tr><td><strong>Alice</strong></td><td><span class="chip chip--fill">trivista-users</span></td><td></td><td class="num"><button type="button" class="btn btn--small">End sessions</button></td></tr>
+        <tr><td><strong>Root</strong></td><td><span class="filter-group"><span class="chip chip--fill">trivista-admins</span><span class="chip chip--fill">trivista-users</span></span></td><td><span class="badge badge--admin">ADMIN</span></td><td class="num"></td></tr>
       </tbody>
     </table>
   </section>
@@ -120,7 +120,7 @@
       </div>
       <div class="field">
         <label for="design_owner">Owner</label>
-        <select id="design_owner" class="mono"><option>Me (Alice)</option><option>trivista_team_a</option></select>
+        <select id="design_owner" class="mono"><option>Me (Alice)</option><option>trivista-team-a</option></select>
       </div>
       <div class="field">
         <label for="design_expires_on">Expires on</label>

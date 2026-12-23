@@ -33,7 +33,7 @@ class OwnerTest < ActiveSupport::TestCase
   end
 
   test "an owner is a user or a group, not both" do
-    assert_raises(ActiveRecord::StatementInvalid) { Owner.create!(user: users(:bob), group_name: "trivista_team_b") }
+    assert_raises(ActiveRecord::StatementInvalid) { Owner.create!(user: users(:bob), group_name: "trivista-team-b") }
     assert_raises(ActiveRecord::StatementInvalid) { Owner.create! }
   end
 end
