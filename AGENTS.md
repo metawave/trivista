@@ -6,8 +6,8 @@ Trivista is being rebuilt slice by slice along `docs/rebuild-plan.md` (ADR 0012)
 
 ## Commands
 
-- Setup: `mise install`, then `mise exec -- pre-commit install`, then start Postgres with `docker run -d --name trivista-postgres -e POSTGRES_PASSWORD=postgres -p 127.0.0.1:55432:5432 postgres:18`. Development env vars come from `[env]` in `mise.toml`; run commands through `mise exec --` unless mise is activated in the shell.
-- Done means `mise exec -- bin/ci` is green once slice 0 has brought it back, together with the RuboCop, Brakeman and bundler-audit hooks; until then `mise exec -- pre-commit run --all-files`.
+- Setup: `mise install`, then `mise exec -- pre-commit install`, then start Postgres with `docker run -d --name trivista-postgres -e POSTGRES_PASSWORD=postgres -p 127.0.0.1:55432:5432 postgres:18`. Development env vars come from `[env]` in `mise.toml`; run commands through `mise exec --` unless mise is activated in the shell. Signing in locally needs `OIDC_CLIENT_ID` and `OIDC_CLIENT_SECRET` of the development client in `mise.local.toml`; `mise exec -- bin/dev` starts the app.
+- Done means `mise exec -- bin/ci` (setup, RuboCop, audits, Brakeman, tests, seeds) and `mise exec -- pre-commit run --all-files` are green.
 
 ## Conventions
 
@@ -19,7 +19,9 @@ Trivista is being rebuilt slice by slice along `docs/rebuild-plan.md` (ADR 0012)
 
 ## Gotchas
 
+- The app does not boot without `OIDC_GROUP_PREFIX` and an `OIDC_LOGIN_GROUP` that starts with it (ADR 0017), tests included; `mise.toml` sets both for development and tests, the CI workflow for CI.
 - Minitest 6 has no `stub`; swap the collaborator explicitly (for example `Rails.cache = ActiveSupport::Cache::NullStore.new`, restored in `ensure`).
+- Jobs run in Solid Queue inside Puma on the app's database connection, so `perform_later` inside a transaction commits or rolls back with it (ADR 0018); `ApplicationJob` keeps `enqueue_after_transaction_commit` false.
 - Puma validates `config/recurring.yml` at start: a task whose job class is missing stops Puma.
 - Puma enforces the upload body limit before Rails; Rails-level size checks come too late.
 - Production assumes TLS (`assume_ssl`); signing in to the production image over plain http fails the CSRF origin check.

@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+# Git hooks do not inherit an activated mise shell. Put mise shims on PATH
+# when mise is installed; CI uses ruby/setup-ruby and has no mise.
+set -euo pipefail
+
+mise_bin=""
+if command -v mise >/dev/null 2>&1; then
+  mise_bin="$(command -v mise)"
+else
+  for candidate in /opt/homebrew/bin/mise /usr/local/bin/mise "${HOME}/.local/bin/mise"; do
+    if [ -x "$candidate" ]; then
+      mise_bin="$candidate"
+      break
+    fi
+  done
+fi
+
+if [ -n "$mise_bin" ]; then
+  eval "$("$mise_bin" activate bash --shims)"
+fi
+
+exec "$@"

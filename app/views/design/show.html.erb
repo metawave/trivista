@@ -1,0 +1,75 @@
+<% content_for :title, "Design System" %>
+<main class="page">
+  <div>
+    <h1><%= logo(size: 32, background: "#15181d") %> Design System</h1>
+    <p class="note">Rendered from <code>application.css</code> and the view helpers. Rules: <code>docs/design-system.md</code>, canvas sources: <code>docs/design/</code>.</p>
+  </div>
+
+  <section class="panel panel--padded styleguide">
+    <h2>Color</h2>
+    <% { "Neutrals" => %w[bg surface surface-2 line border border-strong text-3 text-2 text chrome chrome-2],
+         "Accent" => %w[accent accent-hover accent-tint accent-line],
+         "Feedback" => %w[danger-text danger-ink danger-tint danger-line warning-ink warning-tint warning-line],
+         "Severity" => %w[sev-critical sev-high sev-medium sev-low sev-unknown] }.each do |group, tokens| %>
+      <div class="styleguide-row">
+        <strong><%= group %></strong>
+        <div class="swatches">
+          <% tokens.each do |token| %>
+            <div><div class="swatch-tile" style="background: var(--<%= token %>)"></div><code>--<%= token %></code></div>
+          <% end %>
+        </div>
+      </div>
+    <% end %>
+  </section>
+
+  <section class="panel panel--padded styleguide">
+    <h2>Type</h2>
+    <h1>Display 32 · Products</h1>
+    <h2>Heading 18 · Users</h2>
+    <p>Body 14 · Signed in via OIDC. Groups come from the identity provider.</p>
+    <p class="note">Note 13 · Only groups starting with the prefix count.</p>
+    <p class="mono">Mono · trivista_users ghcr.io/metawave/trivista 4f2a91c8</p>
+  </section>
+
+  <section class="panel panel--padded styleguide">
+    <h2>Chips and badges</h2>
+    <div class="filter-group">
+      <span class="chip">v2.4.1</span><span class="chip chip--fill">trivista_users</span><span class="badge badge--admin">ADMIN</span>
+    </div>
+  </section>
+
+  <section class="panel panel--padded styleguide">
+    <h2>Buttons</h2>
+    <div class="filter-group">
+      <button type="button" class="btn btn--primary"><%= icon(:sign_in) %>Sign in</button>
+      <button type="button" class="btn">End sessions</button>
+      <button type="button" class="btn" disabled>Disabled</button>
+      <button type="button" class="btn btn--small">Small</button>
+    </div>
+  </section>
+
+  <section class="panel table-scroll">
+    <table class="table">
+      <thead><tr><th>Name</th><th>Groups</th><th>Role</th><th><span class="visually-hidden">Actions</span></th></tr></thead>
+      <tbody>
+        <tr><td><strong>Alice</strong></td><td><span class="chip chip--fill">trivista_users</span></td><td></td><td class="num"><button type="button" class="btn btn--small">End sessions</button></td></tr>
+        <tr><td><strong>Root</strong></td><td><span class="filter-group"><span class="chip chip--fill">trivista_admins</span><span class="chip chip--fill">trivista_users</span></span></td><td><span class="badge badge--admin">ADMIN</span></td><td class="num"></td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section class="panel panel--padded styleguide">
+    <h2>Flash</h2>
+    <p class="flash" role="status"><%= icon(:notice) %>Sessions ended.</p>
+    <p class="flash flash--alert" role="alert"><%= icon(:alert) %>Try again later.</p>
+  </section>
+
+  <section class="panel panel--padded styleguide">
+    <h2>Icons</h2>
+    <div class="filter-group">
+      <% ApplicationHelper::ICONS.each_key do |name| %><span class="chip chip--fill"><%= icon(name) %><%= name %></span><% end %>
+    </div>
+  </section>
+
+  <p class="panel empty muted">Empty state · No products yet.</p>
+</main>

@@ -1,0 +1,27 @@
+<% content_for :title, "Users" %>
+<main class="page">
+  <div>
+    <h1>Users</h1>
+    <p class="page-head__sub"><span>Signed in via OIDC. Groups come from the identity provider; only those starting with <code><%= Rails.configuration.x.oidc.group_prefix %></code> count.</span></p>
+  </div>
+
+  <div class="panel table-scroll">
+    <table class="table">
+      <thead><tr><th>Name</th><th>Groups</th><th>Role</th><th><span class="visually-hidden">Actions</span></th></tr></thead>
+      <tbody>
+        <% @users.each do |user| %>
+          <tr>
+            <td><strong><%= user.name || user.sub %></strong></td>
+            <td><span class="filter-group"><% user.groups.each do |group| %><span class="chip chip--fill"><%= group %></span><% end %></span></td>
+            <td><% if user.admin? %><span class="badge badge--admin">ADMIN</span><% end %></td>
+            <td class="num">
+              <% if user.sessions.any? %>
+                <%= button_to "End sessions", admin_user_sessions_path(user), method: :delete, class: "btn btn--small" %>
+              <% end %>
+            </td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  </div>
+</main>

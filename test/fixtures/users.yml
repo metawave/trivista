@@ -1,0 +1,12 @@
+alice:
+  iss: https://idp.example.com
+  sub: alice-sub
+  name: Alice
+  groups: [ "trivista_team_a", "trivista_users" ]
+
+root:
+  iss: https://idp.example.com
+  sub: root-sub
+  name: Root
+  groups: [ "trivista_admins", "trivista_users" ]
+  admin: true

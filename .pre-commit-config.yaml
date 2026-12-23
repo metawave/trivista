@@ -21,3 +21,28 @@ repos:
     rev: v8.30.1
     hooks:
       - id: gitleaks
+
+  - repo: local
+    hooks:
+      - id: rubocop
+        name: rubocop
+        entry: bin/with-toolchain bin/rubocop --force-exclusion
+        language: system
+        types_or: [ruby]
+        require_serial: false
+
+      - id: brakeman
+        name: brakeman
+        entry: bin/with-toolchain bin/brakeman --quiet --no-pager --exit-on-warn --exit-on-error
+        language: system
+        types: [ruby]
+        pass_filenames: false
+        stages: [pre-push]
+
+      - id: bundler-audit
+        name: bundler-audit
+        entry: bin/with-toolchain bin/bundler-audit check --update
+        language: system
+        files: '^(Gemfile|Gemfile\.lock)$'
+        pass_filenames: false
+        stages: [pre-push]
