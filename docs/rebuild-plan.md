@@ -31,6 +31,6 @@ Trivista is rebuilt from scratch (ADR 0012). The old instance, its database and 
 
 ## Defaults
 
-- The default branch stays inferred (`main`, `master`, first uploaded) with a manager override.
+- The default branch stays inferred (`main`, `master`, first uploaded) with a manager override; image uploads can name `main` or `master` before a commit lands there, the first uploaded branch is that of a commit.
 - The reporter runs once a night, before the evaluation.
 - The hardening target is set at the review.

@@ -95,7 +95,7 @@ The **Packages** and **Dependencies** of a **Commit** or an **Image Version**, t
 _Avoid_: SBOM, BOM, Bill of materials
 
 **Predecessor**:
-What a **Commit** or **Image Version** is compared with: the previous uploaded **Commit** of the same **Branch**, for the first upload of another **Branch** the tip of the **Default Branch**; the previous **Image Version** of the same **Image**. The very first upload has none.
+What a **Commit** or **Image Version** is compared with: the previous uploaded **Commit** of the same **Branch**, for the first upload of another **Branch** the tip of the **Default Branch**, if it has one; the previous **Image Version** of the same **Image**. The very first upload has none.
 _Avoid_: Parent, Base
 
 **Inventory Diff**:
