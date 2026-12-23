@@ -130,6 +130,38 @@ class ProductsTest < ActionDispatch::IntegrationTest
     assert_select "td[data-label=Location]", text: /Commit aaaaaaaaaaaa in web/
   end
 
+  test "the product page lists its images with the image version in the next state and its base OS" do
+    upload(sha("a"), scan: "scan.json")
+    upload_image(digest("a"), commit: sha("a"), scan: "scan-image.json")
+    next_state = upload_image(digest("b"), commit: sha("a"), sbom: "sbom-alpine-updated.cdx.json")
+    upload(sha("b"), branch: "feature")
+    upload_image(digest("c"), image: "registry.example.com/shop/preview", commit: sha("b"), scan: "scan-image.json")
+    upload_image(digest("d"), image: "docker.io/library/redis", scan: "scan-image.json")
+    sign_in_as users(:dave)
+
+    get product_path(products(:shop))
+
+    assert_select "section[aria-labelledby=images-h] tbody tr", count: 3
+    assert_select "tr", text: %r{registry.example.com/shop/web.*web@bbbbbbbbbbbb from aaaaaaaaaaaa.*alpine 3\.18\.0 → 3\.19\.0}m do
+      assert_select "a[href=?]", image_version_path(next_state)
+      assert_select ".muted", text: /Not in the Next State/, count: 0
+    end
+    assert_select "tr", text: %r{registry.example.com/shop/preview.*Not in the Next State: not built from the tip of a Default Branch}m
+    assert_select "tr", text: %r{docker.io/library/redis\s+Third-party.*Counts once an Environment runs it}m
+    assert_select ".gaplist li", text: /No Scan\s+Image Version web@bbbbbbbbbbbb, built from aaaaaaaaaaaa in web.*CI of Repo web uploads the Scan\./m
+    assert_select ".verdict__sub", text: /1 gap leaves part of it unknown\. 1 Branch tip and 1 Image Version are not evaluated\./
+  end
+
+  test "a product with only third-party images shows them" do
+    upload_image(digest("a"), image: "docker.io/library/redis", product: "cache")
+    sign_in_as users(:dave)
+
+    get product_path(Product.find_by!(name: "cache"))
+
+    assert_select "section[aria-labelledby=images-h]", text: /redis/
+    assert_select ".verdict__sub", text: "No Findings in the Next State."
+  end
+
   # Never a zero that is not one: without an SBOM the fixable and ignored vulnerabilities are unknown.
   test "fixable and ignored are lower bounds while part of the risk is unknown" do
     upload(sha("a"), sbom: nil, scan: "scan.json")

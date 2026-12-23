@@ -10,7 +10,7 @@
   <section class="panel" aria-labelledby="products-h">
     <header class="panel__head">
       <h2 id="products-h">Products</h2>
-      <p>No Environment reports them yet, so the Risk of each is its Next State: the tips of its Default Branches</p>
+      <p>No Environment reports them yet, so the Risk of each is its Next State: the tips of its Default Branches and the Image Versions built from them</p>
     </header>
     <% if @products.any? %>
       <% severities = severities_shown(*@risks.values.map(&:counts)) %>
@@ -26,7 +26,7 @@
               <%= table_cell link_to(gap(pluralize(risk.gaps.size, "gap")), product_path(product, anchor: "gaps")) %>
             <% elsif risk.pending.any? %>
               <%= table_cell pending %>
-            <% elsif (uploaded_at = risk.commits.map(&:uploaded_at).max) %>
+            <% elsif (uploaded_at = (risk.commits + risk.image_versions).map(&:uploaded_at).max) %>
               <%= table_cell tag.span(icon(:notice, size: 14) + "Uploaded #{time_ago_in_words(uploaded_at)} ago", class: "ok"), class: "is-ok" %>
             <% else %>
               <%= table_cell "No upload", class: "muted" %>
@@ -41,7 +41,7 @@
         <ol>
           <li><%= link_to "Create a Service Account", new_service_account_path %> for the Owner of the Product.</li>
           <li>Create an Upload Token on its page.</li>
-          <li>Add the upload to CI: <code>POST /api/commits</code> with the SBOM and the Scan of each Commit (README, Upload API).</li>
+          <li>Add the upload to CI: <code>POST /api/commits</code> with the SBOM and the Scan of each Commit, <code>POST /api/image_versions</code> with those of each Image it builds (README, Upload API).</li>
         </ol>
       </div>
     <% end %>

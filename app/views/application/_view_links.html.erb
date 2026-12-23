@@ -1,0 +1,6 @@
+<%# The views of a Commit or an Image Version, as filter links (docs/design-system.md). %>
+<nav class="filters" aria-label="View">
+  <%= link_to "Diffs", polymorphic_path(record, view: "diffs"), aria: { current: ("page" if view == "diffs") } %>
+  <%= link_to polymorphic_path(record, view: "findings"), aria: { current: ("page" if view == "findings") } do %>Findings · <%= record.findings.count %><% end %>
+  <%= link_to polymorphic_path(record, view: "inventory"), aria: { current: ("page" if view == "inventory") } do %>Inventory · <%= pluralize(record.inventory&.packages&.size || 0, "Package") %><% end %>
+</nav>

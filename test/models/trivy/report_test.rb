@@ -69,6 +69,14 @@ class Trivy::ReportTest < ActiveSupport::TestCase
     assert_equal [ "Dockerfile", "config/settings.env" ], Trivy::Report.new(fixture).findings.pluck(:target).uniq.sort
   end
 
+  test "OS packages are found under their OS family, whatever file and version" do
+    report = { "SchemaVersion" => 2, "ArtifactName" => "sbom.json", "ArtifactType" => "cyclonedx", "Results" => [
+      { "Target" => "sbom.json (alpine 3.19.0)", "Class" => "os-pkgs", "Type" => "alpine", "Vulnerabilities" => [
+        { "VulnerabilityID" => "CVE-2024-6119", "PkgName" => "libcrypto3", "InstalledVersion" => "3.1.4-r2", "Severity" => "HIGH" } ] } ] }
+
+    assert_equal [ "alpine" ], Trivy::Report.new(report.to_json).findings.pluck(:target)
+  end
+
   test "accepts only reports with SchemaVersion 2 and rejects unreadable ones" do
     assert_raises(Trivy::UnsupportedFile) { Trivy::Report.new({ "SchemaVersion" => 1 }.to_json) }
     assert_raises(Trivy::InvalidFile) { Trivy::Report.new("not json") }

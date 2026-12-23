@@ -25,6 +25,9 @@ class Trivy::Report
     def findings_of(result)
       target = string(result["Target"]) || invalid
       target = @image + target.delete_prefix(@scanned) if @image && target.start_with?(@scanned)
+      # OS packages are found under the scanned file and the OS version, "sbom.json (alpine 3.19.0)"; the OS family
+      # alone keeps a finding the same across a base OS upgrade that does not fix it.
+      target = string(result["Type"]) || target if result["Class"] == "os-pkgs"
       reported = KINDS.flat_map { |list, kind| list(result[list]).filter_map { finding(kind, object(it), target) } }
       # Other statuses come from VEX documents, which Trivista does not take over.
       ignored = list(result["ExperimentalModifiedFindings"]).filter_map do |modified|
