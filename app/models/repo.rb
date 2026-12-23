@@ -18,8 +18,8 @@ class Repo < ApplicationRecord
 
   # The branch the next state comes from: the one managers set, else main, master or the first uploaded branch
   # (CONTEXT.md: Default Branch). Inferred on read, so no upload has to write it, and a new branch needs no lock. CI
-  # may upload an image before its commit, so the branches image versions were built from count as uploaded too:
-  # until a commit lands on it, the default branch has only its name.
+  # may upload an image before its commit, so an image version built from main or master names the default branch
+  # before a commit lands there, which then has only its name; the first uploaded branch is that of a commit.
   def default_branch
     super || branches.find { it.name == inferred_default_branch_name }
   end
@@ -29,8 +29,8 @@ class Repo < ApplicationRecord
   end
 
   def inferred_default_branch_name
-    uploaded = branches.map { [ it.name, it.created_at ] } + image_versions.where.not(branch_name: nil).group(:branch_name).minimum(:uploaded_at).to_a
-    uploaded.min_by { |name, uploaded_at| [ %w[main master].index(name) || 2, uploaded_at ] }&.first
+    names = branches.map(&:name) + image_versions.where(branch_name: %w[main master]).distinct.pluck(:branch_name)
+    %w[main master].find { names.include?(it) } || branches.min_by { [ it.created_at, it.id ] }&.name
   end
 
   # CI names the branch with every upload; parallel first uploads race for the name like products do (ADR 0020).

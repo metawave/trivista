@@ -46,24 +46,21 @@ class NextStateRiskTest < ActiveSupport::TestCase
     assert_equal [ feature_build, tagged ].sort_by(&:id), products(:shop).next_state.last.sort_by(&:id), "the default branch managers set"
   end
 
-  # CI may upload the image before the commit: the default branch is inferred from the branches image versions were
-  # built from too (CONTEXT.md: Default Branch).
-  test "image versions uploaded before their commits find the default branch" do
+  # CI may upload the image before the commit: an image version built from main or master names the default branch
+  # before a commit lands there; another default branch waits for the first commit uploaded on it (CONTEXT.md:
+  # Default Branch).
+  test "image versions uploaded before their commits find a default branch main or master" do
     main = upload_image(digest("a"), commit: sha("a"))
     upload_image(digest("b"), image: "registry.example.com/shop/worker", commit: sha("b"), branch: "feature")
     develop = upload_image(digest("c"), image: "registry.example.com/shop/api", repo: "api", commit: sha("c"), branch: "develop")
-    upload_image(digest("d"), image: "registry.example.com/shop/api-worker", repo: "api", commit: sha("d"), branch: "feature")
 
-    commits, versions = products(:shop).next_state
+    assert_equal [ [], [ main ] ], products(:shop).next_state
+    assert_equal [ "main", nil ], [ main, develop ].map { it.commit.repo.default_branch_name }
+    assert_not develop.releasable?
 
-    assert_empty commits
-    assert_equal [ main, develop ].sort_by(&:id), versions.sort_by(&:id)
-    assert_equal [ "main", "develop" ], [ main, develop ].map { it.commit.repo.default_branch_name }
-    assert develop.releasable?
-
-    upload(sha("e"), repo: "api", branch: "feature")
-    assert_equal "develop", develop.commit.repo.reload.default_branch_name, "the first uploaded branch, by commit or image"
-    assert_nil develop.commit.repo.default_branch, "no commit uploaded on it yet"
+    upload(sha("d"), repo: "api", branch: "develop")
+    assert_equal [ main, develop ].sort_by(&:id), products(:shop).next_state.last.sort_by(&:id)
+    assert_equal [ "develop", "develop" ], [ develop.commit.repo.reload.default_branch_name, develop.commit.repo.default_branch.name ]
   end
 
   # CONTEXT.md: Risk. Per location: the same finding in two images counts twice, a package in both the source and the

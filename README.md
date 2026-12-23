@@ -62,7 +62,7 @@ The answer is `201` for a new commit and `200` for one uploaded before, both wit
 What a commit upload does:
 
 - The commit lands on the named branch. Its predecessor, which its diffs compare with, is the previous upload on that branch, and for the first upload on a branch the tip of the default branch. Uploading the same commit on another branch moves it there, after that branch's tip; uploading it again on its branch changes neither.
-- The default branch is `main`, else `master`, else the first uploaded branch, counting the branches image versions were built from; managers set another one in the product's settings.
+- The default branch is `main`, else `master`, else the first branch a commit was uploaded on; managers set another one in the product's settings. An image version built from `main` or `master` names it before a commit lands there, another default branch waits for its first commit upload.
 - SBOM and scan come in one upload or in separate ones; each replaces the commit's earlier one. An SBOM uploaded without `ignore` is evaluated without ignore rules.
 - Trivista keeps a projection of each file, never the file ([ADR 0021](docs/adr/0021-projections-not-raw-files.md)). Commits of the same owner with the same packages share one inventory, those with the same scan findings one scan.
 - After an SBOM, Trivista evaluates the inventory with `trivy sbom --scanners vuln,license`, one evaluation at a time, and evaluates the predecessor's again, so that both diffs compare against the same vulnerability database. Only the latest result is kept.
