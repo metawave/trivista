@@ -91,6 +91,16 @@ class ImageVersionTest < ActiveSupport::TestCase
     assert_equal "main", commit.branch.name
   end
 
+  # CONTEXT.md: Predecessor. Only an uploaded commit of a branch can be one; a default branch that only image versions
+  # name has no tip yet.
+  test "a commit named by an image version is no predecessor before its own upload" do
+    upload_image(digest("a"), commit: sha("a"))
+
+    assert_nil upload(sha("b"), branch: "feature").predecessor
+    assert_nil upload(sha("a")).predecessor
+    assert_equal sha("a"), upload(sha("c"), branch: "other").predecessor.sha
+  end
+
   # ADR 0013: commits and image versions with the same contents share one inventory of their owner.
   test "image versions share inventories and scans with commits and each other, owners do not" do
     commit = upload(sha("a"), scan: "scan.json")

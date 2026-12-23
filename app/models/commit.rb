@@ -36,10 +36,11 @@ class Commit < ApplicationRecord
   end
 
   # A commit lands on the branch of its latest upload, after the branch's tip. The first upload of a branch follows
-  # the default branch's tip (CONTEXT.md: Predecessor).
+  # the default branch's tip, if it has one yet: a default branch that only image versions name has none, and a
+  # commit they name without a branch is no predecessor (CONTEXT.md: Predecessor).
   def land_on(branch)
     others = repo.commits.where.not(id:).order(:uploaded_at, :id)
-    self.predecessor = others.where(branch:).last || others.where(branch: repo.default_branch).last
+    self.predecessor = others.where(branch:).last || (others.where(branch: repo.default_branch).last if repo.default_branch)
     self.branch = branch
     self.uploaded_at = Time.current
   end
