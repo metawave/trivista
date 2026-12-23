@@ -119,6 +119,23 @@ class ProductsTest < ActionDispatch::IntegrationTest
     assert_equal fixable.count * 2, products(:shop).risk.fixable
   end
 
+  # Never a zero that is not one: without an SBOM the fixable and ignored vulnerabilities are unknown.
+  test "fixable and ignored are lower bounds while part of the risk is unknown" do
+    upload(sha("a"), sbom: nil, scan: "scan.json")
+    sign_in_as users(:dave)
+
+    get root_path
+
+    assert_select "tr", text: /shop/ do
+      assert_select "td[data-label=Fixable]:not(.is-zero)", text: "0+? or more"
+    end
+
+    get product_path(products(:shop))
+
+    assert_select ".fact", text: /0\+\? or more fixable\d+\+\? or more ignored/
+    assert_select "a[href='#findings-h']", count: 0
+  end
+
   test "the product page lists repos with their branches and tips, the default branch first" do
     upload(sha("a"), repo: "web", branch: "develop")
     upload(sha("b"), repo: "web", branch: "main")

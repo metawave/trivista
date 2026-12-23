@@ -20,7 +20,8 @@
           <%= table_row do %>
             <%= row_header tag.div(link_to(product.name, product, class: "name") + owner_label(product.owner), class: "line") %>
             <%= severity_cells(risk.counts, severities, partial: risk.partial?) %>
-            <%= table_cell (risk.fixable.zero? ? tag.span("0", class: "zero") : risk.fixable), label: "Fixable", class: [ "num", ("is-zero" if risk.fixable.zero?) ] %>
+            <% fixable_zero = risk.fixable.zero? && !risk.partial?("vulnerability") %>
+            <%= table_cell (fixable_zero ? tag.span("0", class: "zero") : safe_join([ risk.fixable, (lower_bound if risk.partial?("vulnerability")) ])), label: "Fixable", class: [ "num", ("is-zero" if fixable_zero) ] %>
             <% if risk.gaps.any? %>
               <%= table_cell link_to(gap(pluralize(risk.gaps.size, "gap")), product_path(product, anchor: "gaps")) %>
             <% elsif risk.pending.any? %>

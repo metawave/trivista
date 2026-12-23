@@ -11,7 +11,7 @@ Ledger: dense, read-only developer UI, table-first; severity owns the warm colou
 - **Answer first, then the evidence.** A page whose question has a one-sentence answer opens with it (see Verdict); the tables below are the evidence.
 - **Counts, not scores.** Risk shows as Findings per Severity, plus fixable (and KEV once it exists). No weighted score, no grade.
 - **Appeared and disappeared stay apart.** `+1 M −1 C −3 H`, never a net `−3`.
-- **Never a zero that isn't one.** Where an SBOM or a Scan is missing, the place shows a gap and every count that includes it is a lower bound, `C 1+?` ("1 or more CRITICAL"); an unknown count is `?`. An SBOM that is not evaluated makes counts a lower bound too.
+- **Never a zero that isn't one.** Where an SBOM or a Scan is missing, the place shows a gap and every count that includes it is a lower bound, `C 1+?` ("1 or more CRITICAL"); an unknown count is `?`. An SBOM that is not evaluated makes counts a lower bound too, fixable and ignored included.
 - **Glossary words in the UI**, capitalised as in `CONTEXT.md`: Product, Repo, Branch, Default Branch, Commit, Next State, Findings Diff, Inventory Diff, Ignore Rule, Service Account, Upload Token, Owner.
 - **Owner beside every name** (ADR 0019): two Owners can have a Product of the same name.
 - **Links are filters.** Filters, sorting and views of one record are links with one query param each, preserving the others, the current one `aria-current="page"`; no `<select>` with an Apply button.
@@ -54,7 +54,7 @@ Lists are `stacked_table` (`TablesHelper`): a `.t.t--stack` in a `.scroll`, ever
 
 ## Building blocks
 
-Helpers render the recurring pieces; reach for them before writing markup: `icon`, `logo`, `nav_link`, `vh`, `group_chip`, `owner_label`, `severity_pill`, `severity_letter`, `severity_count`, `severity_counts`, `severities_shown`, `findings_delta`, `change_mark`, `gap`, `pending`, `error_messages`, and the table helpers above. Inline SVG icons live in `ApplicationHelper::ICONS` (24 px stroke icons, `aria-hidden`); icon-only buttons get an `aria-label` that says what they do ("Switch to dark mode").
+Helpers render the recurring pieces; reach for them before writing markup: `icon`, `logo`, `nav_link`, `vh`, `group_chip`, `owner_label`, `severity_pill`, `severity_letter`, `severity_count`, `severity_counts`, `lower_bound`, `severities_shown`, `findings_delta`, `change_mark`, `gap`, `pending`, `error_messages`, and the table helpers above. Inline SVG icons live in `ApplicationHelper::ICONS` (24 px stroke icons, `aria-hidden`); icon-only buttons get an `aria-label` that says what they do ("Switch to dark mode").
 
 - `.panel` with `.panel__head` (`h2` and a `p` that says what the panel answers), `.panel__body`, `.panel__foot` (counting rules, links to more).
 - `.facts` of `.fact`s (label, value) summarise a record under its head.

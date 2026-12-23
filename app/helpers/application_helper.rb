@@ -67,12 +67,17 @@ module ApplicationHelper
   # letter: a zero keeps its letter, outlined, where no column header names the severity. partial: part of what is
   # counted is unknown (a gap), so the number is a lower bound.
   def severity_count(severity, count, letter: false, partial: false)
-    more = (tag.span("+?", class: "more", title: "At least: part of this Risk is unknown", aria: { hidden: true }) + vh(" or more") if partial)
+    more = (lower_bound if partial)
     if count.zero? && !letter
       tag.span(safe_join([ "0", more, vh(" #{severity}") ]), class: "zero")
     else
       tag.span(safe_join([ severity_letter(severity, outline: count.zero?), count, more, vh(" #{severity}") ]), class: [ "sc", ("sc--zero" if count.zero?) ])
     end
+  end
+
+  # "+?" after a count that is a lower bound, because part of what it counts is unknown.
+  def lower_bound
+    tag.span("+?", class: "more", title: "At least: part of this Risk is unknown", aria: { hidden: true }) + vh(" or more")
   end
 
   # Counts per severity in a summary, zeros with their letter.

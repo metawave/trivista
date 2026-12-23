@@ -19,7 +19,7 @@
     <section class="panel" aria-label="Risk summary">
       <div class="facts">
         <div class="fact"><span class="fact__label">Risk · Next State</span><span class="fact__value"><%= severity_counts(@risk.counts, partial: @risk.partial?) %></span></div>
-        <div class="fact"><span class="fact__label">Fixable CRITICAL and HIGH · Ignored</span><span class="fact__value"><span><b><%= @risk.fixable %></b> fixable</span><%= link_to "#{@risk.ignored} ignored", "#findings-h" %></span></div>
+        <div class="fact"><span class="fact__label">Fixable CRITICAL and HIGH · Ignored</span><span class="fact__value"><span><b><%= @risk.fixable %></b><%= lower_bound if @risk.partial?("vulnerability") %> fixable</span><span><%= @risk.ignored %><%= lower_bound if @risk.partial? %> ignored</span></span></div>
         <div class="fact">
           <span class="fact__label">Data</span>
           <span class="fact__value">
