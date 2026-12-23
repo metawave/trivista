@@ -14,7 +14,7 @@ An environment report can assign its environment to a product, but only to an ex
 
 The risk of a product is the findings, not ignored, of all image versions in its environments, for images built from its repos including the inventory and scan of their commits. It is counted per location: the same CVE in two images counts twice, because it has to be fixed in two places. An image version running in several environments, such as test and production, has the same locations and counts once; and when the source and image inventory of the same commit contain the same package, it counts once. The UI also shows the risk per environment, so these do not add up to the risk of the product.
 
-The next state is the tips of the default branches, the image versions most recently built from them, whether they run yet or not, and the third-party image versions of the product's environments as they run, since nothing tells Trivista what will replace those. The difference to the running state thus shows what the next deploy of the product's own images fixes or introduces. A product without an environment, such as a library, has its next state as its risk.
+The next state is the tips of the default branches, the image versions most recently built from them, whether they run yet or not, except those of inactive images (ADR 0015), and the third-party image versions of the product's environments as they run, since nothing tells Trivista what will replace those. The difference to the running state thus shows what the next deploy of the product's own images fixes or introduces. A product without an environment, such as a library, has its next state as its risk.
 
 ## Daily counts and trend
 

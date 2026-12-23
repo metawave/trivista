@@ -4,7 +4,7 @@ Feature branches are short-lived. On them, what matters is the current state and
 
 Inventory, scan and findings belong to the commit or image version, not to the branch. A commit stays as long as something needs it: as the tip of a branch or its predecessor, or because a stored image version was built from it; then it stays even without its branch. The nightly run deletes older commits, including those of the default branch, and with them any inventory nothing uses anymore.
 
-An image version stays as long as it is in the latest environment report of an environment or part of the next state, and for one more period after that. An environment that has sent no environment report for one period disappears; of each environment only the latest environment report is kept. Daily counts of products and systems are kept for good, those of an environment disappear with it. Products and systems are deleted only by people.
+An image built from a repo that has had no new image version and has run nowhere for one period is inactive, for example after a rename, and drops out of the next state. An image version stays as long as it is in the latest environment report of an environment or part of the next state, and for one more period after that. An environment that has sent no environment report for one period disappears; of each environment only the latest environment report is kept. Daily counts of products and systems are kept for good, those of an environment disappear with it. Products and systems are deleted only by people.
 
 ## Considered Options
 
@@ -15,5 +15,5 @@ An image version stays as long as it is in the latest environment report of an e
 ## Consequences
 
 - A deleted branch whose commit still runs does no harm: the UI shows the commit with its repo.
-- There is no commit history: inventory diff and finding diff exist only between the commits that stay.
+- There is no commit history: inventory diff and findings diff exist only between the commits that stay.
 - There is no quota: the amount of data follows from branches, image versions and shared inventories.

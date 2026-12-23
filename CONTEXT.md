@@ -36,6 +36,10 @@ _Avoid_: Revision, SHA
 A container image, identified by its name including the registry, without tag and digest; either built from a **Repo** of the **Product** or a **Third-party Image**.
 _Avoid_: Container, Artifact
 
+**Inactive Image**:
+An **Image** built from a **Repo** that has had no new **Image Version** and has run in no **Environment** for the number of days set per **Product**; drops out of the **Next State**.
+_Avoid_: Stale image, Orphaned image
+
 **Image Version**:
 An **Image** at one digest; can have an **Inventory** and a **Scan**. If built from a **Repo**, it knows the **Commit** it was built from.
 _Avoid_: Tag, Build, Release
@@ -65,7 +69,7 @@ The **Image Versions** in the latest **Environment Reports** of all **Environmen
 _Avoid_: Production, Live
 
 **Next State**:
-What the next deployment brings: the tips of the **Default Branches** of a **Product**, the **Image Versions** most recently built from them, whether they run yet or not, and the **Third-party Images** of its **Environments** as they run.
+What the next deployment brings: the tips of the **Default Branches** of a **Product**, the **Image Versions** most recently built from them, whether they run yet or not, except those of **Inactive Images**, and the **Third-party Images** of its **Environments** as they run.
 _Avoid_: Staging, Main
 
 ### Inventory
