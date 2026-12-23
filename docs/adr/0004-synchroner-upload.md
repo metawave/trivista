@@ -1,5 +1,7 @@
 # Upload und Import synchron in einem Request
 
+Ersetzt durch ADR 0016 (Neubau); gilt bis zur Ablösung für das bestehende System.
+
 Geändert durch ADR 0011 (beschlossen, noch nicht umgesetzt): `/api/scans` lehnt Vulnerabilities ab (Schritt 6).
 
 Der teure Teil eines Uploads, das Parsen des Trivy-Reports und das Lesen der Allowlist-Felder (ADR 0003), muss ohnehin synchron im Request laufen, damit unbereinigte Daten nie gespeichert werden. Danach bleiben nur Inserts der reduzierten Findings. Deshalb importiert der Request auch: Scan, Findings, Occurrences und Zähler werden in einer Transaktion geschrieben (`insert_all`/`upsert_all`). Die CI erhält Erfolg oder Fehler direkt in der Antwort.

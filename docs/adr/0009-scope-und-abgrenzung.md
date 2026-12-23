@@ -1,5 +1,7 @@
 # Leichtgewichtiger, Trivy-nativer Read-only-Collector
 
+Ersetzt durch ADR 0012 (Neubau); gilt bis zur Ablösung für das bestehende System.
+
 Trivista ist bewusst schmal: Es sammelt Trivy-Reports und SBOMs per Push und zeigt sie an; die SBOMs wertet es selbst mit Trivy aus (ADR 0011). Dependency-Track wurde verworfen, weil es auch bei wenigen Scans mindestens 4 GB RAM braucht; DefectDojo, weil wesentliche Funktionen der "Pro Edition" vorbehalten sind und in der Evaluation fehlten.
 
 ## Explizit nicht vorgesehen

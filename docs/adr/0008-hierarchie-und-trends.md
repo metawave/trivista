@@ -1,5 +1,7 @@
 # Hierarchie Project → Repo → Branch → Scan, Trends pro Branch und Artifact
 
+Ersetzt durch ADR 0012 und 0014 (Neubau); gilt bis zur Ablösung für das bestehende System.
+
 Branch ist eine eigene Ebene und kein Label am Scan, weil Historie pro Branch gelesen wird. Jeder Scan hat genau ein Artifact. Trends und Diffs gelten pro Branch und Artifact, damit z. B. Filesystem- und Image-Scans desselben Branches nicht vermischt werden.
 
 Ein Artifact ist durch Kategorie und `ArtifactName` ohne Tag oder Digest identifiziert. Die Kategorie entspricht `ArtifactType`, nur `filesystem` und `repository` bilden gemeinsam die Kategorie `source`, weil Trivy ab 0.68 `trivy fs .` in einem Git-Checkout als `repository` meldet und ein Upgrade sonst die Historie spaltet; der gemeldete Typ wird zusätzlich gespeichert. Ohne Kürzung wäre jeder neue Image-Tag ein neues Artifact ohne Predecessor. Gekürzt wird nur bei `container_image`: zuerst alles ab `@` (Digest), dann `:…` nur nach dem letzten `/`, damit ein Registry-Port (`registry:5000/app:1.2`) erhalten bleibt. Bei `cyclonedx`-Artifacts aus SBOM-Uploads kommt der Name aus `metadata.component.name` und wird bei Root-`type` `container` ebenso gekürzt (ADR 0011).

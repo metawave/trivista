@@ -1,113 +1,145 @@
 # Trivista
 
-Sammelt Trivy-Reports pro Project und zeigt die Historie der Findings über Zeit, read-only.
+Zeigt pro Project, welche Risiken in seinem Source, seinen Images und den Umgebungen stecken, in denen es läuft, und ob diese Risiken über die Zeit steigen oder sinken.
 
 ## Language
 
-### Struktur
+### Project und Source
 
 **Project**:
-Oberste Einheit, gehört einem Owner und hat eine Visibility. Enthält Repos oder, für einen Cluster, direkt Scans.
-_Avoid_: Application, Product, Projekt
+Ein Software-Projekt, dessen Risiko Trivista zeigt: seine **Repos**, die daraus gebauten **Images** und die **Umgebungen**, in denen es läuft. Gehört einem **Owner**.
+_Avoid_: Software, Application, Product, Projekt
 
 **Repo**:
-Ein Source-Repository innerhalb eines Projects.
+Ein Git-Repository eines **Projects**.
 _Avoid_: Repository, Codebase
 
 **Branch**:
-Ein Branch eines Repos.
+Ein Branch eines **Repos**. Ein **Inaktiver Branch** verschwindet aus Trivista.
 _Avoid_: Ref
 
 **Default Branch**:
-Der Branch eines Repos, der den aktuellen Stand des Repos in der Projektübersicht repräsentiert.
+Der **Branch** eines **Repos**, aus dem der **Nächste Stand** kommt; verschwindet nie.
 _Avoid_: Main branch, Hauptbranch
 
-**Cluster**:
-Ein Kubernetes-Cluster, abgebildet als eigenes Project.
-_Avoid_: Environment
-
-**Trivy-Report**:
-Die von Trivy erzeugte JSON-Datei, die hochgeladen wird.
-_Avoid_: Result, Output
-
-**SBOM**:
-Die von Trivy im CycloneDX-Format erzeugte Liste der Pakete eines Artifacts. Trivista hält pro Branch und Artifact die zuletzt hochgeladene, reduziert auf die Allowlist (ADR 0003), mit Service Account, Commit, Tag, Trigger und den Ignore-Regeln des Uploads.
-_Avoid_: BOM, Inventory, Stückliste
-
-**Ignore-Regel**:
-Ein Eintrag unter `vulnerabilities` in der `.trivyignore.yaml` eines Repos, mit ID und optional Pfaden, PURLs, Begründung und Ablaufdatum; nimmt ein Finding bewusst aus. Die CI schickt die Datei mit jeder SBOM mit.
-_Avoid_: Suppression, Exception, Allowlist, Whitelist
-
-**Scan**:
-Ein hochgeladener Trivy-Report für einen Branch zu einem Commit, oder für einen Cluster, oder eine Auswertung. Tag-Scans gehören zum Default Branch, PR-Scans zum Source-Branch.
-_Avoid_: Run, Report
-
-**Auswertung**:
-Ein Scan, den Trivista selbst erzeugt, indem es eine gespeicherte SBOM samt ihren Ignore-Regeln mit Trivy prüft: nach jedem Upload und für Default Branches jede Nacht. Er liegt auf dem Artifact der SBOM und übernimmt deren Service Account, Commit und Tag. Ihr Import nimmt älteren Auswertungen desselben Branches und Artifacts ausser dem Predecessor die Occurrences.
-_Avoid_: Rescan, Re-Scan
+**Inaktiver Branch**:
+Ein **Branch** ausser dem **Default Branch**, für den seit einer pro **Project** festgelegten Anzahl Tage nichts hochgeladen wurde.
+_Avoid_: Stale branch, Toter Branch
 
 **Commit**:
-Der Git-Commit, auf dem ein Scan oder eine SBOM eines Branches basiert.
+Ein Git-Commit eines **Branches**; hat ein **Inventar** und einen **Scan**.
 _Avoid_: Revision, SHA
 
-**Tag**:
-Optionale Release-Bezeichnung eines Scans oder einer SBOM.
-_Avoid_: Version, Label
+### Images und Laufzeit
 
-**Trigger**:
-Optionaler Auslöser eines Scans oder einer SBOM (`push`, `tag`, `schedule`, `manual`, `pr`), sonst `unknown`.
-_Avoid_: Source, Event
+**Image**:
+Ein Container-Image, identifiziert durch seinen Namen ohne Tag und Digest; entweder aus einem **Repo** des **Projects** gebaut oder ein **Fremdes Image**.
+_Avoid_: Container, Artifact
 
-**Artifact**:
-Ein von Trivy gescanntes Objekt, z. B. ein Image, ein Filesystem oder eine Kubernetes-Resource; identifiziert durch Kategorie und Name ohne Tag oder Digest.
-_Avoid_: Target
+**Image-Version**:
+Ein **Image** mit einem bestimmten Digest. Ist es aus einem **Repo** gebaut, kennt es den **Commit**, aus dem es entstand.
+_Avoid_: Tag, Build, Release
+
+**Fremdes Image**:
+Ein **Image**, das nicht aus einem **Repo** des **Projects** gebaut wird, etwa Postgres oder Redis.
+_Avoid_: Third-party image, Umsystem
+
+**System**:
+Eine Laufzeitplattform mit **Umgebungen**, etwa ein Kubernetes-Cluster oder ein Docker-Host. Gehört einem **Owner**.
+_Avoid_: Cluster, Plattform, Infrastruktur
+
+**Umgebung**:
+Ein benannter Teil eines **Systems**, in dem **Image-Versionen** laufen, etwa ein Namespace oder ein Compose-Projekt. Gehört zu einem **Project** oder, wenn sie geteilt ist, nur zum **System**.
+_Avoid_: Namespace, Environment, Stage, Deployment-Einheit
+
+**Meldung**:
+Die Liste der **Image-Versionen**, die zu einem Zeitpunkt in einer **Umgebung** laufen, gepusht von einem **Melder**.
+_Avoid_: Snapshot, Report, Inventory
+
+**Melder**:
+Was **Meldungen** schickt: ein Job im **System**, ein Skript auf dem Host oder ein Deploy-Schritt der CI.
+_Avoid_: Agent, Collector
+
+**Laufender Stand**:
+Die **Image-Versionen** der letzten **Meldungen** aller **Umgebungen** eines **Projects**, zusammen mit **Inventar** und **Scan** der **Commits**, aus denen sie gebaut sind. Bestimmt das **Risiko** des **Projects**.
+_Avoid_: Production, Live
+
+**Nächster Stand**:
+Die Spitzen der **Default Branches** eines **Projects** mit ihren **Image-Versionen**: was beim nächsten Deployment kommt.
+_Avoid_: Staging, Main
+
+### Inventar
+
+**SBOM**:
+Die Datei im CycloneDX-Format, die Trivy für einen **Commit** oder eine **Image-Version** erzeugt und die CI oder ein **Melder** hochlädt.
+_Avoid_: BOM, Stückliste
+
+**Bestandteil**:
+Ein Paket mit Ökosystem, Name, Version und Lizenz, etwa ein Gem, eine Maven-Library oder ein Debian-Paket; identifiziert durch seine PURL.
+_Avoid_: Component, Dependency, Package, Library
+
+**Abhängigkeit**:
+Die Beziehung, dass ein **Bestandteil** einen anderen braucht; direkt oder transitiv.
+_Avoid_: Dependency, Edge
+
+**Inventar**:
+Die **Bestandteile** und **Abhängigkeiten** eines **Commits** oder einer **Image-Version**, aus deren **SBOM**. **Commits** mit gleichem Bestand teilen sich ein Inventar.
+_Avoid_: SBOM, BOM, Bestand
+
+**Inventar-Diff**:
+Die **Bestandteile**, die zwischen zwei **Inventaren** hinzugekommen, weggefallen oder in anderer Version vorhanden sind.
+_Avoid_: Dependency diff, Changeset
 
 ### Findings
 
 **Finding**:
-Ein einzelner Trivy-Befund vom Typ Vulnerability, Misconfiguration, Secret oder License.
-_Avoid_: Issue, Alert, Package
+Ein Risiko vom Typ Vulnerability, Misconfiguration, Secret oder License.
+_Avoid_: Issue, Alert, Vuln
 
-**Occurrence**:
-Ein Auftreten eines Findings in einem Scan und Artifact, mit den dort beobachteten Werten wie installierter Version, Fundort und Severity. Unterdrückt eine Ignore-Regel sie, ist sie ignoriert: Sie erscheint mit Begründung in Listen und Diff, aber nicht in Zählern, Trends und Top Vulnerabilities.
-_Avoid_: Instance, Hit
+**Fundort**:
+Wo ein **Finding** auftritt: ein **Bestandteil** in einem **Inventar** bei Vulnerabilities und Licenses, eine Datei in einem **Commit** oder eine **Image-Version** bei Misconfigurations und Secrets.
+_Avoid_: Occurrence, Location, Target
+
+**Auswertung**:
+Die Prüfung eines **Inventars** gegen den aktuellen Stand der Schwachstellen-Datenbank und des **KEV**-Katalogs; ergibt seine Vulnerability- und License-**Findings**.
+_Avoid_: Rescan, Bewertung, Scan
+
+**Scan**:
+Der Trivy-Report eines **Commits** oder einer **Image-Version** mit den Misconfigurations und Secrets, die die CI oder ein **Melder** hochlädt.
+_Avoid_: Report, Run, Auswertung
 
 **Severity**:
-Schweregrad eines Findings gemäß Trivy (`CRITICAL`, `HIGH`, `MEDIUM`, `LOW`, `UNKNOWN`).
+Schweregrad eines **Findings** gemäss Trivy (`CRITICAL`, `HIGH`, `MEDIUM`, `LOW`, `UNKNOWN`).
 _Avoid_: Priority, Risk
 
-**Fingerprint**:
-Stabile Identität eines Findings innerhalb eines Projects über Scans hinweg.
-_Avoid_: Hash, Key
+**Ignore-Regel**:
+Ein Eintrag in der `.trivyignore.yaml` eines **Repos** mit Begründung, der ein **Finding** bewusst ausnimmt; ein ignoriertes **Finding** bleibt sichtbar, zählt aber nicht zum **Risiko**.
+_Avoid_: Suppression, Exception, Whitelist
 
-**Predecessor**:
-Der letzte Scan desselben Branches bzw. Cluster-Projects und Artifacts vor einem Scan.
-_Avoid_: Previous, Baseline
+**Risiko**:
+Die nicht ignorierten **Findings** eines **Projects** im **Laufenden Stand**, gezählt pro **Fundort**; ohne **Umgebung** im **Nächsten Stand**. Das Risiko eines **Systems** sind die **Findings** seiner **Umgebungen** ohne **Project**.
+_Avoid_: Score, Exposure
 
-**Diff**:
-Neue und nicht mehr gemeldete Findings eines Scans gegenüber seinem Predecessor. "Nicht mehr gemeldet" heißt nicht zwingend behoben, die Scan-Konfiguration kann sich geändert haben.
-_Avoid_: Comparison, Delta
+**Tagesstand**:
+Das **Risiko** eines **Projects** oder **Systems** an einem Tag, gezählt pro Typ und **Severity**.
+_Avoid_: Snapshot, History
 
 **Trend**:
-Verlauf der Finding-Anzahl pro Typ und Severity über die Scans eines Branches bzw. Cluster-Projects und Artifacts. Für ein oder mehrere Projects pro Tag summiert über den jeweils letzten Scan pro Artifact auf den Default Branches.
-_Avoid_: History, Chart
-
-**Retention**:
-Löscht die Occurrences von Scans, die älter als die Aufbewahrungsdauer sind; der Scan behält seine Zähler für den Trend, Detail und Diff entfallen. Der neueste Scan pro Branch und Artifact bleibt immer vollständig.
-_Avoid_: Cleanup, Archivierung
+Der Verlauf der **Tagesstände** eines oder mehrerer **Projects** oder **Systeme**.
+_Avoid_: Chart, Historie
 
 ### Alarm
 
 **Alarm**:
-Mail an die Alarm-Adresse eines Projects, wenn die Auswertung einer SBOM auf einem Default Branch ein Finding findet, das `CRITICAL` und nicht ignoriert ist oder im KEV-Katalog steht, und das für dieses Artifact aus diesem Grund noch nicht alarmiert hat. Nennt nur Kennungen, Severities, ob ein KEV-Finding ignoriert ist, sowie Project, Repo, Branch und Artifact.
+Mail an die **Alarm-Adresse** eines **Projects**, wenn sein **Risiko** ein **Finding** erhält, das `CRITICAL` und nicht ignoriert ist oder im **KEV**-Katalog steht.
 _Avoid_: Notification, Alert, Benachrichtigung
 
 **Alarm-Adresse**:
-E-Mail-Adresse eines Projects, an die seine Alarme gehen; Verwaltungsberechtigte setzen sie. Ohne Alarm-Adresse gibt es keinen Alarm.
+E-Mail-Adresse eines **Projects**, an die seine **Alarme** gehen; ohne sie gibt es keinen **Alarm**.
 _Avoid_: Notification email, Kontakt
 
 **KEV**:
-Der Katalog der Known Exploited Vulnerabilities der CISA: CVEs, die nachweislich ausgenutzt werden. Trivista lädt ihn jede Nacht über die NVD-API des NIST und ergänzt seine Liste nur.
+Der Katalog der Known Exploited Vulnerabilities der CISA: CVEs, die nachweislich ausgenutzt werden.
 _Avoid_: Exploit-Liste
 
 ### Zugriff
@@ -117,25 +149,25 @@ Eine über OIDC angemeldete Person.
 _Avoid_: Account, Member
 
 **Group**:
-Eine Gruppe, der ein User laut Identity Provider angehört.
+Eine Gruppe, der ein **User** laut Identity Provider angehört.
 _Avoid_: Team
 
 **Owner**:
-Der User oder die Group, dem ein Project oder Service Account gehört.
+Der **User** oder die **Group**, dem ein **Project**, ein **System** oder ein **Service Account** gehört.
 _Avoid_: Creator, Maintainer
 
 **Admin**:
-User mit Rolle `admin`, sieht und verwaltet alle Projects, Service Accounts und User.
+**User**, der alle **Projects**, **Systeme**, **Service Accounts** und **User** sieht und verwaltet.
 _Avoid_: Superuser, Root
 
 **Visibility**:
-Wer ein Project sehen darf: der Owner-User (`user`), eine Group (`group`) oder alle User (`public`).
+Wer ein **Project** oder **System** sehen darf: der **Owner**-**User**, eine **Group** oder alle **User**.
 _Avoid_: Permission, Access level
 
 **Service Account**:
-In Trivista angelegte, nicht anmeldefähige Identität eines Owners, die Upload Tokens besitzt. Der Name hat höchstens 100 Zeichen und keine Steuerzeichen.
+Eine nicht anmeldefähige Identität eines **Owners**, die **Upload Tokens** besitzt; die CI und **Melder** laden damit hoch.
 _Avoid_: Bot, Technical user, Service-User
 
 **Upload Token**:
-Einem Service Account zugeordnetes Geheimnis, das ausschließlich Uploads von Trivy-Reports und SBOMs erlaubt.
+Einem **Service Account** zugeordnetes Geheimnis, das nur Uploads von **SBOMs**, **Scans** und **Meldungen** erlaubt.
 _Avoid_: API key, PAT

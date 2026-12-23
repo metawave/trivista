@@ -1,5 +1,7 @@
 # Findings einmal pro Fingerprint und Project speichern
 
+Ersetzt durch ADR 0013, 0014 und 0015 (Neubau); gilt bis zur Ablösung für das bestehende System.
+
 Ein Finding wird einmal pro Fingerprint und Project gespeichert; jedes Auftreten in einem Scan ist eine Occurrence. Das vermeidet Redundanz bei unveränderten Cron-Scans und liefert "neu" und "nicht mehr gemeldet" für den Diff ohne Zusatzaufwand. Pro Project, damit Findings nie über Projects mit unterschiedlicher Visibility geteilt werden. Trivys eigener `Fingerprint` ist ungeeignet, weil er `ArtifactID` enthält und sich bei jedem Image-Rebuild ändert.
 
 ## Zusammensetzung
