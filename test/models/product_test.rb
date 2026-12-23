@@ -29,7 +29,7 @@ class ProductTest < ActiveSupport::TestCase
   end
 
   test "a user's product stays visible to its group after the owner lost the group" do
-    users(:alice).update!(groups: [ "trivista_users" ])
+    users(:alice).update!(groups: [ "trivista-users" ])
 
     assert_includes Product.visible_to(users(:dave)), products(:alice_shared)
     assert products(:alice_shared).update(visibility: "group")
@@ -38,17 +38,17 @@ class ProductTest < ActiveSupport::TestCase
   test "a user's product can be made visible only to one of the owner's groups" do
     product = products(:alice_tools)
 
-    assert_not product.update(visibility: "group", visibility_group: "trivista_team_z")
+    assert_not product.update(visibility: "group", visibility_group: "trivista-team-z")
     assert_includes product.errors[:visibility_group], "must be one of the owner's groups"
     assert_not product.update(visibility: "group", visibility_group: nil)
-    assert product.update(visibility: "group", visibility_group: "trivista_team_a")
+    assert product.update(visibility: "group", visibility_group: "trivista-team-a")
   end
 
   test "a group's product is visible to its own group or all users, never to one user" do
     product = products(:shop)
 
     assert_not product.update(visibility: "user")
-    assert product.update(visibility: "group", visibility_group: "trivista_team_z")
+    assert product.update(visibility: "group", visibility_group: "trivista-team-z")
     assert_nil product.visibility_group
   end
 

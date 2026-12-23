@@ -10,7 +10,7 @@ class ProductsTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select "tbody tr", 4
     assert_select "tbody tr", text: /shop/ do
-      assert_select ".chip", text: "trivista_team_a"
+      assert_select ".chip", text: "trivista-team-a"
     end
     assert_select "tbody tr", text: /shared.*Alice/m
     assert_select "a[href=?]", product_path(products(:alice_tools)), count: 0
@@ -73,15 +73,15 @@ class ProductsTest < ActionDispatch::IntegrationTest
     sign_in_as(users(:alice))
 
     get edit_product_path(products(:alice_tools))
-    assert_select "select#product_visibility_group option", text: "trivista_team_a"
+    assert_select "select#product_visibility_group option", text: "trivista-team-a"
 
-    patch product_path(products(:alice_tools)), params: { product: { visibility: "group", visibility_group: "trivista_team_a" } }
+    patch product_path(products(:alice_tools)), params: { product: { visibility: "group", visibility_group: "trivista-team-a" } }
     assert_redirected_to edit_product_path(products(:alice_tools))
-    assert_equal "trivista_team_a", products(:alice_tools).reload.visibility_group
+    assert_equal "trivista-team-a", products(:alice_tools).reload.visibility_group
 
-    patch product_path(products(:alice_tools)), params: { product: { visibility: "group", visibility_group: "trivista_team_z" } }
+    patch product_path(products(:alice_tools)), params: { product: { visibility: "group", visibility_group: "trivista-team-z" } }
     assert_response :unprocessable_content
-    assert_equal "trivista_team_a", products(:alice_tools).reload.visibility_group
+    assert_equal "trivista-team-a", products(:alice_tools).reload.visibility_group
   end
 
   test "managers delete a product by typing its name" do

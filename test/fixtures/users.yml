@@ -2,23 +2,23 @@ alice:
   iss: https://idp.example.com
   sub: alice-sub
   name: Alice
-  groups: [ "trivista_team_a", "trivista_users" ]
+  groups: [ "trivista-team-a", "trivista-users" ]
 
 root:
   iss: https://idp.example.com
   sub: root-sub
   name: Root
-  groups: [ "trivista_admins", "trivista_users" ]
+  groups: [ "trivista-admins", "trivista-users" ]
   admin: true
 
 dave:
   iss: https://idp.example.com
   sub: dave-sub
   name: Dave
-  groups: [ "trivista_team_a", "trivista_users" ]
+  groups: [ "trivista-team-a", "trivista-users" ]
 
 bob:
   iss: https://idp.example.com
   sub: bob-sub
   name: Bob
-  groups: [ "trivista_users" ]
+  groups: [ "trivista-users" ]

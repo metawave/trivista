@@ -44,7 +44,7 @@ class BootTest < ActiveSupport::TestCase
   private
     def boot(env = {}, script = "nil")
       Open3.capture2e(
-        { "OIDC_GROUP_PREFIX" => "trivista_", "OIDC_LOGIN_GROUP" => "trivista_users", "OIDC_ADMIN_GROUP" => "trivista_admins", **env },
+        { "OIDC_GROUP_PREFIX" => "trivista-", "OIDC_LOGIN_GROUP" => "trivista-users", "OIDC_ADMIN_GROUP" => "trivista-admins", **env },
         "bin/rails", "runner", script, chdir: Rails.root.to_s
       )
     end

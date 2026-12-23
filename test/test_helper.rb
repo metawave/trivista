@@ -5,9 +5,9 @@ require_relative "test_helpers/session_test_helper"
 require_relative "test_helpers/upload_test_helper"
 
 Rails.configuration.x.oidc.tap do |oidc|
-  oidc.group_prefix = "trivista_"
-  oidc.login_group = "trivista_users"
-  oidc.admin_group = "trivista_admins"
+  oidc.group_prefix = "trivista-"
+  oidc.login_group = "trivista-users"
+  oidc.admin_group = "trivista-admins"
 end
 OmniAuth.config.test_mode = true
 

@@ -7,7 +7,7 @@ alice_shared:
   owner: alice
   name: shared
   visibility: group
-  visibility_group: trivista_team_a
+  visibility_group: trivista-team-a
 
 alice_public:
   owner: alice

@@ -21,8 +21,8 @@ jobs:
         options: --health-cmd pg_isready --health-interval 2s --health-timeout 5s --health-retries 30
     env:
       DATABASE_URL: postgres://postgres:postgres@localhost:5432
-      OIDC_GROUP_PREFIX: trivista_
-      OIDC_LOGIN_GROUP: trivista_users
+      OIDC_GROUP_PREFIX: trivista-
+      OIDC_LOGIN_GROUP: trivista-users
       TRIVY_DISABLE_TELEMETRY: "true"
       TRIVY_SKIP_VERSION_CHECK: "true"
     steps:
