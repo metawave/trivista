@@ -290,6 +290,17 @@ class ProductRunningStateTest < ActionDispatch::IntegrationTest
     assert running.reload.last_seen_running_at
   end
 
+  test "the images of the product page list every running image version, one row each" do
+    versions = %w[e f].map { upload_image(digest(it), image: "docker.io/library/redis", product: nil) }
+    report("shop-prod", [ [ "docker.io/library/redis", digest("e") ] ], product: "shop")
+    report("shop-test", [ [ "docker.io/library/redis", digest("f") ] ], product: "shop")
+    sign_in_as users(:dave)
+
+    get product_path(products(:shop))
+
+    versions.each { assert_select "section[aria-labelledby=images-h] tr a[href=?]", image_version_path(it) }
+  end
+
   # The diff to the next state is only as complete as both states, so the gaps of the next state show too.
   test "the gaps of the next state show beside those of the running state, and mark the next deploy part unknown" do
     upload(sha("a"), scan: "scan.json")

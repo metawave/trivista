@@ -38,6 +38,8 @@ module ImageVersionsHelper
   def image_version_place(version)
     if version.commit.nil? then "Third-party Image: it counts for the Product, or without one the System, of each Environment that runs it."
     elsif version.image.product.next_state.last.include?(version) then "In the Next State: the latest built from the Default Branch or a Git Tag."
+    elsif version.releasable? && version.image.product.inactive_images.include?(version.image)
+      "Not in the Next State: its Image is inactive, with no new Image Version and in no Environment for #{pluralize(version.image.product.inactive_after_days, "day")}."
     elsif version.releasable? then "Not in the Next State: a later Image Version of this Image was built from the Default Branch or a Git Tag."
     else "Not in the Next State: built from Branch #{version.branch_name}, not from the Default Branch or a Git Tag."
     end

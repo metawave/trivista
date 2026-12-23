@@ -71,6 +71,20 @@ class ImageVersionsTest < ActionDispatch::IntegrationTest
     assert_select ".verdict__sub", text: /In the Next State: the latest built from the Default Branch or a Git Tag\./
   end
 
+  # ADR 0015: an inactive image drops out of the next state with its latest build.
+  test "the latest build of an inactive image says that its image is inactive" do
+    worker = travel_to(40.days.ago) do
+      upload(sha("a"))
+      upload_image(digest("a"), image: "registry.example.com/shop/worker", commit: sha("a"))
+    end
+    report("shop-prod", product: "shop")
+    sign_in_as users(:dave)
+
+    get image_version_path(worker)
+
+    assert_select ".verdict__sub", text: /Not in the Next State: its Image is inactive, with no new Image Version and in no Environment for 30 days\./
+  end
+
   test "the commit page lists the image versions built from it" do
     commit = upload(sha("a"))
     version = upload_image(digest("a"), commit: sha("a"))

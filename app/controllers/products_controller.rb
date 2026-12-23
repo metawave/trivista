@@ -20,11 +20,12 @@ class ProductsController < ApplicationController
     @environment_risks = @environments.to_h { [ it, it.risk ] }
     @repos = @product.repos.includes(:branches).order(:name)
     @tips = Commit.tips.where(repo: @repos).includes(:evaluation, :scan, predecessor: [ :evaluation, :scan ]).index_by(&:branch_id)
-    # Of each image the image version in the next state, else the latest upload; the running third-party images of
-    # its environments too; third-party images last.
-    @image_versions = ImageVersion.where(image: @product.images).latest_per_image.includes(:commit, evaluation: :inventory, predecessor: { evaluation: :inventory })
-      .index_by(&:image_id).merge(@next_risk.image_versions.index_by(&:image_id))
-    @images = (@product.images.to_a | @next_risk.image_versions.map(&:image)).sort_by { [ @image_versions[it.id].commit ? 0 : 1, it.name ] }
+    # The image versions of the next state, each running third-party one in a row of its own, and of each image without
+    # one the latest upload; third-party images last.
+    latest = ImageVersion.where(image: @product.images.where.not(id: @next_risk.image_versions.map(&:image_id))).latest_per_image
+    @image_versions = (@next_risk.image_versions + latest.includes(:image, :commit, evaluation: :inventory, predecessor: { evaluation: :inventory }))
+      .sort_by { [ it.commit ? 0 : 1, it.image.name, it.uploaded_at ] }
+    drop_invisible_predecessors(@image_versions)
     @inactive_images = @product.inactive_images.to_a
   end
 
