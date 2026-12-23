@@ -7,7 +7,8 @@ class EnvironmentsController < ApplicationController
     @manageable = System.manageable_by(Current.user).exists?(@environment.system_id)
     @risk = @environment.risk
     @reported = @environment.reported_image_versions.with_image_version
-      .preload(image_version: [ :commit, :scan, { image: :product, evaluation: :inventory, predecessor: { evaluation: :inventory } } ]).order(:image_name, :digest)
+      .preload(image_version: [ :commit, :scan, { image: :product, evaluation: :inventory, predecessor: { evaluation: :inventory } } ]).order(:image_name, :digest).to_a
+    drop_invisible_predecessors(@reported.filter_map(&:image_version))
   end
 
   def update

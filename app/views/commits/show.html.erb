@@ -36,7 +36,7 @@
         <div class="fact"><span class="fact__label">Inventory Diff</span><span class="fact__value"><%= inventory_diff_summary(@commit.inventory_diff) || tag.span("Not compared", class: "muted") %></span></div>
       <% end %>
       <div class="fact"><span class="fact__label">Findings of this Commit</span><span class="fact__value"><%= severity_counts(@commit.findings.counted.group(:severity).count, partial: @commit.gaps.any? || @commit.evaluation_pending?) %></span></div>
-      <div class="fact"><span class="fact__label">Image Versions built from it</span><span class="fact__value"><% if (versions = @commit.image_versions.includes(:image).order(:uploaded_at)).any? %><%= safe_join(versions.map { link_to image_version_label(it), it }, " ") %><% else %><span class="muted">none</span><% end %></span></div>
+      <div class="fact"><span class="fact__label">Image Versions built from it</span><span class="fact__value"><% if @image_versions.any? %><%= safe_join(@image_versions.map { link_to image_version_label(it), it }, " ") %><% else %><span class="muted">none</span><% end %></span></div>
       <div class="fact"><span class="fact__label">SBOM · Scan</span><span class="fact__value"><% if @commit.gaps.empty? && !@commit.evaluation_pending? %><span class="ok"><%= icon(:notice, size: 14) %>both uploaded</span><% else %><%= upload_gaps(@commit) %><% end %></span></div>
     </div>
   </section>

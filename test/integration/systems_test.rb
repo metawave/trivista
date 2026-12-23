@@ -73,6 +73,33 @@ class SystemsTest < ActionDispatch::IntegrationTest
     assert_response :not_found
   end
 
+  # ADR 0019: what runs in a visible environment is visible, its history only to whoever sees that too.
+  test "a commit or image version visible only as it runs shows neither its predecessor nor other image versions" do
+    predecessor = upload(sha("a"))
+    old = upload_image(digest("a"), commit: sha("a"))
+    commit = upload(sha("b"))
+    running = upload_image(digest("b"), commit: sha("b"))
+    other = upload_image(digest("c"), image: "registry.example.com/shop/worker", commit: sha("b"))
+    report("shop-prod", [ [ "registry.example.com/shop/web", digest("b") ] ], product: "shop").system.update!(visibility: "public")
+    hidden = [ image_version_path(old), commit_path(predecessor), image_version_path(other) ]
+    sign_in_as users(:bob)
+
+    [ image_version_path(running), commit_path(commit) ].each do |path|
+      get path
+      assert_response :success
+      hidden.each { assert_select "a[href=?]", it, count: 0, message: "#{it} on #{path}" }
+    end
+    assert_select "a[href=?]", image_version_path(running)
+    get image_version_path(old)
+    assert_response :not_found
+
+    sign_in_as users(:dave)
+    get commit_path(commit)
+    [ commit_path(predecessor), image_version_path(other) ].each { assert_select "a[href=?]", it }
+    get image_version_path(running)
+    assert_select "a[href=?]", image_version_path(old)
+  end
+
   test "settings of a system answer not found to anyone but its managers" do
     system = report("lab", system: "alice-host", service_account: service_accounts(:alice_ci)).system
     sign_in_as users(:dave)
