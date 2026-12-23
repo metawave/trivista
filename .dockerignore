@@ -7,8 +7,9 @@
 # Ignore bundler config.
 /.bundle
 
-# Ignore all environment files.
+# Ignore all environment files, including mise's local overrides with the development OIDC client secret.
 /.env*
+/mise.local.toml
 
 # Ignore all default key files.
 /config/master.key
