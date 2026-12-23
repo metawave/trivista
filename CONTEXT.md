@@ -149,8 +149,8 @@ A person signed in via OIDC.
 _Avoid_: Account, Member
 
 **Group**:
-A group a **User** belongs to according to the identity provider.
-_Avoid_: Team
+A group a **User** belongs to according to the identity provider, if its name carries Trivista's group prefix; the **User**'s other groups do not exist for Trivista.
+_Avoid_: Team, Role
 
 **Owner**:
 The **User** or **Group** that a **Product**, **System** or **Service Account** belongs to.
