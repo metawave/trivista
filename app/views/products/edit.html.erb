@@ -28,6 +28,25 @@
     <% end %>
   </section>
 
+  <% if (repos = @product.repos.includes(:branches).order(:name)).any? %>
+    <section class="panel panel--padded form">
+      <div>
+        <h2>Default branches</h2>
+        <p class="note">The next state comes from the tips of the default branches. Unless set here: main, else master, else the first uploaded branch.</p>
+      </div>
+      <% repos.each do |repo| %>
+        <%= form_with model: repo, namespace: dom_id(repo), class: "form-row" do |form| %>
+          <div class="field">
+            <%= form.label :default_branch_id, repo.name, class: "mono" %>
+            <%= form.select :default_branch_id, repo.branches.sort_by(&:name).map { [ it.name, it.id ] },
+              { include_blank: "Inferred: #{repo.inferred_default_branch&.name}" }, class: "mono" %>
+          </div>
+          <%= form.submit "Save", class: "btn" %>
+        <% end %>
+      <% end %>
+    </section>
+  <% end %>
+
   <section class="panel panel--padded panel--danger form">
     <div>
       <h2 class="title-danger">Delete product</h2>

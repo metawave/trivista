@@ -8,6 +8,10 @@ class Finding < ApplicationRecord
 
   # Ignored findings stay visible but do not count towards the risk (CONTEXT.md: Ignore Rule).
   scope :counted, -> { where(ignored: false) }
+  # Joined with the commits whose evaluation or scan they come from: one row per commit and finding.
+  scope :of_commits, ->(commits) {
+    joins("JOIN commits ON commits.evaluation_id = findings.evaluation_id OR commits.scan_id = findings.scan_id").where(commits: { id: commits })
+  }
   scope :ordered, -> { order(:ignored).in_order_of(:severity, SEVERITIES).order(:kind, :identifier, :target, :package_name, :start_line) }
 
   # The same finding in two commits: same type, identifier and location, regardless of version and line, so that an

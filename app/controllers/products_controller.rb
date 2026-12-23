@@ -8,6 +8,9 @@ class ProductsController < ApplicationController
   def show
     @product = Product.visible_to(Current.user).find(params[:id])
     @manageable = Product.manageable_by(Current.user).exists?(@product.id)
+    @repos = @product.repos.includes(:branches).order(:name)
+    @tips = Commit.tips.where(repo: @repos).includes(:evaluation).index_by(&:branch_id)
+    @tip_counts = Commit.risk_counts(@tips.values)
   end
 
   def edit

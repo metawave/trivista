@@ -95,4 +95,63 @@ class ProductsTest < ActionDispatch::IntegrationTest
     assert_redirected_to root_path
     assert_not Product.exists?(products(:shop).id)
   end
+
+  test "the risk of a product without environments is its next state, counted per location" do
+    upload(sha("a"), repo: "web").evaluation.evaluate!
+    upload(sha("b"), repo: "api").evaluation.evaluate!
+    upload(sha("c"), repo: "api", branch: "feature", sbom: "sbom-updated.cdx.json").evaluation.evaluate!
+    sign_in_as users(:dave)
+
+    get product_path(products(:shop))
+
+    # Both default branch tips share one inventory and count twice; the feature branch does not count.
+    tip = Commit.risk_counts(Commit.where(sha: sha("a"))).values.first
+    assert_equal tip.transform_values { it * 2 }, products(:shop).risk.group_by { it.first.last }.transform_values { it.sum(&:last) }
+    critical = tip.fetch("CRITICAL") * 2
+    assert_select "tr", text: /Vulnerabilities\s+CCRITICAL #{critical}(?!\d)/
+  end
+
+  test "the product page lists repos with their branches and tips, the default branch first" do
+    upload(sha("a"), repo: "web", branch: "develop")
+    upload(sha("b"), repo: "web", branch: "main")
+    sign_in_as users(:dave)
+
+    get product_path(products(:shop))
+
+    assert_equal %w[main develop], css_select("tbody tr .chip--fill").map(&:text)
+    assert_select "tr", text: /main\s+default.*bbbbbbbbbbbb/m
+    assert_select "a[href=?]", commit_path(Commit.find_by!(sha: sha("a")))
+  end
+
+  # ADR 0019: only managers change a product, the default branch included.
+  test "managers set the default branch of a repo, others get not found" do
+    repo = upload(sha("a"), product: "docs", branch: "develop").repo
+    upload(sha("b"), product: "docs", branch: "main")
+    develop = repo.branches.find_by!(name: "develop")
+
+    sign_in_as users(:bob)
+    patch repo_path(repo), params: { repo: { default_branch_id: develop.id } }
+    assert_response :not_found
+    assert_equal "main", repo.reload.default_branch.name
+
+    sign_in_as users(:dave)
+    get edit_product_path(products(:team_a_public))
+    assert_select "label[for=?]", "#{dom_id(repo)}_repo_default_branch_id", text: repo.name
+    assert_select "select##{dom_id(repo)}_repo_default_branch_id option", text: "Inferred: main"
+    patch repo_path(repo), params: { repo: { default_branch_id: develop.id } }
+    assert_redirected_to edit_product_path(products(:team_a_public))
+    assert_equal develop, repo.reload.default_branch
+  end
+
+  test "the default branch must be a branch of the repo" do
+    repo = upload(sha("a")).repo
+    other = upload(sha("b"), repo: "api").branch
+    sign_in_as users(:dave)
+
+    patch repo_path(repo), params: { repo: { default_branch_id: other.id } }
+
+    assert_redirected_to edit_product_path(products(:shop))
+    assert_equal "main", repo.reload.default_branch.name
+    assert_nil repo.default_branch_id
+  end
 end

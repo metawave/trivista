@@ -11,7 +11,11 @@ class Repo < ApplicationRecord
   # The branch the next state comes from: the one managers set, else main, master or the first uploaded branch
   # (CONTEXT.md: Default Branch). Inferred on read, so no upload has to write it, and a new branch needs no lock.
   def default_branch
-    super || branches.min_by { [ %w[main master].index(it.name) || 2, it.created_at, it.id ] }
+    super || inferred_default_branch
+  end
+
+  def inferred_default_branch
+    branches.min_by { [ %w[main master].index(it.name) || 2, it.created_at, it.id ] }
   end
 
   # CI names the branch with every upload; parallel first uploads race for the name like products do (ADR 0020).

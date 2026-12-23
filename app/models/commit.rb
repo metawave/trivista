@@ -59,4 +59,25 @@ class Commit < ApplicationRecord
   def findings
     Finding.where(evaluation_id: [ evaluation_id ].compact).or(Finding.where(scan_id: [ scan_id ].compact))
   end
+
+  # The findings that count, per commit and severity.
+  def self.risk_counts(commits)
+    Finding.counted.of_commits(commits).group("commits.id", :severity).count
+      .each_with_object({}) { |((id, severity), count), counts| (counts[id] ||= {})[severity] = count }
+  end
+
+  # The findings that appeared and those that disappeared since the predecessor (CONTEXT.md: Findings Diff), compared
+  # only where both commits have them: an evaluated inventory, a scan.
+  def findings_diff
+    sources = []
+    sources << [ evaluation, predecessor.evaluation ] if evaluation&.evaluated? && predecessor&.evaluation&.evaluated?
+    sources << [ scan, predecessor.scan ] if scan && predecessor&.scan
+    now, before = [ 0, 1 ].map { |side| sources.flat_map { it[side].findings.ordered.to_a } }
+    [ now.reject { before.map(&:identity).include?(it.identity) }, before.reject { now.map(&:identity).include?(it.identity) } ]
+  end
+
+  # The packages added, removed or changed since the predecessor, when both have an inventory.
+  def inventory_diff
+    inventory.changes_since(predecessor.inventory) if inventory && predecessor&.inventory
+  end
 end
