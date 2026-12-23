@@ -178,6 +178,27 @@ class CommitTest < ActiveSupport::TestCase
     assert_equal commit.findings.count, commit.evaluation.findings.count + commit.scan.findings.count
     assert_empty upload(sha("b"), branch: "feature", sbom: nil, scan: "scan.json").findings.where.not(scan: commit.scan)
   end
+
+  # ADR 0021: whatever an upload stores, no row holds what only the uploaded files contain. The sentinels stand for
+  # secrets: a credential in a repo URL of a PURL, the match of a secret and a code line around it, a comment in the
+  # ignore file.
+  test "an upload stores no raw content of its files" do
+    sentinels = [ "sentinel-in-url", "AWS_SECRET_ACCESS_KEY=", "context-line-password-not-masked", "sentinel-in-ignore-file" ]
+    sbom = file_fixture("trivy/sbom-alpine.cdx.json").read
+      .gsub("repository_url=index.docker.io", "repository_url=ci-user%3Asentinel-in-url%40index.docker.io")
+      .gsub("distro=3.18.0", "distro=3.18.0&repository_url=ci-user%3Asentinel-in-url%40registry.example.com")
+    scan = file_fixture("trivy/scan.json").read
+    ignore = "# sentinel-in-ignore-file\n" + file_fixture("trivy/trivyignore.yaml").read
+    assert sentinels.all? { (sbom + scan + ignore).include?(it) }
+
+    commit = Commit.upload!(service_account: service_accounts(:shop_ci), product: "shop", repo: "web", branch: "main", sha: sha("a"), sbom:, scan:, ignore:)
+    commit.evaluation.evaluate!
+
+    connection = ActiveRecord::Base.connection
+    stored = connection.tables.flat_map { |table| connection.select_values("SELECT row_data::text FROM #{connection.quote_table_name(table)} AS row_data") }
+    assert_operator stored.size, :>, 100
+    sentinels.each { |sentinel| assert_empty stored.grep(/#{Regexp.escape(sentinel)}/), sentinel }
+  end
 end
 
 # Parallel uploads to a repo read its tips; the repo's lock lines them up (AGENTS.md). Needs committed data, which

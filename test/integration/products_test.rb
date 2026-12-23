@@ -97,18 +97,23 @@ class ProductsTest < ActionDispatch::IntegrationTest
   end
 
   test "the risk of a product without environments is its next state, counted per location" do
-    upload(sha("a"), repo: "web").evaluation.evaluate!
-    upload(sha("b"), repo: "api").evaluation.evaluate!
-    upload(sha("c"), repo: "api", branch: "feature", sbom: "sbom-updated.cdx.json").evaluation.evaluate!
+    upload(sha("a"), repo: "web", ignore: "trivyignore.yaml", scan: "scan.json").evaluation.evaluate!
+    upload(sha("b"), repo: "api", ignore: "trivyignore.yaml", scan: "scan.json").evaluation.evaluate!
+    upload(sha("c"), repo: "api", branch: "feature", sbom: "sbom-updated.cdx.json", scan: "scan.json").evaluation.evaluate!
     sign_in_as users(:dave)
 
     get product_path(products(:shop))
 
-    # Both default branch tips share one inventory and count twice; the feature branch does not count.
-    tip = Commit.risk_counts(Commit.where(sha: sha("a"))).values.first
-    assert_equal tip.transform_values { it * 2 }, products(:shop).risk.group_by { it.first.last }.transform_values { it.sum(&:last) }
-    critical = tip.fetch("CRITICAL") * 2
-    assert_select "tr", text: /Vulnerabilities\s+CCRITICAL #{critical}(?!\d)/
+    # The scan has two secrets and one that its ignore file ignores. Both default branch tips share the scan and count
+    # it twice; the feature branch does not count.
+    risk = products(:shop).risk
+    assert_equal 4, risk[[ "secret", "CRITICAL" ]]
+    assert_equal({ [ "misconfiguration", "HIGH" ] => 4 }, risk.select { |(kind, _), _| kind == "misconfiguration" })
+    vulnerabilities = Finding.where(evaluation: Commit.find_by!(sha: sha("a")).evaluation, kind: "vulnerability")
+    assert vulnerabilities.exists?(identifier: "CVE-2021-23337", ignored: true)
+    assert_equal vulnerabilities.where(ignored: false).group(:severity).count.transform_values { it * 2 },
+      risk.filter_map { |(kind, severity), count| [ severity, count ] if kind == "vulnerability" }.to_h
+    assert_select "tr", text: /Secrets\s+CCRITICAL 4(?!\d)/
   end
 
   test "the product page lists repos with their branches and tips, the default branch first" do

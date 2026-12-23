@@ -105,7 +105,7 @@ A risk of type vulnerability, misconfiguration, secret or license.
 _Avoid_: Issue, Alert, Vuln
 
 **Location**:
-Where a **Finding** occurs: a **Package** in an **Inventory** for vulnerabilities and licenses, a path in a **Commit** or an **Image Version** for misconfigurations and secrets.
+Where a **Finding** occurs: a **Package** in the **Inventory** of a **Commit** or an **Image Version** for vulnerabilities and licenses, a path in a **Commit** or an **Image Version** for misconfigurations and secrets.
 _Avoid_: Occurrence, Target
 
 **Evaluation**:

@@ -51,6 +51,18 @@ class CommitsTest < ActionDispatch::IntegrationTest
     assert_select "tr", text: /removed.*rack/m
   end
 
+  # A deleted branch takes its commits along; a commit that came after one of them keeps no predecessor.
+  test "the diffs say when no predecessor is stored" do
+    upload(sha("a"))
+    commit = upload(sha("b"), branch: "feature")
+    commit.repo.branches.find_by!(name: "main").destroy!
+    sign_in_as users(:dave)
+
+    get commit_path(commit, view: "diffs")
+
+    assert_select ".empty", text: "No predecessor is stored: nothing to compare with."
+  end
+
   test "the inventory lists the packages with license and dependency" do
     commit = upload(sha("a"))
     sign_in_as users(:dave)

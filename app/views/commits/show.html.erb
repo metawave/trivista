@@ -70,7 +70,7 @@
           </div>
         <% end %>
       <% else %>
-        <p class="empty muted">The first upload of the repo: nothing to compare with.</p>
+        <p class="empty muted">No predecessor is stored: nothing to compare with.</p>
       <% end %>
     <% when "inventory" %>
       <% if (packages = @commit.inventory&.packages).present? %>
