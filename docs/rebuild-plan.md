@@ -16,7 +16,7 @@ Trivista is rebuilt from scratch (ADR 0012). The old instance, its database and 
 
 ## Slices
 
-0. Skeleton: sign-in, sessions, admin users, design shell, image build. Only OIDC groups with the configured prefix (`OIDC_GROUP_PREFIX`, required at boot) count, login and admin group included; a new English ADR replaces ADR 0006 with this rule.
+0. Skeleton: sign-in, sessions, admin users, design shell, image build. Only OIDC groups with the configured prefix (`OIDC_GROUP_PREFIX`, required at boot) count, login and admin group included; ADR 0017 replaces ADR 0006 with this rule, and ADR 0018 replaces ADR 0001.
 1. Products (created on first upload, CI sends product and repo), visibility, service accounts, upload tokens.
 2. Commits: SBOM and scan upload, shared inventories, evaluation (`vuln,license`), commit page with inventory, findings and both diffs; the next state as risk for products without environments.
 3. Images: image-version SBOM and scan with digest and commit; the next state with the latest image versions.
