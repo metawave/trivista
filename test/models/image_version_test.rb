@@ -69,9 +69,10 @@ class ImageVersionTest < ActiveSupport::TestCase
     assert_equal [ nil, "v1.0" ], [ tagged.branch_name, tagged.git_tag ]
     assert_nil on_branch.commit.branch
 
-    retagged = upload_image(digest("a"), commit: sha("a"), tag: "v1.1")
-    assert_equal [ on_branch, nil, "v1.1" ], [ retagged, retagged.branch_name, retagged.git_tag ], "another upload says where it was built from"
-    assert_equal [ nil, "v1.1" ], upload_image(digest("a"), sbom: nil, scan: "scan-image.json").values_at(:branch_name, :git_tag)
+    retagged = upload_image(digest("a"), commit: sha("b"), tag: "v1.1")
+    assert_equal [ on_branch, sha("a"), "feature", nil ], [ retagged, retagged.commit.sha, retagged.branch_name, retagged.git_tag ],
+      "the first upload of a digest says where it was built from; a later tag retags that build"
+    assert_equal [ "feature", nil ], upload_image(digest("a"), sbom: nil, scan: "scan-image.json").values_at(:branch_name, :git_tag)
 
     assert_raises(ActiveRecord::StatementInvalid) { upload_image(digest("c"), commit: sha("a"), branch: "main", tag: "v1.0") }
     assert_raises(ActiveRecord::StatementInvalid) { upload_image(digest("c"), commit: sha("a"), branch: nil) }
