@@ -1,6 +1,8 @@
 <% content_for :title, "#{@product.name} · Trivista" %>
 <% state = @environments.any? ? "Running State" : "Next State" %>
-<% gaps = @risk.gaps.size + @environments.sum { it.report_gaps.size } %>
+<%# The diff to the Next State is only as complete as both states, so the gaps of both show. %>
+<% risk_gaps = @risk.gaps | @next_risk.gaps %>
+<% gaps = risk_gaps.size + @environments.sum { it.report_gaps.size } %>
 <main class="page" id="main">
   <div class="head">
     <div>
@@ -22,7 +24,7 @@
       <div class="facts">
         <div class="fact"><span class="fact__label">Risk · <%= state %></span><span class="fact__value"><%= severity_counts(@risk.counts, partial: @risk.partial?) %></span></div>
         <% if @next_deploy %>
-          <div class="fact"><span class="fact__label">Next deploy changes</span><span class="fact__value"><%= findings_delta(*@next_deploy, none: @risk.partial? || @next_risk.partial? ? "No change known" : "No change") %></span></div>
+          <div class="fact"><span class="fact__label">Next deploy changes</span><span class="fact__value"><%= findings_delta(*@next_deploy, none: @risk.partial? || @next_risk.partial? ? "No change known" : "No change") %><% if risk_gaps.any? %> <%= link_to gap("Part unknown"), "#gaps" %><% end %></span></div>
         <% end %>
         <div class="fact"><span class="fact__label">Fixable CRITICAL and HIGH · Ignored</span><span class="fact__value"><span><b><%= @risk.fixable %></b><%= lower_bound if @risk.partial?("vulnerability") %> fixable</span><span><%= @risk.ignored %><%= lower_bound if @risk.partial? %> ignored</span></span></div>
         <div class="fact">
@@ -144,7 +146,7 @@
     <% end %>
 
     <% if gaps.positive? %>
-      <%= render "gaps", risk_gaps: @risk.gaps, environments: @environments %>
+      <%= render "gaps", risk_gaps:, environments: @environments %>
     <% end %>
   <% end %>
 </main>

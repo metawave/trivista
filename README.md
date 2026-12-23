@@ -88,7 +88,7 @@ A build of a Git tag sends `--form-string tag="$TAG"` instead of `branch`.
 | Field | Required | Meaning |
 |---|---|---|
 | `product` | with `repo` and `commit` | Name; one not known yet is created as for commits. A third-party image without it belongs to the owner of the service account: so reporters upload them ([ADR 0014](docs/adr/0014-running-state-and-daily-counts.md)) |
-| `image` | yes | The image name with its registry, such as `ghcr.io/acme/shop-web`; a tag or digest in it is dropped. `redis` and `docker.io/library/redis` are two images ([ADR 0012](docs/adr/0012-rebuild-risk-per-product.md)). One not known yet is created in the product |
+| `image` | yes | The image name with its registry, such as `ghcr.io/acme/shop-web`; a tag or digest in it is dropped. `redis` and `docker.io/library/redis` are two images ([ADR 0012](docs/adr/0012-rebuild-risk-per-product.md)). One not known yet is created in the product, or without one for the owner of the service account |
 | `digest` | yes | `sha256:` and 64 hex digits: the digest the registry knows the pushed image by, as `docker buildx build --metadata-file` writes it (`containerimage.digest`). For a multi-platform image that is the digest of its index, which Kubernetes also reports as the `imageID` of a container |
 | `repo`, `commit` | both or neither | The repo and the full commit hash the image was built from. Without them the image is a third-party image, such as Postgres or Redis |
 | `branch` or `tag` | one of them with `repo` and `commit`, else neither | The branch or the Git tag CI built the image from, as the name of the Git ref (`main`, `v1.4.0`) |

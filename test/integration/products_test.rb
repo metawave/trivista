@@ -271,9 +271,10 @@ class ProductRunningStateTest < ActionDispatch::IntegrationTest
 
     get product_path(products(:shop))
 
-    # The Scan of the commit, SBOM and Scan of redis; a stale report leaves nothing unknown, but is a gap too.
+    # The Scan of the commit, SBOM and Scan of redis; a stale report leaves nothing unknown, but is a gap too, and so is
+    # the Scan of the tip in the Next State.
     assert_select ".verdict__sub", text: /in the Running State.*3 gaps leave part of it unknown/m
-    assert_select ".fact a[href='#gaps']", text: "4 gaps"
+    assert_select ".fact a[href='#gaps']", text: "5 gaps"
     assert_select ".fact", text: /Risk · Running State/
     assert_select ".fact", text: /Next deploy changes\s*.*−\d+/m
     assert_select "#findings-h", text: "CRITICAL and HIGH in the Running State"
@@ -287,5 +288,27 @@ class ProductRunningStateTest < ActionDispatch::IntegrationTest
     get root_path
     assert_select "tr", text: /shop.*4 gaps/m
     assert running.reload.last_seen_running_at
+  end
+
+  # The diff to the next state is only as complete as both states, so the gaps of the next state show too.
+  test "the gaps of the next state show beside those of the running state, and mark the next deploy part unknown" do
+    upload(sha("a"), scan: "scan.json")
+    upload_image(digest("a"), commit: sha("a"), scan: "scan-image.json")
+    report("shop-prod", [ [ "registry.example.com/shop/web", digest("a") ] ], product: "shop")
+    Evaluation.find_each(&:evaluate!)
+    sign_in_as users(:dave)
+
+    get product_path(products(:shop))
+    assert_select ".fact", text: /Next deploy changes.*No change/m
+    assert_select ".fact", text: /Part unknown/, count: 0
+
+    upload(sha("b"))
+    Evaluation.find_each { it.evaluate! unless it.evaluated? }
+    get product_path(products(:shop))
+
+    assert_select ".fact", text: /Next deploy changes.*Part unknown/m
+    assert_select ".gaplist li", text: /No Scan\s+Commit bbbbbbbbbbbb,\s+tip of\s+main/
+    assert_select ".fact a[href='#gaps']", text: "1 gap"
+    assert_select ".verdict__sub", text: /gap/, count: 0, message: "the running state itself is complete"
   end
 end

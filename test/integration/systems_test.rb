@@ -64,6 +64,9 @@ class SystemsTest < ActionDispatch::IntegrationTest
       get path
       assert_response :success, path
     end
+    get environment_path(environment)
+    assert_select "nav.crumbs .mono", text: "k3s"
+    assert_select "a[href='#{system_path(environment.system)}']", count: 0, message: "the system stays hidden"
     get environment_path(other)
     assert_response :not_found
     get system_path(environment.system)
