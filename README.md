@@ -24,8 +24,10 @@ Trivista ships as one Docker image (`Dockerfile`, pushed by CI as `ghcr.io/metaw
 | `RAILS_MAX_THREADS` | `3` | Puma threads; the database pool holds ten more for Solid Queue |
 | `SOLID_QUEUE_IN_PUMA` | `1` in the image | Runs the background jobs inside Puma; unset, no job runs |
 | `RAILS_LOG_LEVEL` | `info` | |
+| `TRIVY_CACHE_DIR` | `/var/cache/trivy` in the image | Trivy's cache with the vulnerability database; mount a writable volume (uid 1000) here |
+| `TRIVY_DB_REPOSITORY` | Trivy's: `mirror.gcr.io/aquasec/trivy-db:2`, then `ghcr.io/aquasecurity/trivy-db:2` | Where Trivy downloads the vulnerability database, for example a mirror |
 
-The evaluation runs `trivy sbom` from the image against the vulnerability database in Trivy's cache directory (`~/.cache/trivy` of the `rails` user, or `TRIVY_CACHE_DIR`) and never updates it; mount a volume there and load the database with `trivy image --download-db-only`. Downloading it before the nightly run comes with the nightly run itself ([rebuild plan](docs/rebuild-plan.md), slice 5).
+The evaluation runs `trivy sbom` from the image, one evaluation at a time. Trivy keeps its vulnerability database up to date itself: an evaluation downloads a new one when the cached one is due for an update, so the first evaluation after a start without a cached database and the first one after each update take longer ([ADR 0013](docs/adr/0013-inventory-and-evaluation.md)). A deployment therefore needs a writable volume at `TRIVY_CACHE_DIR`, without which every restart downloads the database again, and egress over HTTPS to the database registry. An evaluation whose due download fails fails as a whole: the inventory keeps its previous result, a new one shows as not evaluated.
 
 ## Upload API
 

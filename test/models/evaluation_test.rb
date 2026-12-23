@@ -53,4 +53,18 @@ class EvaluationTest < ActiveSupport::TestCase
   test "one evaluation runs at a time" do
     assert_equal [ "EvaluationJob/trivy", 1 ], [ EvaluationJob.new(Evaluation.new).concurrency_key, EvaluationJob.concurrency_limit ]
   end
+
+  # ADR 0013: production lets Trivy update its vulnerability database during an evaluation once it is due;
+  # development and tests use the database in Trivy's cache as is and never update it.
+  test "only production lets trivy update its vulnerability database" do
+    skips = %w[development production].index_with do |environment|
+      output, status = Open3.capture2e({ "SECRET_KEY_BASE_DUMMY" => "1" }, "bin/rails", "runner", "-e", environment,
+        'print Evaluation.trivy_command.include?("--skip-db-update")', chdir: Rails.root.to_s)
+      assert status.success?, output
+      output.lines.last
+    end
+
+    assert_equal({ "development" => "true", "production" => "false" }, skips)
+    assert_includes Evaluation.trivy_command, "--skip-db-update"
+  end
 end

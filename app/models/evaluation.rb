@@ -30,16 +30,21 @@ class Evaluation < ApplicationRecord
     end
   end
 
+  # Production lets Trivy update its vulnerability database in its cache directory (TRIVY_CACHE_DIR) once it is due;
+  # development and tests use the cached one as is (ADR 0013). One evaluation at a time keeps updates from racing.
+  def self.trivy_command
+    [ "trivy", "sbom", "--scanners", "vuln,license", "--format", "json", "--quiet",
+      *("--skip-db-update" if Rails.configuration.x.trivy.skip_db_update), "--skip-version-check", "--disable-telemetry",
+      "--cache-backend", "memory", "--list-all-pkgs=false", "--show-suppressed", "--ignorefile", "trivyignore.yaml", "sbom.json" ]
+  end
+
   private
-    # In an empty directory, so that no trivy.yaml or .trivyignore of a working directory applies. The database is
-    # never updated here; it is downloaded beforehand (ADR 0013).
+    # In an empty directory, so that no trivy.yaml or .trivyignore of a working directory applies.
     def trivy_sbom
       Dir.mktmpdir do |dir|
         File.write(File.join(dir, "sbom.json"), inventory.sbom.to_json)
         File.write(File.join(dir, "trivyignore.yaml"), ignore_rules.to_yaml)
-        output, errors, status = Open3.capture3("trivy", "sbom", "--scanners", "vuln,license", "--format", "json", "--quiet",
-          "--skip-db-update", "--skip-version-check", "--disable-telemetry", "--cache-backend", "memory", "--list-all-pkgs=false",
-          "--show-suppressed", "--ignorefile", "trivyignore.yaml", "sbom.json", chdir: dir)
+        output, errors, status = Open3.capture3(*self.class.trivy_command, chdir: dir)
         status.success? ? output : raise(TrivyFailed, errors.lines.grep(/FATAL/).join.strip.presence || "trivy exited with #{status.exitstatus}")
       end
     end

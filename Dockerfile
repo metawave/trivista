@@ -68,8 +68,11 @@ RUN SECRET_KEY_BASE_DUMMY=1 ./bin/rails assets:precompile
 FROM base
 
 # Run and own only the runtime files as a non-root user for security
+# Trivy's cache with the vulnerability database, which the evaluation updates (ADR 0013); mount a volume here
+ENV TRIVY_CACHE_DIR="/var/cache/trivy"
 RUN groupadd --system --gid 1000 rails && \
-    useradd rails --uid 1000 --gid 1000 --create-home --shell /bin/bash
+    useradd rails --uid 1000 --gid 1000 --create-home --shell /bin/bash && \
+    mkdir -p "$TRIVY_CACHE_DIR" && chown rails:rails "$TRIVY_CACHE_DIR"
 USER 1000:1000
 
 # Copy built artifacts: gems, application
