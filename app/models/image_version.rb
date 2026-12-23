@@ -17,10 +17,10 @@ class ImageVersion < ApplicationRecord
   # An upload of CI (README: Upload API). Product, image and the repo of the commit are found or created in the
   # namespace of the service account's owner (ADR 0012, ADR 0020). A commit not uploaded yet comes into being without
   # a branch, under the repo's lock that commit uploads take too; its own upload lands it on its branch later, so the
-  # image version keeps the name of the branch or Git Tag it was built from itself. The first upload of a digest says
-  # where it was built from: a later tag of it retags a build, and the default branch's inference ranks the branch by
-  # the upload. The image's lock serializes the uploads to an image, so that a digest is stored once and the
-  # predecessor is the image version from before.
+  # image version keeps the name of the branch or Git Tag it was built from itself. The first upload that names a
+  # commit says where the image was built from, also after a reporter's scan of it; a later tag of it retags a build.
+  # The image's lock serializes the uploads to an image, so that a digest is stored once and the predecessor is the
+  # image version from before.
   def self.upload!(service_account:, product:, image:, digest:, repo: nil, commit: nil, branch: nil, tag: nil, sbom: nil, ignore: nil, scan: nil)
     files = read_files(sbom:, ignore:, scan:)
     owner = service_account.owner
@@ -31,8 +31,10 @@ class ImageVersion < ApplicationRecord
       image.with_lock do
         version = image.versions.find_or_initialize_by(digest:)
         if version.new_record?
-          version.assign_attributes(predecessor: image.versions.order(:uploaded_at, :id).last, uploaded_at: Time.current,
-            commit: (product.find_or_create_repo!(repo).find_or_create_commit!(commit) if repo), branch_name: branch, git_tag: tag)
+          version.assign_attributes(predecessor: image.versions.order(:uploaded_at, :id).last, uploaded_at: Time.current)
+        end
+        unless version.commit
+          version.assign_attributes(commit: (product.find_or_create_repo!(repo).find_or_create_commit!(commit) if repo), branch_name: branch, git_tag: tag)
         end
         version.store_files!(owner, service_account:, **files)
         version

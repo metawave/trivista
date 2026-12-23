@@ -98,7 +98,7 @@ The answer is `201` for a new image version and `200` for one uploaded before, b
 
 What an image upload does:
 
-- The image version is the image at that digest. Its predecessor is the previous image version of the same image; uploading it again keeps its place, its commit and its branch or tag, and adds the files the upload brings.
+- The image version is the image at that digest. Its predecessor is the previous image version of the same image; uploading it again keeps its place, and adds the files the upload brings; the first upload that names a commit sets the commit and its branch or tag for good.
 - A commit that CI has not uploaded yet is created without a branch; its own upload lands it on its branch.
 - SBOM, scan and evaluation work as for commits: image versions and commits of the same owner with the same contents share one inventory and one scan. In a scan, the scanned reference at the start of a target becomes the image name, so that its tag or digest does not tell apart scans with the same findings.
 - Of each image, the image version uploaded last of those built from a default branch or a Git tag belongs to the product's next state, also when the default branch has moved on without a new image. One built from another branch shows on its commit's page only. Third-party images count once an environment runs them.

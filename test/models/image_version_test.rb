@@ -76,6 +76,11 @@ class ImageVersionTest < ActiveSupport::TestCase
       "the first upload of a digest says where it was built from; a later tag retags that build"
     assert_equal [ "feature", nil ], upload_image(digest("a"), sbom: nil, scan: "scan-image.json").values_at(:branch_name, :git_tag)
 
+    # A reporter may scan a running image before CI's upload of it lands.
+    scanned = upload_image(digest("d"), image: "registry.example.com/shop/worker")
+    built = upload_image(digest("d"), image: "registry.example.com/shop/worker", commit: sha("a"), tag: "v1.0")
+    assert_equal [ scanned, sha("a"), nil, "v1.0" ], [ built, built.commit.sha, built.branch_name, built.git_tag ], "the first upload that names a commit"
+
     assert_raises(ActiveRecord::StatementInvalid) { upload_image(digest("c"), commit: sha("a"), branch: "main", tag: "v1.0") }
     assert_raises(ActiveRecord::StatementInvalid) { upload_image(digest("c"), commit: sha("a"), branch: nil) }
     assert_raises(ActiveRecord::StatementInvalid) { upload_image(digest("c"), image: "docker.io/library/redis", branch: "main") }
