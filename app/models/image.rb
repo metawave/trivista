@@ -1,13 +1,16 @@
 # A container image of a product, identified by its name including the registry, without tag and digest; built from
 # a repo of the product or a third-party image (CONTEXT.md: Image). `app` and `registry.example.com/app` are two
-# images (ADR 0012).
+# images (ADR 0012). A third-party image that a reporter uploads without a product belongs to the owner of its service
+# account instead (ADR 0014).
 class Image < ApplicationRecord
   # The name part of an image reference, as in Docker's distribution/reference grammar: an optional registry with
   # port, then path components of lower-case letters and digits with separators.
   NAME = %r{(?:[a-zA-Z0-9.-]+(?::\d+)?/)?[a-z0-9]+(?:(?:[._]|__|-+)[a-z0-9]+)*(?:/[a-z0-9]+(?:(?:[._]|__|-+)[a-z0-9]+)*)*}
   REFERENCE = /\A(?<name>#{NAME})(?::\w[\w.-]{0,127})?(?:@[a-z0-9]+(?:[+._-][a-z0-9]+)*:\h{32,})?\z/
 
-  belongs_to :product
+  # One of them, never both (images_of_product_or_owner).
+  belongs_to :product, optional: true
+  belongs_to :owner, optional: true
   has_many :versions, class_name: "ImageVersion"
 
   # CI and Kubernetes write references with tag or digest; the image is the name without them. A reference that is

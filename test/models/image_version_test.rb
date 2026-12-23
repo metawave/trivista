@@ -35,6 +35,31 @@ class ImageVersionTest < ActiveSupport::TestCase
     assert_raises(ActiveRecord::RecordInvalid) { upload_image("a" * 64) }
   end
 
+  # ADR 0014: a reporter uploads third-party images without a product; they belong to the owner of its service account.
+  test "a third-party image uploaded without a product belongs to the service account's owner" do
+    version = assert_no_difference("Product.count") { upload_image(digest("a"), image: "docker.io/library/redis:7", product: nil) }
+
+    assert_equal [ nil, owners(:team_a), "docker.io/library/redis" ], [ version.image.product, version.image.owner, version.image.name ]
+    assert_equal [ version.image ], owners(:team_a).images_without_product
+    assert_raises(ArgumentError) { upload_image(digest("b"), commit: sha("b"), product: nil) }
+  end
+
+  # A reported digest finds one image version among a product's images, and one among the owner's images without a
+  # product (ReportedImageVersion): an upload of a digest stored there under another name adds to it.
+  test "a digest is one image version within a product, and one within the owner's images without a product" do
+    shop = upload_image(digest("a"), image: "docker.io/library/redis", sbom: nil, scan: "scan-image.json")
+    owners = upload_image(digest("a"), image: "docker.io/library/redis", product: nil)
+    alices = upload_image(digest("a"), image: "docker.io/library/redis", product: nil, service_account: service_accounts(:alice_ci))
+
+    assert_equal 3, [ shop, owners, alices ].uniq.size
+    assert_no_difference %w[Image.count ImageVersion.count] do
+      assert_equal shop, upload_image(digest("a"), image: "mirror.example.com/library/redis")
+      assert_equal owners, upload_image(digest("a"), image: "redis", product: nil, sbom: nil, scan: "scan-image.json")
+    end
+    assert_equal [ true, true ], [ shop.reload.evaluation.present?, owners.reload.scan.present? ]
+    assert_raises(ActiveRecord::RecordInvalid) { upload_image(digest("a"), image: "https://mirror.example.com/redis") }
+  end
+
   # CONTEXT.md: Predecessor.
   test "the predecessor is the previous image version of the same image" do
     first = upload_image(digest("a"))
@@ -242,24 +267,25 @@ class ImageVersionTest < ActiveSupport::TestCase
   end
 end
 
-# Parallel uploads to an image read its versions; the image's lock lines them up (AGENTS.md). Needs committed data,
-# which the waiting upload's own connection can see.
+# Parallel uploads to a product, or to the owner's images without a product, read their image versions; the lock of
+# the product or the owner lines them up (AGENTS.md). Needs committed data, which the waiting upload's own connection
+# can see.
 class ImageVersionLockTest < ActiveSupport::TestCase
   self.use_transactional_tests = false
 
   teardown do
     Repo.where(product: products(:shop)).delete_all
-    Image.where(product: products(:shop)).delete_all
+    Image.where(product: products(:shop)).or(Image.where(owner: owners(:team_a))).delete_all
     [ Evaluation, Inventory, Scan ].each(&:delete_all)
   end
 
-  test "an upload waits for the image's lock, then finds the digest stored and follows the version before" do
+  test "an upload waits for the product's lock, then finds the digest stored and follows the version before" do
     first = upload_image(digest("a"))
     waiting = nil
 
-    Image.transaction do
-      first.image.lock!
-      waiting = [ Thread.new { upload_image(digest("c")) }, Thread.new { upload_image(digest("b"), sbom: nil, scan: "scan-image.json") } ]
+    Product.transaction do
+      products(:shop).lock!
+      waiting = [ Thread.new { upload_image(digest("c")) }, Thread.new { upload_image(digest("b"), image: "registry.example.com/shop/web-mirror", sbom: nil, scan: "scan-image.json") } ]
       # Long enough for an upload that does not wait to finish.
       sleep 0.5
       first.image.versions.create!(digest: digest("b"), predecessor: first, uploaded_at: Time.current)
@@ -269,5 +295,19 @@ class ImageVersionLockTest < ActiveSupport::TestCase
     assert_equal ImageVersion.find_by!(digest: digest("b")), same_digest
     assert same_digest.scan
     assert_equal digest("b"), later.predecessor.digest
+  end
+
+  test "a third-party upload without a product waits for the owner's lock, then finds the digest stored" do
+    waiting = nil
+
+    Owner.transaction do
+      owners(:team_a).lock!
+      waiting = Thread.new { upload_image(digest("b"), image: "redis", product: nil, sbom: nil, scan: "scan-image.json") }
+      sleep 0.5
+      owners(:team_a).find_or_create_image!("docker.io/library/redis").versions.create!(digest: digest("b"), uploaded_at: Time.current)
+    end
+
+    assert_equal [ ImageVersion.find_by!(digest: digest("b")), "docker.io/library/redis" ], [ waiting.value, waiting.value.image.name ]
+    assert_empty Image.where(name: "redis")
   end
 end

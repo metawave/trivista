@@ -8,6 +8,7 @@ Rails.application.routes.draw do
   resources :repos, only: :update
   resources :commits, only: :show
   resources :image_versions, only: :show
+  resources :environments, only: %i[ show update ]
   resources :service_accounts, only: %i[ index new create show destroy ] do
     resources :upload_tokens, only: %i[ create destroy ]
   end
@@ -15,6 +16,7 @@ Rails.application.routes.draw do
   namespace :api do
     resources :commits, only: :create
     resources :image_versions, only: :create
+    resources :environment_reports, only: :create
   end
 
   namespace :admin do

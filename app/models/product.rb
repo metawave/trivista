@@ -1,22 +1,10 @@
 class Product < ApplicationRecord
-  belongs_to :owner
+  include Visible
+
   has_many :repos
   has_many :images
-
-  enum :visibility, %w[user group public].index_by(&:itself), prefix: :visible_to, validate: true
-
-  normalizes :visibility_group, with: -> { it.presence }
-  validates :name, presence: true
-  validate :visibility_fits_owner
-
-  # Visibility: the owner user, a group or all users; managers and admins see everything they manage (ADR 0019).
-  scope :manageable_by, ->(user) { where(owner: Owner.manageable_by(user)) }
-  scope :visible_to, ->(user) {
-    manageable_by(user).or(where(visibility: "group", visibility_group: user.groups)).or(where(visibility: "public"))
-  }
-
-  # For a group's product, group visibility means its own group.
-  before_validation { self.visibility_group = nil unless visible_to_group? && owner&.user }
+  # Assigned in Trivista, else named by their latest environment report (ADR 0014).
+  has_many :environments
 
   # Without environments, the risk of a product comes from its next state: the tips of its default branches and, of
   # each image, the image version most recently built from a default branch or a Git Tag; environments join it with
@@ -45,14 +33,4 @@ class Product < ApplicationRecord
   def find_or_create_image!(name)
     images.find_by(name:) || images.create_or_find_by!(name:)
   end
-
-  private
-    def visibility_fits_owner
-      if owner&.group_name
-        errors.add(:visibility, "can't be a single user for a group's product") if visible_to_user?
-      elsif owner && visible_to_group? && (visibility_group.nil? || (visibility_group_changed? && !owner.user.groups.include?(visibility_group)))
-        # A group the owner has since lost stays until the visibility changes.
-        errors.add(:visibility_group, "must be one of the owner's groups")
-      end
-    end
 end
