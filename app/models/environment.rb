@@ -49,6 +49,11 @@ class Environment < ApplicationRecord
     end
   end
 
+  # Its image versions and their commits, also of an environment of a product (CONTEXT.md: Risk).
+  def risk
+    Risk.running_in(self)
+  end
+
   # What the latest report leaves outdated or unassigned, beside missing uploads (ADR 0014): it is older than two days,
   # or it names a product its owner does not have, and no assignment overrides it.
   def report_gaps

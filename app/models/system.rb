@@ -5,4 +5,10 @@ class System < ApplicationRecord
   include Visible
 
   has_many :environments
+
+  # The image versions of its environments without a product; those of a product count for the product (CONTEXT.md:
+  # Risk).
+  def risk
+    Risk.running_in(environments.where(product_id: nil))
+  end
 end

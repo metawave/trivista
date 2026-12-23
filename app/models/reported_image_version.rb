@@ -23,6 +23,7 @@ class ReportedImageVersion < ApplicationRecord
   validates :digest, format: { with: ImageVersion::DIGEST, message: "must be a sha256 digest such as sha256:4f2a…" }
 
   scope :with_image_version, -> { select("reported_image_versions.*", "#{IMAGE_VERSION} AS image_version_id") }
+  scope :unknown, -> { where("#{IMAGE_VERSION} IS NULL") }
 
   # What the reporter uploads for the digest through POST /api/image_versions, without a product (ADR 0014): SBOM and
   # scan of a digest no upload has brought yet, and what a third-party image version without a product lacks. The

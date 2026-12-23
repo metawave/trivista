@@ -3,12 +3,23 @@
 # would remove and what leaves part of it unknown. A package in both the source and the image inventory of the same
 # commit counts once, with the commit, unless the commit ignores it and the image version does not.
 class Risk
-  attr_reader :commits, :image_versions, :repos_missing_default_tip
+  attr_reader :commits, :image_versions
 
-  def initialize(commits, image_versions = [], repos_missing_default_tip = [])
+  # other_gaps: what else leaves part of it unknown, each as the record and what it lacks: "Commit" for a repo whose
+  # default branch has none, "SBOM" and "Scan" for a reported digest that finds no image version.
+  def initialize(commits, image_versions = [], other_gaps = [])
     @commits = commits
     @image_versions = image_versions
-    @repos_missing_default_tip = repos_missing_default_tip
+    @other_gaps = other_gaps
+  end
+
+  # The Risk of the running state of these environments (CONTEXT.md: Running State): the image versions their latest
+  # environment reports find, each once however many of them run it, with the commits CI built them from; a reported
+  # digest that finds none is a gap, once however many of them report it.
+  def self.running_in(environments)
+    versions = ImageVersion.running_in(environments).includes(:commit, image: :product).to_a
+    unknown = ReportedImageVersion.where(environment: environments).unknown.includes(environment: :system).order(:id).uniq(&:digest)
+    new(versions.filter_map(&:commit).uniq, versions, unknown.flat_map { [ [ it, "SBOM" ], [ it, "Scan" ] ] })
   end
 
   # Per type and severity.
@@ -37,7 +48,7 @@ class Risk
   end
 
   def gaps
-    (commits + image_versions).flat_map { |record| record.gaps.map { [ record, it ] } } + repos_missing_default_tip.map { [ it, "Commit" ] }
+    (commits + image_versions).flat_map { |record| record.gaps.map { [ record, it ] } } + @other_gaps
   end
 
   def pending
@@ -54,6 +65,27 @@ class Risk
     end
     kind ? unknown_kinds.include?(kind) : unknown_kinds.any?
   end
+
+  # What counting the other Risk instead of this one brings and removes, per severity: from the running state to the
+  # next state, what the next deploy brings and fixes (ADR 0014). A finding stays the same where it has the same
+  # identifier, package and severity in the same repo or image, so that a new image version of an image or a new tip
+  # of a repo shows only what it changes; appeared and disappeared stay apart.
+  def changes_to(other)
+    mine, theirs = [ self, other ].map { it.places.tally }
+    [ [ theirs, mine ], [ mine, theirs ] ].map do |counts, against|
+      counts.each_with_object(Hash.new(0)) do |(place, count), sums|
+        more = count - against.fetch(place, 0)
+        sums[place.last] += more if more.positive?
+      end
+    end
+  end
+
+  protected
+    def places
+      repos = commits.to_h { [ it.id, [ "Repo", it.repo_id ] ] }
+      images = image_versions.to_h { [ it.id, [ "Image", it.image_id ] ] }
+      located.counted.map { [ repos[it.commit_id] || images.fetch(it.image_version_id), it.kind, it.identifier, it.package_name, it.severity ] }
+    end
 
   private
     # One row per location and finding. A vulnerability or license of an image version that the commit it was built
