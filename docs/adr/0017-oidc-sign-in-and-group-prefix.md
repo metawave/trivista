@@ -10,6 +10,7 @@ The login group (`OIDC_LOGIN_GROUP`) is required and carries the prefix. Whoever
 
 - All groups from the claim, as under ADR 0006: rejected. Trivista would store groups it has no use for, and any group of the identity provider could become an owner.
 - A configurable name for the groups claim and a roles claim (ADR 0006): left out. The identity provider in use (Pocket ID) delivers `groups` and no roles.
+- The rate limit that `bin/rails generate authentication` puts on the sign-in: removed with the password sign-in it was generated for. The hardening review decides on rate limits.
 - Deactivating users in Trivista (ADR 0006): dropped. It duplicated the login group and served mainly to revoke the upload tokens of a user who left (ADR 0005).
 - Break-glass admins set by environment variable that bypass the login group (ADR 0006), and the checks of ADR 0006 on the age of the sign-in and the callback: left out as special cases of the old login (ADR 0016). The hardening review decides on them.
 
