@@ -22,7 +22,7 @@ Jede Nacht nach der Auswertung speichert Trivista den Tagesstand jeder Software 
 
 ## Alarm
 
-Nach jeder Auswertung geht eine Mail an die Alarm-Adresse einer Software oder eines Systems, wenn deren Risiko ein Finding erhält, das `CRITICAL` und nicht ignoriert ist oder im KEV-Katalog steht, und für das noch nicht alarmiert wurde.
+Nach jeder Auswertung geht eine Mail an die Alarm-Adresse, wenn das Risiko einer Software oder eines Systems ein Finding erhält, das `CRITICAL` und nicht ignoriert ist oder im KEV-Katalog steht, und für das noch nicht alarmiert wurde.
 
 ## Considered Options
 

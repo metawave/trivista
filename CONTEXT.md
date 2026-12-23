@@ -125,17 +125,17 @@ Das **Risiko** einer **Software** oder eines **Systems** an einem Tag, gezählt 
 _Avoid_: Snapshot, History
 
 **Trend**:
-Der Verlauf der **Tagesstände** von **Software** und **Systemen**.
+Der Verlauf der **Tagesstände** einer **Software**, eines **Systems** oder mehrerer davon zusammen.
 _Avoid_: Chart, Historie
 
 ### Alarm
 
 **Alarm**:
-Mail an die **Alarm-Adresse** einer **Software** oder eines **Systems**, wenn deren **Risiko** ein **Finding** erhält, das `CRITICAL` und nicht ignoriert ist oder im **KEV**-Katalog steht.
+Mail an die **Alarm-Adresse**, wenn das **Risiko** einer **Software** oder eines **Systems** ein **Finding** erhält, das `CRITICAL` und nicht ignoriert ist oder im **KEV**-Katalog steht.
 _Avoid_: Notification, Alert, Benachrichtigung
 
 **Alarm-Adresse**:
-E-Mail-Adresse einer **Software** oder eines **Systems**, an die deren **Alarme** gehen; ohne sie gibt es keinen **Alarm**.
+E-Mail-Adresse einer **Software** oder eines **Systems** für **Alarme**; ohne sie gibt es keinen **Alarm**.
 _Avoid_: Notification email, Kontakt
 
 **KEV**:
@@ -157,7 +157,7 @@ Der **User** oder die **Group**, dem eine **Software**, ein **System** oder ein 
 _Avoid_: Creator, Maintainer
 
 **Admin**:
-**User**, der alle **Software**, **Systeme**, **Service Accounts** und **User** sieht und verwaltet.
+**User**, der jede **Software**, jedes **System**, jeden **Service Account** und jeden **User** sieht und verwaltet.
 _Avoid_: Superuser, Root
 
 **Visibility**:
