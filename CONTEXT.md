@@ -49,7 +49,7 @@ A runtime platform with **Environments**, such as a Kubernetes cluster or a Dock
 _Avoid_: Cluster, Platform, Infrastructure
 
 **Environment**:
-A named part of a **System** in which **Image Versions** run, such as a namespace or a Compose project. Not a stage: test and production of a **Product** are two Environments. Belongs to a **Product** or, if shared by several, only to the **System**.
+A named part of a **System** in which **Image Versions** run, such as a namespace or a Compose project. Not a stage: test and production of a **Product** are two Environments. Belongs to a **Product** or, if shared by several **Products**, only to the **System**.
 _Avoid_: Namespace, Stage, Deployment
 
 **Environment Report**:
@@ -87,7 +87,7 @@ The **Packages** and **Dependencies** of a **Commit** or an **Image Version**, t
 _Avoid_: SBOM, BOM, Bill of materials
 
 **Predecessor**:
-What a **Commit** or **Image Version** is compared with: the previous uploaded **Commit** of the same **Branch**, for the first upload of a **Branch** the tip of the **Default Branch**; the previous **Image Version** of the same **Image**.
+What a **Commit** or **Image Version** is compared with: the previous uploaded **Commit** of the same **Branch**, for the first upload of another **Branch** the tip of the **Default Branch**; the previous **Image Version** of the same **Image**. The very first upload has none.
 _Avoid_: Parent, Base
 
 **Inventory Diff**:
