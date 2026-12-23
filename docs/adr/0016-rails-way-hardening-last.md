@@ -10,5 +10,5 @@ What holds without a security target stays as a domain decision: sign-in only vi
 
 ## Consequences
 
-- Supersedes ADR 0004 and 0010. ADR 0005, 0006 and 0007 are cut down to their domain core in the rebuild.
+- Supersedes ADR 0004 and 0010. ADR 0005, 0006 and 0007 are cut down to their domain core in the rebuild (ADR 0020, 0017 and 0019).
 - Hardening can bring back rules dropped now, such as a rate limit; then with the reason from the review.
