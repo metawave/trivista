@@ -1,0 +1,17 @@
+<% content_for :title, "Token created" %>
+<main class="page page--form">
+  <nav class="breadcrumb" aria-label="Breadcrumb">
+    <%= link_to "Service accounts", service_accounts_path %><span aria-hidden="true">/</span><%= link_to @service_account.name, @service_account, class: "mono" %><span aria-hidden="true">/</span><span aria-current="page">Token created</span>
+  </nav>
+  <h1>Token created</h1>
+
+  <section class="panel panel--padded form">
+    <p class="flash flash--warning" role="alert"><%= icon(:warning) %>Copy the token now. It is shown only once.</p>
+    <div class="field">
+      <span class="field__label">Upload token</span>
+      <code class="token-secret"><%= @upload_token.plain_text %></code>
+      <span class="field__hint">Expires on <span class="mono"><%= @upload_token.expires_on %></span>. Allows uploads only.</span>
+    </div>
+  </section>
+  <p><%= link_to "Back to #{@service_account.name}", @service_account %></p>
+</main>

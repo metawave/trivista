@@ -1,0 +1,40 @@
+# Products come only from CI uploads (ADR 0012); here they are seen and managed. Outside its visibility, or its
+# management for the settings, a product answers 404 (ADR 0019).
+class ProductsController < ApplicationController
+  def index
+    @products = Product.visible_to(Current.user).includes(owner: :user).order(:name, :id)
+  end
+
+  def show
+    @product = Product.visible_to(Current.user).find(params[:id])
+    @manageable = Product.manageable_by(Current.user).exists?(@product.id)
+  end
+
+  def edit
+    @product = manageable_product
+  end
+
+  def update
+    @product = manageable_product
+    if @product.update(params.expect(product: %i[ visibility visibility_group ]))
+      redirect_to edit_product_path(@product), notice: "Visibility saved."
+    else
+      render :edit, status: :unprocessable_content
+    end
+  end
+
+  def destroy
+    product = manageable_product
+    if params[:confirmation] == product.name
+      product.destroy!
+      redirect_to root_path, notice: "Product #{product.name} deleted."
+    else
+      redirect_to edit_product_path(product), alert: "Type the product name to delete it."
+    end
+  end
+
+  private
+    def manageable_product
+      Product.manageable_by(Current.user).find(params[:id])
+    end
+end

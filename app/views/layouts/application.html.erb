@@ -30,6 +30,8 @@
           <div class="app-header__start">
             <%= link_to root_path, class: "brand" do %><%= logo %>Trivista<% end %>
             <nav class="main-nav" aria-label="Main">
+              <%= nav_link "Products", root_path, active: controller_name == "products" %>
+              <%= nav_link "Service accounts", service_accounts_path, active: controller_name.in?(%w[service_accounts upload_tokens]) %>
               <% if Current.user.admin? %><%= nav_link "Users", admin_users_path, active: controller_path.start_with?("admin/") %><% end %>
             </nav>
           </div>

@@ -1,0 +1,15 @@
+<% content_for :title, @product.name %>
+<main class="page">
+  <div class="page-head">
+    <div>
+      <h1><%= @product.name %></h1>
+      <p class="page-head__sub"><span>Owner <%= owner_label(@product.owner) %></span><span>Visible to <%= visibility_label(@product) %></span></p>
+    </div>
+    <% if @manageable %><%= link_to "Settings", edit_product_path(@product), class: "btn" %><% end %>
+  </div>
+
+  <div class="panel empty">
+    <strong>No uploads yet</strong>
+    <span class="muted">Repos, images and environments appear here with the uploads of CI and reporters.</span>
+  </div>
+</main>

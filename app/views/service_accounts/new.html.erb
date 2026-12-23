@@ -1,0 +1,24 @@
+<% content_for :title, "New service account" %>
+<main class="page page--form">
+  <nav class="breadcrumb" aria-label="Breadcrumb">
+    <%= link_to "Service accounts", service_accounts_path %><span aria-hidden="true">/</span><span aria-current="page">New</span>
+  </nav>
+  <h1>New service account</h1>
+
+  <%= form_with model: @service_account, class: "panel panel--padded form" do |form| %>
+    <%= error_messages(@service_account) %>
+    <div class="field">
+      <%= form.label :name %>
+      <%= form.text_field :name, required: true, class: "mono" %>
+    </div>
+    <div class="field">
+      <%= form.label :owner_group, "Owner" %>
+      <%= form.select :owner_group, Current.user.groups, { include_blank: "Me (#{Current.user.name || Current.user.sub})", selected: params.dig(:service_account, :owner_group) }, class: "mono" %>
+      <span class="field__hint">Products created by its uploads belong to this owner. With a group, every member manages the service account.</span>
+    </div>
+    <div class="form-row">
+      <%= form.submit "Create", class: "btn btn--primary" %>
+      <%= link_to "Cancel", service_accounts_path, class: "btn" %>
+    </div>
+  <% end %>
+</main>

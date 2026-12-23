@@ -20,6 +20,7 @@ Trivista ships as one Docker image (`Dockerfile`, pushed by CI as `ghcr.io/metaw
 | `OIDC_GROUP_PREFIX` | required | Only groups starting with it count; the app does not boot without it ([ADR 0017](docs/adr/0017-oidc-sign-in-and-group-prefix.md)) |
 | `OIDC_LOGIN_GROUP` | required | Only members may sign in; must start with the prefix |
 | `OIDC_ADMIN_GROUP` | none | Members are admins; must start with the prefix |
+| `UPLOAD_TOKEN_MAX_LIFETIME_DAYS` | `365` | Latest expiry of an upload token, in days after its creation ([ADR 0020](docs/adr/0020-service-accounts-and-upload-tokens.md)) |
 | `RAILS_MAX_THREADS` | `3` | Puma threads; the database pool holds ten more for Solid Queue |
 | `SOLID_QUEUE_IN_PUMA` | `1` in the image | Runs the background jobs inside Puma; unset, no job runs |
 | `RAILS_LOG_LEVEL` | `info` | |

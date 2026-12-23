@@ -6,6 +6,20 @@
   </div>
 
   <section class="panel panel--padded styleguide">
+    <h2>Page head and breadcrumb</h2>
+    <nav class="breadcrumb" aria-label="Breadcrumb">
+      <a href="#">Service accounts</a><span aria-hidden="true">/</span><span class="mono" aria-current="page">shop-ci</span>
+    </nav>
+    <div class="page-head">
+      <div>
+        <h1 class="mono">shop-ci</h1>
+        <p class="page-head__sub"><span>Owner <%= group_chip("trivista_team_a") %></span><span>Visible to all users</span></p>
+      </div>
+      <button type="button" class="btn"><%= icon(:plus) %>New service account</button>
+    </div>
+  </section>
+
+  <section class="panel panel--padded styleguide">
     <h2>Color</h2>
     <% { "Neutrals" => %w[bg surface surface-2 line border border-strong text-3 text-2 text chrome chrome-2],
          "Accent" => %w[accent accent-hover accent-tint accent-line],
@@ -62,6 +76,49 @@
     <h2>Flash</h2>
     <p class="flash" role="status"><%= icon(:notice) %>Sessions ended.</p>
     <p class="flash flash--alert" role="alert"><%= icon(:alert) %>Try again later.</p>
+    <p class="flash flash--warning" role="alert"><%= icon(:warning) %>Copy the token now. It is shown only once.</p>
+  </section>
+
+  <section class="panel panel--padded form">
+    <div>
+      <h2>Form</h2>
+      <p class="note">Every field has a visible label.</p>
+    </div>
+    <div class="form-row">
+      <div class="field">
+        <label for="design_name">Name</label>
+        <input type="text" id="design_name" class="mono" value="shop-ci">
+      </div>
+      <div class="field">
+        <label for="design_owner">Owner</label>
+        <select id="design_owner" class="mono"><option>Me (Alice)</option><option>trivista_team_a</option></select>
+      </div>
+      <div class="field">
+        <label for="design_expires_on">Expires on</label>
+        <input type="date" id="design_expires_on" class="mono" value="2027-03-31">
+      </div>
+      <button type="button" class="btn btn--primary">Create</button>
+    </div>
+    <div class="field">
+      <span class="field__label">Upload token</span>
+      <code class="token-secret">trv_9xKq2mVwPz7RbT4nLc8dYh3F</code>
+      <span class="field__hint">Expires on <span class="mono">2027-03-31</span>. Allows uploads only.</span>
+    </div>
+  </section>
+
+  <section class="panel panel--padded panel--danger form">
+    <div>
+      <h2 class="title-danger">Delete product</h2>
+      <p class="note">Destructive actions sit in their own section; deleting a product asks for its name.</p>
+    </div>
+    <div class="form-row">
+      <div class="field">
+        <label for="design_confirmation">Type shop to confirm</label>
+        <input type="text" id="design_confirmation" class="mono">
+      </div>
+      <button type="button" class="btn btn--danger">Delete product</button>
+      <button type="button" class="btn btn--small btn--danger">Revoke</button>
+    </div>
   </section>
 
   <section class="panel panel--padded styleguide">

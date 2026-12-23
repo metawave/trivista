@@ -1,0 +1,44 @@
+<% content_for :title, "Settings · #{@product.name}" %>
+<main class="page page--narrow">
+  <nav class="breadcrumb" aria-label="Breadcrumb">
+    <%= link_to "Products", root_path %><span aria-hidden="true">/</span><%= link_to @product.name, @product %><span aria-hidden="true">/</span><span aria-current="page">Settings</span>
+  </nav>
+  <h1>Settings</h1>
+
+  <section class="panel panel--padded form">
+    <div>
+      <h2>Visibility</h2>
+      <p class="note">Who can see this product besides its managers and admins.</p>
+    </div>
+    <%= form_with model: @product, class: "form" do |form| %>
+      <%= error_messages(@product) %>
+      <div class="form-row">
+        <div class="field">
+          <%= form.label :visibility, "Visible to" %>
+          <%= form.select :visibility, visibility_options(@product) %>
+        </div>
+        <% if (user = @product.owner.user) %>
+          <div class="field">
+            <%= form.label :visibility_group, "Group" %>
+            <%= form.select :visibility_group, user.groups | [ @product.visibility_group_in_database ].compact, { include_blank: true }, class: "mono" %>
+          </div>
+        <% end %>
+        <%= form.submit "Save", class: "btn btn--primary" %>
+      </div>
+    <% end %>
+  </section>
+
+  <section class="panel panel--padded panel--danger form">
+    <div>
+      <h2 class="title-danger">Delete product</h2>
+      <p class="note">Deletes the product with everything uploaded to it. The next upload naming it creates it anew.</p>
+    </div>
+    <%= form_with url: product_path(@product), method: :delete, class: "form-row" do %>
+      <div class="field">
+        <%= label_tag :confirmation, "Type #{@product.name} to confirm" %>
+        <%= text_field_tag :confirmation, nil, class: "mono", autocomplete: "off" %>
+      </div>
+      <%= submit_tag "Delete product", class: "btn btn--danger" %>
+    <% end %>
+  </section>
+</main>

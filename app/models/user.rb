@@ -13,4 +13,13 @@ class User < ApplicationRecord
       user.update!(name: claims["name"].presence || claims["preferred_username"], groups:, admin: groups.include?(oidc.admin_group))
     end
   end
+
+  # The owner a user creates something as: the user, or one of the user's groups; nil for any other group (ADR 0019).
+  def owner_for(group_name)
+    if group_name.nil?
+      Owner.create_or_find_by!(user: self)
+    elsif groups.include?(group_name)
+      Owner.create_or_find_by!(group_name:)
+    end
+  end
 end

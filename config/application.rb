@@ -35,5 +35,8 @@ module Trivista
     #
     # config.time_zone = "Central Time (US & Canada)"
     # config.eager_load_paths << Rails.root.join("extras")
+
+    # Upload tokens expire at most this many days after their creation (ADR 0020).
+    config.x.upload_token_max_lifetime_days = Integer(ENV.fetch("UPLOAD_TOKEN_MAX_LIFETIME_DAYS", 365))
   end
 end

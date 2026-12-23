@@ -10,9 +10,39 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_23_150100) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_23_160000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
+
+  create_table "owners", force: :cascade do |t|
+    t.bigint "user_id"
+    t.string "group_name"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["group_name"], name: "index_owners_on_group_name", unique: true
+    t.index ["user_id"], name: "index_owners_on_user_id", unique: true
+    t.check_constraint "(user_id IS NULL) <> (group_name IS NULL)", name: "owners_user_or_group"
+  end
+
+  create_table "products", force: :cascade do |t|
+    t.bigint "owner_id", null: false
+    t.string "name", null: false
+    t.string "visibility", null: false
+    t.string "visibility_group"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["owner_id", "name"], name: "index_products_on_owner_id_and_name", unique: true
+    t.check_constraint "visibility::text = 'group'::text OR visibility_group IS NULL", name: "products_visibility_group_only_for_group"
+    t.check_constraint "visibility::text = ANY (ARRAY['user'::character varying, 'group'::character varying, 'public'::character varying]::text[])", name: "products_visibility_known"
+  end
+
+  create_table "service_accounts", force: :cascade do |t|
+    t.bigint "owner_id", null: false
+    t.string "name", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["owner_id", "name"], name: "index_service_accounts_on_owner_id_and_name", unique: true
+  end
 
   create_table "sessions", force: :cascade do |t|
     t.bigint "user_id", null: false
@@ -184,6 +214,19 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_23_150100) do
     t.index ["key"], name: "index_solid_queue_semaphores_on_key", unique: true
   end
 
+  create_table "upload_tokens", force: :cascade do |t|
+    t.bigint "service_account_id", null: false
+    t.bigint "creator_id", null: false
+    t.string "token_digest", null: false
+    t.date "expires_on", null: false
+    t.datetime "last_used_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["creator_id"], name: "index_upload_tokens_on_creator_id"
+    t.index ["service_account_id"], name: "index_upload_tokens_on_service_account_id"
+    t.index ["token_digest"], name: "index_upload_tokens_on_token_digest", unique: true
+  end
+
   create_table "users", force: :cascade do |t|
     t.string "iss", null: false
     t.string "sub", null: false
@@ -195,6 +238,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_23_150100) do
     t.index ["iss", "sub"], name: "index_users_on_iss_and_sub", unique: true
   end
 
+  add_foreign_key "owners", "users"
+  add_foreign_key "products", "owners"
+  add_foreign_key "service_accounts", "owners"
   add_foreign_key "sessions", "users"
   add_foreign_key "solid_queue_batch_executions", "solid_queue_batches", column: "batch_id", on_delete: :cascade
   add_foreign_key "solid_queue_batch_executions", "solid_queue_jobs", column: "job_id", on_delete: :cascade
@@ -204,4 +250,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_23_150100) do
   add_foreign_key "solid_queue_ready_executions", "solid_queue_jobs", column: "job_id", on_delete: :cascade
   add_foreign_key "solid_queue_recurring_executions", "solid_queue_jobs", column: "job_id", on_delete: :cascade
   add_foreign_key "solid_queue_scheduled_executions", "solid_queue_jobs", column: "job_id", on_delete: :cascade
+  add_foreign_key "upload_tokens", "service_accounts"
+  add_foreign_key "upload_tokens", "users", column: "creator_id"
 end

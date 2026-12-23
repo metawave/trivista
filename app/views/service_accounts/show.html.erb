@@ -1,0 +1,57 @@
+<% content_for :title, @service_account.name %>
+<main class="page page--narrow">
+  <nav class="breadcrumb" aria-label="Breadcrumb">
+    <%= link_to "Service accounts", service_accounts_path %><span aria-hidden="true">/</span><span class="mono" aria-current="page"><%= @service_account.name %></span>
+  </nav>
+  <div class="page-head">
+    <div>
+      <h1 class="mono"><%= @service_account.name %></h1>
+      <p class="page-head__sub"><span>Owner <%= owner_label(@service_account.owner) %></span></p>
+    </div>
+    <%= button_to "Delete service account", @service_account, method: :delete, class: "btn btn--danger",
+      form: { data: { turbo_confirm: "Delete #{@service_account.name} and revoke its tokens?" } } %>
+  </div>
+
+  <h2>Upload tokens</h2>
+  <% upload_tokens = @service_account.upload_tokens.includes(:creator).order(created_at: :desc) %>
+  <% if upload_tokens.any? %>
+    <div class="panel table-scroll">
+      <table class="table">
+        <thead><tr><th>Created by</th><th>Created</th><th>Expires</th><th>Last used</th><th><span class="visually-hidden">Actions</span></th></tr></thead>
+        <tbody>
+          <% upload_tokens.each do |upload_token| %>
+            <tr>
+              <td><%= upload_token.creator.name || upload_token.creator.sub %></td>
+              <td class="mono"><%= upload_token.created_at.to_date %></td>
+              <td class="mono"><%= upload_token.expires_on %><% if upload_token.expired? %> <span class="muted">expired</span><% end %></td>
+              <td class="mono"><%= upload_token.last_used_at&.to_fs(:db)&.first(16) || tag.span("never", class: "muted") %></td>
+              <td class="num">
+                <%= button_to "Revoke", service_account_upload_token_path(@service_account, upload_token), method: :delete, class: "btn btn--small btn--danger",
+                  form: { data: { turbo_confirm: "Revoke this token? Uploads with it stop working." } } %>
+              </td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+  <% else %>
+    <p class="panel empty muted">No tokens yet.</p>
+  <% end %>
+
+  <section class="panel panel--padded form">
+    <div>
+      <h2>New token</h2>
+      <p class="note">Allows uploads only. Shown once after creation; expires after at most <%= pluralize(Rails.configuration.x.upload_token_max_lifetime_days, "day") %>.</p>
+    </div>
+    <%= form_with model: @upload_token, url: service_account_upload_tokens_path(@service_account), class: "form", data: { turbo: false } do |form| %>
+      <%= error_messages(@upload_token) %>
+      <div class="form-row">
+        <div class="field">
+          <%= form.label :expires_on, "Expires on" %>
+          <%= form.date_field :expires_on, required: true, min: Date.current, max: Date.current + Rails.configuration.x.upload_token_max_lifetime_days, class: "mono" %>
+        </div>
+        <%= form.submit "Create token", class: "btn btn--primary" %>
+      </div>
+    <% end %>
+  </section>
+</main>

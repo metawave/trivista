@@ -19,4 +19,4 @@ The login group (`OIDC_LOGIN_GROUP`) is required and carries the prefix. Whoever
 - Supersedes ADR 0006.
 - Groups and the admin role change at sign-in. A session lasts until sign-out or until an admin ends it, as generated; until then a user keeps the groups and role of their last sign-in. Whether sessions end on their own is left to the hardening review.
 - Renaming a group or the prefix in the identity provider drops the group from each user at their next sign-in.
-- Without a correctly configured identity provider Trivista cannot be used. CI and reporters upload with service accounts (ADR 0005).
+- Without a correctly configured identity provider Trivista cannot be used. CI and reporters upload with service accounts (ADR 0020).

@@ -1,0 +1,25 @@
+alice_tools:
+  owner: alice
+  name: tools
+  visibility: user
+
+alice_shared:
+  owner: alice
+  name: shared
+  visibility: group
+  visibility_group: trivista_team_a
+
+alice_public:
+  owner: alice
+  name: public-tools
+  visibility: public
+
+shop:
+  owner: team_a
+  name: shop
+  visibility: group
+
+team_a_public:
+  owner: team_a
+  name: docs
+  visibility: public

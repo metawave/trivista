@@ -2,6 +2,8 @@ module ApplicationHelper
   ICONS = {
     notice: '<circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.5 2.5L16 9.5"/>',
     alert: '<circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5"/><path d="M12 16.5v.5"/>',
+    warning: '<path d="M12 3l9.5 17h-19z"/><path d="M12 10v4"/><path d="M12 17.5v.5"/>',
+    plus: '<path d="M12 5v14"/><path d="M5 12h14"/>',
     sign_in: '<path d="M14 4h5a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-5"/><path d="M10 16l4-4-4-4"/><path d="M14 12H4"/>'
   }.transform_values(&:html_safe).freeze
 
@@ -22,5 +24,17 @@ module ApplicationHelper
 
   def nav_link(name, path, active:)
     link_to name, path, aria: { current: ("page" if active) }
+  end
+
+  def group_chip(group_name)
+    tag.span(group_name, class: "chip chip--fill")
+  end
+
+  def owner_label(owner)
+    owner.user ? owner.name : group_chip(owner.group_name)
+  end
+
+  def error_messages(record)
+    safe_join(record.errors.full_messages.map { tag.p(icon(:alert) + it, class: "flash flash--alert", role: "alert") })
   end
 end
