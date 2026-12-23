@@ -35,6 +35,10 @@
 
 # Ignore development files
 /.devcontainer
+# Scripts, tests and documentation are not needed at runtime
+/script/
+/test/
+/docs/
 
 # Ignore Docker-related files
 /.dockerignore
