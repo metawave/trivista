@@ -37,7 +37,7 @@ A container image, identified by its name including the registry, without tag an
 _Avoid_: Container, Artifact
 
 **Inactive Image**:
-An **Image** built from a **Repo** that has had no new **Image Version** and has run in no **Environment** for the number of days set per **Product**; drops out of the **Next State**.
+An **Image** of a **Product** with **Environments** that has had no new **Image Version** and has run in none of them for the number of days set per **Product**; drops out of the **Next State**. The **Images** of a **Product** without **Environments** never become inactive.
 _Avoid_: Stale image, Orphaned image
 
 **Image Version**:
@@ -129,7 +129,7 @@ An entry with a justification in a `.trivyignore.yaml` that comes with an **SBOM
 _Avoid_: Suppression, Exception, Allowlist
 
 **Risk**:
-The **Findings** of a **Product** in its **Running State** that are not ignored, counted per **Location**; without an **Environment**, those in its **Next State**. An **Image Version** running in several **Environments** of the **Product** counts once, and so does a **Package** in both the source and the image **Inventory** of the same **Commit**. The Risk of an **Environment** without a **Product** is the **Findings** of its **Image Versions**; the Risk of a **System** is that of all its **Environments** without a **Product**.
+The **Findings** that are not ignored, counted per **Location**: for a **Product** those in its **Running State**, without an **Environment** those in its **Next State**; for an **Environment** without a **Product** those of its **Image Versions**; for a **System** those of all its **Environments** without a **Product**. An **Image Version** running in several of the counted **Environments** counts once, and so does a **Package** in both the source and the image **Inventory** of the same **Commit**.
 _Avoid_: Score, Exposure
 
 **Daily Count**:
