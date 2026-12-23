@@ -5,8 +5,12 @@ class Repo < ApplicationRecord
   has_many :branches
   has_many :commits
 
-  # The image versions built from it go with it: a commit an image version holds cannot be deleted (ADR 0015).
-  before_destroy { ImageVersion.where(commit: commits).delete_all }
+  # The image versions built from it go with it: a commit an image version holds cannot be deleted (ADR 0015). So do
+  # the images left without one, which the product page could not show.
+  before_destroy do
+    ImageVersion.where(commit: commits).delete_all
+    product.images.where.missing(:versions).delete_all
+  end
 
   validates :name, presence: true
   validate { errors.add(:default_branch, "must be a branch of the repo") if default_branch_id && !branches.exists?(default_branch_id) }
