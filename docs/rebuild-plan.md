@@ -6,7 +6,7 @@ Trivista is rebuilt from scratch (ADR 0012). The old instance, its database and 
 
 - Build on `main` with short-lived branches and PRs, starting from a fresh `rails new` (Postgres, Hotwire, Solid Queue, Solid Cache), so the generator defaults of ADR 0016 replace the old config.
 - Bring back the operational shell: Dockerfile, `bin/ci`, CI workflows, design system (`docs/design-system.md`, `docs/design/`), vendored Chart.js, Trivy fixtures.
-- The deployment returns to `metawave/server` (`apps/trivista`, database `ensure: present`) once slices 0–2 are worth running, without the `trivy-server` deployment: the app pod gets a volume for the vulnerability database and egress to its source; the suspended `trivy-scan` CronJob still speaks the old upload contract and resumes only as the reporter in slice 6. Until then every Trivista upload from CI fails; that is accepted.
+- The deployment returns to `metawave/server` (`apps/trivista`, databases for app, cache and queue `ensure: present`) once slices 0–2 are worth running, without the `trivy-server` deployment: the app pod gets a volume for the vulnerability database and egress to its source; the suspended `trivy-scan` CronJob still speaks the old upload contract and resumes only as the reporter in slice 6. Until then every Trivista upload from CI fails; that is accepted.
 - One agent per slice in sequence; Grok reviews each slice before merge. Each slice: API + model + page + tests, `bin/ci` green, specs updated.
 
 ## Carried over (rewritten the Rails way)
@@ -23,7 +23,7 @@ Trivista is rebuilt from scratch (ADR 0012). The old instance, its database and 
 4. Runtime: systems, environments, environment reports with the missing-SBOM/scan answer, assignment, running state, risk per product, environment and system, gaps.
 5. Nightly: evaluation of all inventories, lifetimes (ADR 0015), daily counts and trend for products, systems and environments without a product, KEV, alarms for products and systems.
 6. CI and cluster, by a parallel agent once the contracts of slices 2–4 stand: `ci/actions` sends product, digest, commit and the ignore file; the `trivy-scan` CronJob in `metawave/server` becomes the nightly reporter (namespace label → product).
-7. README, screenshots, and new English ADRs for the domain core of ADR 0001, 0003 and 0005–0007 as their slices land.
+7. README, screenshots, and new English ADRs for the domain core of ADR 0003, 0005 and 0007 as their slices land.
 8. Hardening review (ADR 0016), `docs/security.md`.
 
 ## Defaults
