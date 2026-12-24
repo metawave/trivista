@@ -4,25 +4,42 @@ require "open3"
 # every evaluation that stays (ADR 0013). Once they are through, it records when, and the date of Trivy's vulnerability
 # database, for the freshness in the header.
 class NightlyRun < ApplicationRecord
+  class DeletionFailed < StandardError; end
+
   # A day, and an hour for a run that takes longer than the one before.
   LATE_AFTER = 25.hours
 
   scope :evaluated, -> { where.not(evaluated_at: nil) }
 
+  # A deletion that failed still lets the evaluations run, then fails the job, so that Solid Queue keeps it as failed.
   def self.start!
     run = create!
-    delete_expired
+    failed = delete_expired
     run.evaluate_later
+    raise DeletionFailed, failed.map { "#{it.class}: #{it.message}" }.join("; ") if failed.any?
+
     run
   end
 
-  # In this order, since each step frees what the next one checks.
+  # In this order, since each step frees what the next one checks. A step that fails, as on a foreign key an upload
+  # raced for, is logged and returned, and the steps after it run.
   def self.delete_expired
-    Environment.delete_expired
-    Branch.delete_inactive
-    ImageVersion.delete_expired
-    Commit.delete_unneeded
-    [ Evaluation, Inventory, Scan ].each { it.unused.delete_in_batches }
+    steps = [
+      -> { Environment.delete_expired },
+      -> { Branch.delete_inactive },
+      -> { ImageVersion.delete_expired },
+      -> { Commit.delete_unneeded },
+      -> { Evaluation.unused.delete_in_batches },
+      -> { Inventory.unused.delete_in_batches },
+      -> { Scan.unused.delete_in_batches }
+    ]
+    steps.filter_map do |step|
+      step.call
+      nil
+    rescue => error
+      Rails.logger.error("Nightly run: #{error.full_message(highlight: false)}")
+      error
+    end
   end
 
   # The evaluations run one at a time in the order they came, so the run's job, enqueued behind them, finishes it

@@ -23,6 +23,22 @@ class NightlyRunTest < ActiveSupport::TestCase
     assert_operator run.vulnerability_db_updated_at, :<, run.evaluated_at, "the date of Trivy's database"
   end
 
+  test "a deletion that fails leaves the steps after it and the evaluations to run, then fails the job" do
+    upload(sha("a"))
+    upload(sha("a"), sbom: "sbom-updated.cdx.json")
+    clear_enqueued_jobs
+    deletion = Environment.method(:delete_expired)
+    Environment.define_singleton_method(:delete_expired) { raise ActiveRecord::InvalidForeignKey, "racing upload" }
+
+    error = assert_raises(NightlyRun::DeletionFailed) { NightlyJob.perform_now }
+
+    assert_match "racing upload", error.message
+    assert_equal 1, Evaluation.count, "the evaluations nothing uses went"
+    assert_equal %w[EvaluationJob NightlyJob], enqueued_jobs.map { it["job_class"] }
+  ensure
+    Environment.define_singleton_method(:delete_expired, deletion) if deletion
+  end
+
   # Solid Queue releases the jobs blocked on one concurrency key in the order they came.
   test "the run finishes behind its evaluations in the queue that runs one at a time" do
     upload(sha("a"))

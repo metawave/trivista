@@ -11,11 +11,11 @@ class Branch < ApplicationRecord
     commits.held.or(commits.where(id: other_tips.select(:predecessor_id))).update_all(branch_id: nil)
   end
 
-  # Inactive branches (CONTEXT.md: Inactive Branch). Under the repo's lock, which commit uploads take: an upload
-  # arriving meanwhile lands on its branch anew.
+  # Inactive branches (CONTEXT.md: Inactive Branch), a batch at a time, each selected under the repo's lock, which
+  # commit uploads take: an upload arriving meanwhile lands on its branch anew.
   def self.delete_inactive
     Repo.find_each do |repo|
-      repo.with_lock { repo.inactive_branches.each(&:destroy!) }
+      loop { break if repo.with_lock { repo.inactive_branches.limit(BATCH_SIZE).to_a.each(&:destroy!) }.empty? }
     end
   end
 

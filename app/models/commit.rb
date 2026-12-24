@@ -26,10 +26,11 @@ class Commit < ApplicationRecord
     where(id: tips.select(:id)).or(where(id: tips.select(:predecessor_id))).or(held)
   }
 
-  # Under the repo's lock, which commit and image uploads take: a commit an upload lands or names meanwhile stays.
+  # A batch at a time, each selected under the repo's lock, which commit and image uploads take: a commit an upload
+  # made a tip or named meanwhile stays.
   def self.delete_unneeded
     Repo.find_each do |repo|
-      repo.commits.where.not(id: needed).in_batches(of: 1000) { |batch| repo.with_lock { batch.delete_all } }
+      loop { break if repo.with_lock { repo.commits.where.not(id: needed).limit(BATCH_SIZE).delete_all }.zero? }
     end
   end
 

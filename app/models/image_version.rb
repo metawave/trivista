@@ -67,20 +67,18 @@ class ImageVersion < ApplicationRecord
     end
   end
 
-  # Those nothing keeps anymore (ADR 0015), and the images left without one, which no page could show. Under the
-  # lock of the product or the owner, which image uploads take.
+  # Those nothing keeps anymore (ADR 0015), and the images left without one, which no page could show. A batch at a
+  # time, each selected under the lock of the product or the owner, which image uploads take. Reports take their
+  # system's lock instead, so the statement itself checks again that none runs: one a report finds meanwhile stays.
   def self.delete_expired
+    running = running_in(Environment.all)
     Product.find_each do |product|
-      product.with_lock do
-        where(id: product.expired_image_versions).delete_all
-        product.images.where.missing(:versions).delete_all
-      end
+      loop { break if product.with_lock { where(id: product.expired_image_versions.first(BATCH_SIZE)).where.not(id: running).delete_all }.zero? }
+      product.with_lock { product.images.where.missing(:versions).delete_all }
     end
     Owner.find_each do |owner|
-      owner.with_lock do
-        owner.expired_image_versions.delete_all
-        owner.images_without_product.where.missing(:versions).delete_all
-      end
+      loop { break if owner.with_lock { owner.expired_image_versions.limit(BATCH_SIZE).delete_all }.zero? }
+      owner.with_lock { owner.images_without_product.where.missing(:versions).delete_all }
     end
   end
 

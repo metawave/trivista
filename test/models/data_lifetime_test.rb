@@ -4,6 +4,7 @@ require "test_helper"
 # 10 days for the product here.
 class DataLifetimeTest < ActiveSupport::TestCase
   setup { products(:shop).update!(inactive_after_days: 10) }
+  teardown { ActiveSupport::Notifications.unsubscribe(@hook) if @hook }
 
   test "an environment without a report for its product's period goes, one without a product for its system's" do
     travel_to(15.days.ago) do
@@ -65,6 +66,20 @@ class DataLifetimeTest < ActiveSupport::TestCase
     assert_equal [ sha("a"), sha("c"), sha("d"), sha("e") ], Commit.order(:sha).pluck(:sha)
   end
 
+  # An upload waits for the repo's lock, so the deletion selects under it: one that made a commit a tip again or named
+  # it from an image version just before stays, instead of being lost or failing the deletion on the foreign key.
+  test "a commit an upload makes needed while the repo's commits are deleted stays" do
+    %w[a b c d].each { upload(sha(it)) }
+    before_statement(/FROM "repos" .*FOR UPDATE/) do
+      upload(sha("a"), branch: "again")
+      upload_image(digest("b"), commit: sha("b"))
+    end
+
+    Commit.delete_unneeded
+
+    assert_equal [ sha("a"), sha("b"), sha("c"), sha("d") ], Commit.order(:sha).pluck(:sha)
+  end
+
   test "an image version of another branch goes with its branch unless it runs or is in the next state" do
     travel_to(15.days.ago) do
       upload(sha("a"))
@@ -114,6 +129,16 @@ class DataLifetimeTest < ActiveSupport::TestCase
     assert_equal [ "registry.example.com/shop/web" ], products(:shop).images.pluck(:name), "an image goes with its last image version"
   end
 
+  # Reports take the system's lock, not the product's: the deletion checks again in its statement whether it runs.
+  test "an image version a report finds running while image versions are deleted stays" do
+    travel_to(30.days.ago) { upload_image(digest("a"), image: "docker.io/library/nginx") }
+    before_statement(/DELETE FROM "image_versions" WHERE (?!1=0)/) { report("shop-prod", [ [ "docker.io/library/nginx", digest("a") ] ], product: "shop") }
+
+    ImageVersion.delete_expired
+
+    assert_equal [ digest("a") ], ImageVersion.pluck(:digest)
+  end
+
   test "a third-party image version of a product stays one period after it last ran" do
     travel_to(30.days.ago) { %w[a b].each { upload_image(digest(it), image: "docker.io/library/nginx") } }
     ImageVersion.find_by!(digest: digest("a")).update!(last_seen_running_at: 5.days.ago)
@@ -158,4 +183,19 @@ class DataLifetimeTest < ActiveSupport::TestCase
     assert_equal evaluations.map(&:inventory_id).uniq.sort, Inventory.ids.sort, "the inventory of a's first upload stays with b"
     assert_equal [ Commit.find_by!(sha: sha("a")).scan_id, third_party.scan_id ].sort, Scan.ids.sort
   end
+
+  private
+    # Runs the block once, right before the first statement that matches, as an upload or a report of another process
+    # would get in there.
+    def before_statement(pattern, &block)
+      hook = Object.new
+      hook.define_singleton_method(:start) do |_name, _id, payload|
+        next unless block && payload[:sql].match?(pattern)
+
+        run, block = block, nil
+        run.call
+      end
+      hook.define_singleton_method(:finish) { |*| }
+      @hook = ActiveSupport::Notifications.subscribe("sql.active_record", hook)
+    end
 end
