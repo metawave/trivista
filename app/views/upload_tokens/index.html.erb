@@ -40,8 +40,8 @@
       <%= error_messages(@upload_token) %>
       <div class="field">
         <%= form.label :description %>
-        <%= form.text_field :description, required: true %>
-        <span class="field__hint">Pages name it as who uploaded, such as the pipeline or the Reporter that uses it.</span>
+        <%= form.text_field :description, required: true, maxlength: 80 %>
+        <span class="field__hint">Name the pipeline or the Reporter that uses it. The pages of what it uploads show it to everyone who sees them.</span>
       </div>
       <div class="field">
         <%= form.label :owner_group, "Owner" %>

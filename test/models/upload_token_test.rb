@@ -48,8 +48,11 @@ class UploadTokenTest < ActiveSupport::TestCase
     assert_equal UploadToken.count, UploadToken.manageable_by(users(:root)).count
   end
 
-  test "a token needs an owner and a description" do
+  # The description shows on the pages of what the token uploads, public Products included (ADR 0020).
+  test "a token needs an owner and a description of at most 80 characters" do
     assert_includes create_token(description: "").errors[:description], "can't be blank"
+    assert create_token(description: "x" * 80).persisted?
+    assert_includes create_token(description: "x" * 81).errors[:description], "is too long (maximum is 80 characters)"
     assert_includes UploadToken.create(description: "shop-ci", creator: users(:dave), expires_on: Date.tomorrow).errors[:owner], "must exist"
   end
 

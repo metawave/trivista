@@ -428,7 +428,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_24_190000) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.bigint "owner_id", null: false
-    t.string "description", null: false
+    t.string "description", limit: 80, null: false
     t.index ["creator_id"], name: "index_upload_tokens_on_creator_id"
     t.index ["owner_id"], name: "index_upload_tokens_on_owner_id"
     t.index ["token_digest"], name: "index_upload_tokens_on_token_digest", unique: true

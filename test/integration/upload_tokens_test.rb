@@ -16,6 +16,7 @@ class UploadTokensTest < ActionDispatch::IntegrationTest
     sign_in_as(users(:dave))
     get upload_tokens_path
     assert_select "select#upload_token_owner_group option", text: "trivista-team-a"
+    assert_select "input#upload_token_description[maxlength='80']"
 
     post upload_tokens_path, params: { upload_token: { description: "personal", owner_group: "", expires_on: Date.tomorrow } }
     assert_equal [ "personal", users(:dave) ], [ UploadToken.last.description, UploadToken.last.owner.user ]
@@ -63,10 +64,10 @@ class UploadTokensTest < ActionDispatch::IntegrationTest
     assert_not_includes response.body, plain_text
   end
 
-  test "a token needs a description and an expiry within the maximum" do
+  test "a token needs a description of at most 80 characters and an expiry within the maximum" do
     sign_in_as(users(:alice))
 
-    [ { description: "", expires_on: Date.tomorrow }, { description: "shop-ci", expires_on: "" },
+    [ { description: "", expires_on: Date.tomorrow }, { description: "x" * 81, expires_on: Date.tomorrow }, { description: "shop-ci", expires_on: "" },
       { description: "shop-ci", expires_on: Date.current + Rails.configuration.x.upload_token_max_lifetime_days + 1 } ].each do |upload_token|
       assert_no_difference "UploadToken.count" do
         post upload_tokens_path, params: { upload_token: }

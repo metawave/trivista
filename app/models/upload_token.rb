@@ -1,6 +1,7 @@
 # A secret of an owner that only allows uploads into the owner's namespace (ADR 0020). Rails' secure tokens are stored
 # in plain text, so the token keeps only a SHA-256 digest of it; the plain text exists in memory after creation, to be
-# shown once. Its description names who uploads with it, and uploads keep it as text. Revoking deletes the token.
+# shown once. Its description names who uploads with it; uploads keep it as text and their pages show it. Revoking
+# deletes the token.
 class UploadToken < ApplicationRecord
   PREFIX = "trv_"
 
@@ -9,7 +10,7 @@ class UploadToken < ApplicationRecord
 
   attr_reader :plain_text
 
-  validates :description, presence: true
+  validates :description, presence: true, length: { maximum: 80 }
   validates :expires_on, comparison: { greater_than_or_equal_to: -> { Date.current },
     less_than_or_equal_to: -> { Date.current + Rails.configuration.x.upload_token_max_lifetime_days } }, on: :create
 
