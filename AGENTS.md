@@ -23,7 +23,7 @@ Trivista is being rebuilt slice by slice along `docs/rebuild-plan.md` (ADR 0012)
 - Minitest 6 has no `stub`; swap the collaborator explicitly (for example `Rails.cache = ActiveSupport::Cache::NullStore.new`, restored in `ensure`).
 - Jobs run in Solid Queue inside Puma on the app's database connection, so `perform_later` inside a transaction commits or rolls back with it (ADR 0018); `ApplicationJob` keeps `enqueue_after_transaction_commit` false.
 - Puma validates `config/recurring.yml` at start: a task whose job class is missing stops Puma.
-- Puma enforces the upload body limit before Rails; Rails-level size checks come too late.
+- Puma enforces the request body limit (`http_content_length_limit` in `config/puma.rb`) before Rails; Rails-level size checks come too late.
 - Production assumes TLS (`assume_ssl`); signing in to the production image over plain http fails the CSRF origin check.
 - Concurrent writes that read state first (tokens, the commits of a repo) lock the row with `lock!` / `with_lock` and re-check under the lock. The default branch is inferred on read, so no upload writes it.
 - In development and tests the evaluation runs `trivy sbom` with `--skip-db-update` (`config.x.trivy.skip_db_update`) against the database in Trivy's cache; without it they fail, and nothing there updates it. Production lets Trivy update it during evaluations (ADR 0013). Run trivy in an empty directory, so that no `trivy.yaml` or `.trivyignore` applies.

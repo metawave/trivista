@@ -45,3 +45,7 @@ end
 # Specify the PID file. Defaults to tmp/pids/server.pid in development.
 # In other environments, only set the PID file if requested.
 pidfile ENV["PIDFILE"] if ENV["PIDFILE"]
+
+# Refuses request bodies over 50 MB with 413 before reading them, also unauthenticated ones: Puma buffers a body
+# before Rails sees the request, so a check in Rails comes too late (docs/security.md).
+http_content_length_limit 50 * 1024 * 1024
