@@ -69,6 +69,30 @@ class NightlyRunTest < ActiveSupport::TestCase
     assert_equal 1, evaluation.reload.nightly_failures
   end
 
+  # ADR 0014: of a product its next state and, with environments, its running state; of a system and an environment
+  # without a product their Risk. A second run on the same day replaces the day's.
+  test "a finished run records the daily counts of products, systems and environments without a product" do
+    upload(sha("a"), scan: "scan.json")
+    upload_image(digest("a"), commit: sha("a"))
+    upload_image(digest("e"), image: "docker.io/library/redis", product: nil, sbom: "sbom-debian.cdx.json")
+    Evaluation.find_each(&:evaluate!)
+    report("shop-prod", [ [ "registry.example.com/shop/web", digest("a") ] ], product: "shop")
+    shared = report("shared", [ [ "docker.io/library/redis", digest("e") ] ])
+    library = Product.create!(owner: owners(:team_a), name: "library", visibility: "group")
+
+    2.times { NightlyRun.create!.finish! }
+
+    shop = products(:shop)
+    assert_equal [ [ "next", shop.next_state_risk ], [ "running", shop.risk ] ].map { |state, risk| [ state, counts_of(risk) ] },
+      shop.daily_counts.order(:state).map { [ it.state, it.counts ] }
+    assert_equal [ [ "next", {} ] ], library.daily_counts.map { [ it.state, it.counts ] }
+    assert_equal [ counts_of(shared.system.risk) ], shared.system.daily_counts.map(&:counts)
+    assert_equal [ counts_of(shared.risk) ], shared.daily_counts.map(&:counts)
+    assert_empty DailyCount.where(environment: shop.environments), "an environment of a product counts for the product"
+    assert_equal [ Date.current ], DailyCount.distinct.pluck(:day)
+    assert shop.daily_counts.first.counts.dig("vulnerability", "CRITICAL").positive?
+  end
+
   test "a finished run replaces the runs before it" do
     earlier = [ NightlyRun.create!(evaluated_at: 1.day.ago), NightlyRun.create! ]
     run = NightlyRun.create!
@@ -87,4 +111,9 @@ class NightlyRunTest < ActiveSupport::TestCase
     nightly = tasks.fetch(:nightly)
     assert_equal [ "NightlyJob", 1.day ], [ nightly.class_name, nightly.next_time_after(nightly.next_time) - nightly.next_time ]
   end
+
+  private
+    def counts_of(risk)
+      risk.by_kind.each_with_object({}) { |((kind, severity), count), counts| (counts[kind] ||= {})[severity] = count }
+    end
 end

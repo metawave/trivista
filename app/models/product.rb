@@ -5,6 +5,7 @@ class Product < ApplicationRecord
   has_many :images
   # Assigned in Trivista, else named by their latest environment report (ADR 0014).
   has_many :environments
+  has_many :daily_counts
 
   # The period after which an image of a product with environments becomes inactive (ADR 0015).
   validates :inactive_after_days, numericality: { only_integer: true, greater_than: 0 }

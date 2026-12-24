@@ -210,6 +210,23 @@ class DataLifetimeTest < ActiveSupport::TestCase
     assert_equal [ digest("a"), digest("c"), digest("d") ], ImageVersion.order(:digest).pluck(:digest)
   end
 
+  # A rule that guards data: daily counts of products and systems stay for good, those of an environment go with it.
+  test "daily counts of products and systems stay, those of an environment go with it" do
+    travel_to(400.days.ago) do
+      report("shared")
+      report("shop-prod", product: "shop")
+      DailyCount.record!(Date.current)
+    end
+    assert_equal 1, DailyCount.where.not(environment_id: nil).count
+
+    NightlyRun.delete_expired
+
+    assert_empty Environment.all
+    assert_empty DailyCount.where.not(environment_id: nil)
+    assert_equal %w[next running], products(:shop).daily_counts.order(:state).pluck(:state)
+    assert_equal 1, System.find_by!(name: "k3s").daily_counts.count
+  end
+
   test "evaluations, inventories and scans that nothing uses go" do
     upload(sha("a"))
     upload(sha("b"), branch: "feature", ignore: "trivyignore.yaml")

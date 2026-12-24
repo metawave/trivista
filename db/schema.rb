@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_24_140000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_24_150000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -40,6 +40,19 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_24_140000) do
     t.index ["repo_id", "sha"], name: "index_commits_on_repo_id_and_sha", unique: true
     t.index ["scan_id"], name: "index_commits_on_scan_id"
     t.index ["service_account_id"], name: "index_commits_on_service_account_id"
+  end
+
+  create_table "daily_counts", force: :cascade do |t|
+    t.bigint "product_id"
+    t.bigint "system_id"
+    t.bigint "environment_id"
+    t.string "state"
+    t.date "day", null: false
+    t.jsonb "counts", null: false
+    t.boolean "partial", null: false
+    t.index ["product_id", "system_id", "environment_id", "state", "day"], name: "index_daily_counts_per_day", unique: true, nulls_not_distinct: true
+    t.check_constraint "num_nonnulls(product_id, system_id, environment_id) = 1", name: "daily_counts_of_one"
+    t.check_constraint "product_id IS NULL AND state IS NULL OR product_id IS NOT NULL AND (state::text = ANY (ARRAY['running'::character varying, 'next'::character varying]::text[]))", name: "daily_counts_state_of_products"
   end
 
   create_table "environments", force: :cascade do |t|
@@ -93,8 +106,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_24_140000) do
     t.string "ignore_statement"
     t.index ["evaluation_id"], name: "index_findings_on_evaluation_id"
     t.index ["scan_id"], name: "index_findings_on_scan_id"
-    t.check_constraint "evaluation_id IS NOT NULL AND scan_id IS NULL AND (kind::text = ANY (ARRAY['vulnerability'::character varying, 'license'::character varying]::text[])) OR scan_id IS NOT NULL AND evaluation_id IS NULL AND (kind::text = ANY (ARRAY['misconfiguration'::character varying, 'secret'::character varying]::text[]))", name: "findings_kind_fits_source"
-    t.check_constraint "severity::text = ANY (ARRAY['CRITICAL'::character varying, 'HIGH'::character varying, 'MEDIUM'::character varying, 'LOW'::character varying, 'UNKNOWN'::character varying]::text[])", name: "findings_severity_known"
+    t.check_constraint "evaluation_id IS NOT NULL AND scan_id IS NULL AND (kind::text = ANY (ARRAY['vulnerability'::character varying::text, 'license'::character varying::text])) OR scan_id IS NOT NULL AND evaluation_id IS NULL AND (kind::text = ANY (ARRAY['misconfiguration'::character varying::text, 'secret'::character varying::text]))", name: "findings_kind_fits_source"
+    t.check_constraint "severity::text = ANY (ARRAY['CRITICAL'::character varying::text, 'HIGH'::character varying::text, 'MEDIUM'::character varying::text, 'LOW'::character varying::text, 'UNKNOWN'::character varying::text])", name: "findings_severity_known"
   end
 
   create_table "image_versions", force: :cascade do |t|
@@ -169,7 +182,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_24_140000) do
     t.index ["owner_id", "name"], name: "index_products_on_owner_id_and_name", unique: true
     t.check_constraint "inactive_after_days > 0", name: "products_inactive_after_days_positive"
     t.check_constraint "visibility::text = 'group'::text OR visibility_group IS NULL", name: "products_visibility_group_only_for_group"
-    t.check_constraint "visibility::text = ANY (ARRAY['user'::character varying, 'group'::character varying, 'public'::character varying]::text[])", name: "products_visibility_known"
+    t.check_constraint "visibility::text = ANY (ARRAY['user'::character varying::text, 'group'::character varying::text, 'public'::character varying::text])", name: "products_visibility_known"
   end
 
   create_table "reported_image_versions", force: :cascade do |t|
@@ -387,7 +400,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_24_140000) do
     t.index ["owner_id", "name"], name: "index_systems_on_owner_id_and_name", unique: true
     t.check_constraint "inactive_after_days > 0", name: "systems_inactive_after_days_positive"
     t.check_constraint "visibility::text = 'group'::text OR visibility_group IS NULL", name: "systems_visibility_group_only_for_group"
-    t.check_constraint "visibility::text = ANY (ARRAY['user'::character varying, 'group'::character varying, 'public'::character varying]::text[])", name: "systems_visibility_known"
+    t.check_constraint "visibility::text = ANY (ARRAY['user'::character varying::text, 'group'::character varying::text, 'public'::character varying::text])", name: "systems_visibility_known"
   end
 
   create_table "upload_tokens", force: :cascade do |t|
@@ -421,6 +434,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_24_140000) do
   add_foreign_key "commits", "repos", on_delete: :cascade
   add_foreign_key "commits", "scans"
   add_foreign_key "commits", "service_accounts", on_delete: :nullify
+  add_foreign_key "daily_counts", "environments", on_delete: :cascade
+  add_foreign_key "daily_counts", "products", on_delete: :cascade
+  add_foreign_key "daily_counts", "systems", on_delete: :cascade
   add_foreign_key "environments", "products", column: "assigned_product_id", on_delete: :nullify
   add_foreign_key "environments", "products", column: "reported_product_id", on_delete: :nullify
   add_foreign_key "environments", "service_accounts", on_delete: :nullify

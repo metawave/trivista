@@ -137,7 +137,7 @@ The **Findings** that are not ignored, counted per **Location**: for a **Product
 _Avoid_: Score, Exposure
 
 **Daily Count**:
-The **Risk** of a **Product**, a **System** or an **Environment** without a **Product** on one day, counted per type and **Severity**.
+The **Risk** of a **Product**, a **System** or an **Environment** without a **Product** on one day, counted per type and **Severity**; of a **Product** with **Environments** also its **Next State**.
 _Avoid_: Snapshot, History
 
 **Trend**:

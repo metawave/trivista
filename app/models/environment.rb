@@ -12,6 +12,7 @@ class Environment < ApplicationRecord
   belongs_to :reported_product, class_name: "Product", optional: true
   belongs_to :assigned_product, class_name: "Product", optional: true
   has_many :reported_image_versions
+  has_many :daily_counts
 
   validates :name, presence: true
   validate do

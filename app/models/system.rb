@@ -5,6 +5,7 @@ class System < ApplicationRecord
   include Visible
 
   has_many :environments
+  has_many :daily_counts
 
   # The period after which an environment without a product and without a report goes (ADR 0015).
   validates :inactive_after_days, numericality: { only_integer: true, greater_than: 0 }
