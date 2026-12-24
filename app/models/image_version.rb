@@ -24,6 +24,10 @@ class ImageVersion < ApplicationRecord
   scope :running_in, ->(environments) {
     where(id: ReportedImageVersion.where(environment: environments).select(ReportedImageVersion::IMAGE_VERSION))
   }
+  # Those whose branch exists in the repo of their commit.
+  scope :on_their_branch, -> {
+    joins(:commit).where(Branch.where("branches.repo_id = commits.repo_id AND branches.name = image_versions.branch_name").arel.exists)
+  }
   scope :latest_per_image, -> { select("DISTINCT ON (image_versions.image_id) image_versions.*").order(:image_id, uploaded_at: :desc, id: :desc) }
 
   # An upload of CI or a reporter (README: Upload API). Product, image and the repo of the commit are found or created
@@ -69,11 +73,21 @@ class ImageVersion < ApplicationRecord
 
   # Those nothing keeps anymore (ADR 0015), and the images left without one, which no page could show. A batch at a
   # time, each selected under the lock of the product or the owner, which image uploads take. Reports take their
-  # system's lock instead, so the statement itself checks again that none runs: one a report finds meanwhile stays.
+  # system's lock and commit uploads their repo's instead, so the statement itself checks again that none runs and that
+  # the branch one of another branch was built from is still missing: one a report finds or whose branch an upload
+  # creates meanwhile stays. It does not check again what is rare and the next night corrects: an image a report makes
+  # active again through another of its image versions, or a default branch a commit upload changes.
   def self.delete_expired
     running = running_in(Environment.all)
     Product.find_each do |product|
-      loop { break if product.with_lock { where(id: product.expired_image_versions.first(BATCH_SIZE)).where.not(id: running).delete_all }.zero? }
+      loop do
+        deleted = product.with_lock do
+          expired = product.expired_image_versions.first(BATCH_SIZE)
+          of_other_branches = expired.select { it.commit && !it.releasable? }
+          where(id: expired).where.not(id: running).where.not(id: on_their_branch.where(id: of_other_branches)).delete_all
+        end
+        break if deleted.zero?
+      end
       product.with_lock { product.images.where.missing(:versions).delete_all }
     end
     Owner.find_each do |owner|

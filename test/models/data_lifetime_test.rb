@@ -168,6 +168,20 @@ class DataLifetimeTest < ActiveSupport::TestCase
     assert_equal [ digest("a") ], ImageVersion.pluck(:digest)
   end
 
+  # A commit upload takes the repo's lock, not the product's: the statement checks itself that the branch a version of
+  # another branch was built from is still missing.
+  test "an image version whose branch a commit upload creates while image versions are deleted stays" do
+    travel_to(30.days.ago) do
+      upload(sha("a"))
+      upload_image(digest("a"), commit: sha("b"), branch: "feature")
+    end
+    before_statement(/DELETE FROM "image_versions" WHERE (?!1=0)/) { upload(sha("b"), branch: "feature") }
+
+    ImageVersion.delete_expired
+
+    assert_equal [ digest("a") ], ImageVersion.pluck(:digest)
+  end
+
   test "a third-party image version of a product stays one period after it last ran" do
     travel_to(30.days.ago) { %w[a b].each { upload_image(digest(it), image: "docker.io/library/nginx") } }
     ImageVersion.find_by!(digest: digest("a")).update!(last_seen_running_at: 5.days.ago)
