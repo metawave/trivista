@@ -114,6 +114,17 @@ module ApplicationHelper
     tag.span(icon(:clock, size: 14) + text, class: "pending")
   end
 
+  # How current the numbers are, in the header: when the latest nightly run finished evaluating and the date of the
+  # vulnerability database then; a gap before the first run and once the latest is late.
+  def freshness(run = NightlyRun.evaluated.last)
+    return tag.span(gap("No nightly run yet"), class: "fresh") unless run
+
+    evaluated = l(run.evaluated_at, format: :short)
+    database = (tag.span("\u00A0· vulnerability DB of #{l(run.vulnerability_db_updated_at, format: "%-d %b")}", class: "fresh__long") if run.vulnerability_db_updated_at)
+    lead = run.late? ? gap("No nightly run since #{evaluated}") : safe_join([ icon(:notice, size: 14), "Evaluated #{evaluated}" ])
+    tag.span(safe_join([ lead, database ].compact), class: "fresh")
+  end
+
   def error_messages(record)
     safe_join(record.errors.full_messages.map { tag.p(icon(:alert) + it, class: "flash flash--alert", role: "alert") })
   end
