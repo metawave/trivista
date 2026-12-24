@@ -6,6 +6,7 @@ require "open3"
 # every product and system alarms (ADR 0014).
 class NightlyRun < ApplicationRecord
   class DeletionFailed < StandardError; end
+  class AlarmFailed < StandardError; end
 
   # A day, and an hour for a run that takes longer than the one before.
   LATE_AFTER = 25.hours
@@ -60,14 +61,23 @@ class NightlyRun < ApplicationRecord
     NightlyJob.perform_later(self)
   end
 
-  # The header shows the latest run that is through; the runs before it go.
+  # The header shows the latest run that is through; the runs before it go. The run and its daily counts commit
+  # first, then each product and system alarms on its own, its records and mail in one transaction (ADR 0018): one that
+  # fails is logged, the others alarm, and the job fails afterwards, so that Solid Queue keeps it as failed.
   def finish!
     transaction do
       update!(evaluated_at: Time.current, vulnerability_db_updated_at: trivy_db_updated_at, kev_updated_at: KnownExploitedVulnerability.downloaded_at)
       NightlyRun.where(id: ...id).delete_all
       DailyCount.record!(evaluated_at.to_date)
-      [ *Product.all, *System.all ].each(&:alarm!)
     end
+    failed = [ *Product.all, *System.all ].filter_map do |subject|
+      subject.alarm!
+      nil
+    rescue => error
+      Rails.logger.error("Nightly run: alarm of #{subject.model_name.human} #{subject.name} failed: #{error.full_message(highlight: false)}")
+      "#{subject.model_name.human} #{subject.name}: #{error.class}: #{error.message}"
+    end
+    raise AlarmFailed, failed.join("; ") if failed.any?
   end
 
   def late?

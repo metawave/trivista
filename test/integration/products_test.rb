@@ -54,6 +54,12 @@ class ProductsTest < ActionDispatch::IntegrationTest
       assert_select "polyline.chart__next", 0, "the next state shows from its second day beside a running state"
     end
     assert_select ".legend", text: /Next State/
+    # The commit has no Scan, so the next state of the first day is a lower bound; today's running state is empty.
+    assert_select "section[aria-labelledby=trend-h] tbody tr", 2
+    assert_select "section[aria-labelledby=trend-h] tbody tr:first-child .more", minimum: 1
+    assert_select "section[aria-labelledby=trend-h] tbody tr:last-child", text: /Today/ do
+      assert_select ".more", 0
+    end
     get root_path
     assert_select "tr", text: /shop/ do
       assert_select "svg.spark[aria-label^=?]", "shop: CRITICAL plus HIGH over 90 days"

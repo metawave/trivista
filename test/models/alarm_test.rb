@@ -72,6 +72,32 @@ class AlarmTest < ActiveSupport::TestCase
     assert_equal 1, ActionMailer::Base.deliveries.size
   end
 
+  # The run and its daily counts stay when an alarm fails, each product and system alarms on its own, and the job fails
+  # afterwards, so that Solid Queue keeps it as failed.
+  test "an alarm that fails leaves the run, its daily counts and the other alarms, and fails the nightly job" do
+    upload(sha("a")).evaluation.evaluate!
+    upload_image(digest("e"), image: REDIS, product: nil, sbom: "sbom.cdx.json").evaluation.evaluate!
+    report("shared", [ [ REDIS, digest("e") ] ]).system.update!(alarm_address: "k3s@example.com")
+    clear_enqueued_jobs
+    run = NightlyRun.create!
+    logger, Rails.logger = Rails.logger, ActiveSupport::Logger.new(log = StringIO.new)
+    Product.define_method(:alarm!) { raise ActiveRecord::StatementInvalid, "deadlock detected" if name == "shop"; super() }
+
+    error = assert_raises(NightlyRun::AlarmFailed) { NightlyJob.perform_now(run) }
+    perform_enqueued_jobs
+
+    assert_match "Product shop: ActiveRecord::StatementInvalid: deadlock detected", error.message
+    assert_match "Nightly run: alarm of Product shop failed", log.string
+    assert run.reload.evaluated_at
+    assert DailyCount.exists?(product: products(:shop), day: Date.current)
+    assert_empty products(:shop).alarmed_findings
+    assert_not_empty System.find_by!(name: "k3s").alarmed_findings
+    assert_equal [ [ "k3s@example.com" ] ], ActionMailer::Base.deliveries.map(&:to)
+  ensure
+    Product.remove_method(:alarm!) if Product.method_defined?(:alarm!, false)
+    Rails.logger = logger if logger
+  end
+
   test "an environment without a product alarms through its system, one of a product through the product" do
     redis = upload_image(digest("e"), image: REDIS, product: nil, sbom: "sbom.cdx.json")
     shared = report("shared", [ [ REDIS, digest("e") ] ])
