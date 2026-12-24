@@ -67,11 +67,14 @@ class SignInTest < ActionDispatch::IntegrationTest
     assert_redirected_to new_session_path
   end
 
-  test "signing out makes the browser drop the pages it keeps, so that Back shows none of them" do
-    sign_in_with_oidc
-    delete session_path
+  # With Turbo, Back after signing out stays in the page, where Turbo has dropped its snapshots and asks the server; a
+  # full navigation hands Back to the browser's back-forward cache (docs/security.md).
+  test "the account menu signs out with Turbo, not with a full navigation" do
+    sign_in_as users(:alice)
+    get root_path
 
-    assert_equal '"cache"', response.headers["Clear-Site-Data"]
+    sign_out = css_select("form[action='#{session_path}']").sole
+    assert_empty sign_out.xpath("ancestor-or-self::*[@data-turbo='false'] | .//*[@data-turbo='false']")
   end
 
   # Taken out of the login group in the identity provider, a user loses access at the latest when the session ends.

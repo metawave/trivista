@@ -14,4 +14,12 @@ class SecurityHeadersTest < ActionDispatch::IntegrationTest
     assert nonce.present?, policy
     assert_select "script[type=importmap][nonce=?]", nonce
   end
+
+  test "signed-in pages are kept out of the browser's caches, so that Back after signing out asks the server" do
+    sign_in_as users(:alice)
+    get root_path
+
+    assert_response :success
+    assert_equal "no-store", response.headers["Cache-Control"]
+  end
 end

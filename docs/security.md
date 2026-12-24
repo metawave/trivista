@@ -14,10 +14,11 @@ ASVS 5.0 Level 1, plus the Level 2 requirements below. Trivista is a small inter
 | V7.1.1, V7.3.2, V7.4.5 | Removal from the login group reaches Trivista only at the next sign-in, so sessions have to end |
 | V6.8.2, V9.2.2, V9.2.3, V10.1.2, V10.2.1, V10.5.1–V10.5.4 | Sign-in is OIDC only; `omniauth_openid_connect` covers them |
 | V13.2.4, V15.3.2 | Trivista calls NVD and the identity provider; the deployment allows nothing else |
+| V14.3.2 | Back after signing out must not show a signed-in page from the browser's caches; Rails' `no_store` does it in one line |
 | V15.1.3, V15.2.2 | The evaluation runs `trivy`, which takes seconds and hundreds of MB |
 | V16.5.1 | Errors must not leak internals; Rails' production defaults do it |
 
-The rest of Level 2 and Level 3 is out of the target, among them an inactivity timeout (V7.3.1), security event logging (V16.1–V16.4), `no-store` on every page (V14.3.2), `__Host-` cookies (V3.3.3), a key management policy (V11.1) and TLS inside the cluster (V12.3): they cost more than the risk they take away in a single-node, single-operator deployment. A later review can raise the target; then the areas below show where to start.
+The rest of Level 2 and Level 3 is out of the target, among them an inactivity timeout (V7.3.1), security event logging (V16.1–V16.4), `__Host-` cookies (V3.3.3), a key management policy (V11.1) and TLS inside the cluster (V12.3): they cost more than the risk they take away in a single-node, single-operator deployment. A later review can raise the target; then the areas below show where to start.
 
 ## Areas
 
@@ -31,7 +32,7 @@ Status: **Rails** (a default or generator output, unchanged), **App** (code of T
 | CSRF | V3.5.1, V3.5.3 | Rails | `protect_from_forgery` with the origin check; every change is a `POST`, `PATCH` or `DELETE`. The upload API takes no cookies |
 | Cookies | V3.3.1, V3.3.2, V3.3.4 | Rails, Accepted | `force_ssl` marks every cookie `Secure`; session cookies are `HttpOnly` and `SameSite=Lax`, which the identity provider's redirect back needs. No `__Host-` prefix: accepted |
 | Headers | V3.4.1–V3.4.6, V4.1.1 | Rails, Slice 8 | HSTS for two years with subdomains (`force_ssl`), no CORS headers, `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, content types with charset. New: a Content Security Policy with `default-src 'self'`, `object-src 'none'`, `base-uri 'none'`, `frame-ancestors 'none'` and a nonce per request for the importmap and Turbo's progress bar |
-| Client storage | V14.3.1, V14.3.3 | Slice 8, App | Signing out sends `Clear-Site-Data: "cache"`, so that Back shows no signed-in page from the browser's caches; Turbo clears its snapshots on the form submission. The browser keeps only the session cookies and the theme |
+| Client storage | V14.3.1–V14.3.3 | Slice 8, App | Every page answers `Cache-Control: no-store` (Rails' `no_store` in `ApplicationController`), so that after signing out Back shows no signed-in page from the browser's caches but asks the server, which answers with sign-in; signing out is a Turbo submission, which drops Turbo's snapshots. No `Clear-Site-Data`, see [Sessions](#sessions). The browser keeps only the session cookies and the theme |
 | Authorization | V8.1.1, V8.2.1, V8.2.2, V8.3.1, V15.3.1, V15.3.3 | App | Owner and visibility (ADR 0019): every read and change goes through `visible_to` or `manageable_by`, outside them `404`; the admin area answers `403` to others. Strong parameters (`params.expect`) on every action; the upload API answers only URLs, names and what to upload |
 | Upload tokens | V2.4.1, V6.3.1, V14.2.1 | App | ADR 0020: 24 base58 characters from `SecureRandom` (about 140 bit), stored as a SHA-256 digest, shown once on a `no-store` page, sent only in the `Authorization` header, with a mandatory expiry; revoking deletes it. Guessing one is out of reach, so nothing locks out a token |
 | Upload API: size and rate | V2.4.1, V5.1.1, V5.2.1, V15.2.2 | Slice 8, Deployment, Accepted | In front of Puma, Traefik answers `413` to a body over 20 MB on `/api` and over 1 MB elsewhere, and allows a client IP 10 requests a second with bursts of 100, on `/api` 3 at a time, then `429`. Puma answers `413` to a body over 20 MB before reading it (`config/puma.rb`, see [Upload size](#upload-size)); a token sends at most 600 uploads and environment reports an hour, all endpoints together, then `429` (Rails `rate_limit` in Solid Cache). The README names these limits |
@@ -52,7 +53,7 @@ Status: **Rails** (a default or generator output, unchanged), **App** (code of T
 
 A session ends:
 
-- at sign-out, which deletes it on the server and makes the browser drop its cached pages;
+- at sign-out, which deletes it on the server;
 - when the user signs in again in the same browser, so that a stolen session cookie does not outlive the sign-in;
 - 48 hours after the sign-in, also while in use (`Session::LIFETIME`);
 - when an admin ends all sessions of the user.
@@ -60,6 +61,8 @@ A session ends:
 Trivista learns about group membership only from the claims at sign-in (ADR 0017). Whoever the identity provider takes out of the login group or a group therefore keeps the access of their last sign-in until the session ends, at most 48 hours; an admin who ends their sessions cuts it at once. The lifetime bounds that time, and it is the identity provider's (Pocket ID's `SESSION_DURATION` of 2880 minutes in `metawave/server`), so Trivista keeps no number of its own and a user signs in at most once every two days. Trivista sends no `max_age`: signing in while the identity provider's session lasts takes one click, and a passkey once it has ended. That lifetime is set in Pocket ID, not in Trivista (V7.6.1, see [Proposals](#proposals-for-the-deployment)).
 
 There is no inactivity timeout (V7.3.1, accepted). It would not shorten how long a removal keeps working, which the lifetime bounds, and signing in again after every idle hour cost more than it protected. NIST SP 800-63B-4 asks at AAL2 for reauthentication after at most 24 hours and after an hour of inactivity; Trivista departs from both for these reasons (V7.1.1). A user may have one session per browser, without limit (V7.1.2).
+
+After signing out, Back shows no signed-in page (V14.3.1): every page answers `Cache-Control: no-store` (V14.3.2), so the browser keeps signed-in pages neither in its HTTP cache nor in its back-forward cache, and Back asks the server, which redirects to sign-in. Rails' default `private, must-revalidate, max-age=0` is not enough: in Chrome 159, Back into a page loaded by a full navigation before the sign-out showed it from the HTTP cache without asking the server. The account menu signs out with Turbo, and a test keeps it so: Turbo drops its snapshots on the form submission, and Back within the page asks the server, whereas a sign-out as a full navigation left the signed-in page in Chrome's back-forward cache. The review first had signing out send `Clear-Site-Data: "cache"` instead: Chrome held the sign-out for about 32 seconds while it cleared its whole cache, and the header did not clear the back-forward cache. The price of `no-store` is that Back and Forward load every page from the server again.
 
 ## Upload size
 

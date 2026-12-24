@@ -5,14 +5,13 @@ class UploadTokensController < ApplicationController
   end
 
   # The owner is the user or one of the user's groups; any other group leaves it empty and the token invalid. Shows
-  # the plain text once, on this response, which is kept out of caches; the form is sent without Turbo, which expects
-  # a redirect.
+  # the plain text once, on this response, which like every page is kept out of caches; the form is sent without
+  # Turbo, which expects a redirect.
   def create
     attributes = params.expect(upload_token: %i[ description owner_group expires_on ])
     @upload_token = UploadToken.new(description: attributes[:description], expires_on: attributes[:expires_on],
       owner: Current.user.owner_for(attributes[:owner_group].presence), creator: Current.user)
     if @upload_token.save
-      no_store
       render :created
     else
       render :index, status: :unprocessable_content
