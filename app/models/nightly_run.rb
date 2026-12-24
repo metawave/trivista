@@ -42,10 +42,12 @@ class NightlyRun < ApplicationRecord
     end
   end
 
-  # The evaluations run one at a time in the order they came, so the run's job, enqueued behind them, finishes it
-  # once they are through (NightlyJob).
+  # The evaluations run one at a time, by priority and then in the order they came: the run's, behind those of
+  # uploads, and the run's job, enqueued behind them with their priority, finishes it once they are through (NightlyJob).
   def evaluate_later
-    Evaluation.find_in_batches { |batch| ActiveJob.perform_all_later(batch.map { EvaluationJob.new(it, nightly: true) }) }
+    Evaluation.find_in_batches do |batch|
+      ActiveJob.perform_all_later(batch.map { EvaluationJob.new(it, nightly: true).tap { it.priority = NightlyJob.priority } })
+    end
     NightlyJob.perform_later(self)
   end
 

@@ -39,17 +39,22 @@ class NightlyRunTest < ActiveSupport::TestCase
     Environment.define_singleton_method(:delete_expired, deletion) if deletion
   end
 
-  # Solid Queue releases the jobs blocked on one concurrency key in the order they came.
-  test "the run finishes behind its evaluations in the queue that runs one at a time" do
+  # Solid Queue releases the jobs blocked on one concurrency key by priority, then in the order they came: an upload's
+  # evaluation goes before those of the nightly run, which finishes behind them.
+  test "the run finishes behind its evaluations in the queue that runs one at a time, uploads go first" do
     upload(sha("a"))
     upload(sha("b"), branch: "feature", sbom: "sbom-updated.cdx.json")
     adapters = [ EvaluationJob, NightlyJob ].to_h { [ it, it.queue_adapter ] }
     adapters.each_key { it.queue_adapter = :solid_queue }
 
     NightlyRun.start!
+    nightly = SolidQueue::Job.ids
+    upload(sha("c"), branch: "other", sbom: "sbom-debian.cdx.json")
 
     assert_equal [ "EvaluationJob" ], SolidQueue::ReadyExecution.all.map { it.job.class_name }
-    assert_equal %w[EvaluationJob NightlyJob], SolidQueue::BlockedExecution.ordered.map { it.job.class_name }
+    assert_equal [ "EvaluationJob of the upload", "EvaluationJob", "NightlyJob" ],
+      SolidQueue::BlockedExecution.ordered.map { nightly.include?(it.job_id) ? it.job.class_name : "EvaluationJob of the upload" }
+        .chunk_while { |job, next_job| job == next_job }.map(&:first)
     assert_equal [ EvaluationJob.new(Evaluation.first).concurrency_key ], SolidQueue::BlockedExecution.distinct.pluck(:concurrency_key)
   ensure
     adapters&.each { |job, adapter| job.queue_adapter = adapter }

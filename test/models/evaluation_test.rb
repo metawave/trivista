@@ -77,6 +77,7 @@ class EvaluationTest < ActiveSupport::TestCase
   test "one evaluation runs at a time" do
     assert_equal [ "Evaluation/trivy", 1 ], [ EvaluationJob.new(Evaluation.new).concurrency_key, EvaluationJob.concurrency_limit ]
     assert_equal "Evaluation/trivy", NightlyJob.new.concurrency_key, "the nightly run shares the queue"
+    assert [ EvaluationJob, NightlyJob ].all? { it.concurrency_duration >= 1.hour }, "a trivy run that downloads its database holds it"
   end
 
   # ADR 0013: production lets Trivy update its vulnerability database during an evaluation once it is due;
