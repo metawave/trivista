@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_24_180000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_24_190000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -235,14 +235,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_24_180000) do
     t.index ["owner_id", "digest"], name: "index_scans_on_owner_id_and_digest", unique: true
   end
 
-  create_table "service_accounts", force: :cascade do |t|
-    t.bigint "owner_id", null: false
-    t.string "name", null: false
-    t.datetime "created_at", null: false
-    t.datetime "updated_at", null: false
-    t.index ["owner_id", "name"], name: "index_service_accounts_on_owner_id_and_name", unique: true
-  end
-
   create_table "sessions", force: :cascade do |t|
     t.bigint "user_id", null: false
     t.string "ip_address"
@@ -429,15 +421,16 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_24_180000) do
   end
 
   create_table "upload_tokens", force: :cascade do |t|
-    t.bigint "service_account_id", null: false
     t.bigint "creator_id", null: false
     t.string "token_digest", null: false
     t.date "expires_on", null: false
     t.datetime "last_used_at"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.bigint "owner_id", null: false
+    t.string "description", null: false
     t.index ["creator_id"], name: "index_upload_tokens_on_creator_id"
-    t.index ["service_account_id"], name: "index_upload_tokens_on_service_account_id"
+    t.index ["owner_id"], name: "index_upload_tokens_on_owner_id"
     t.index ["token_digest"], name: "index_upload_tokens_on_token_digest", unique: true
   end
 
@@ -483,7 +476,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_24_180000) do
   add_foreign_key "repos", "branches", column: "default_branch_id", on_delete: :nullify
   add_foreign_key "repos", "products", on_delete: :cascade
   add_foreign_key "scans", "owners"
-  add_foreign_key "service_accounts", "owners"
   add_foreign_key "sessions", "users"
   add_foreign_key "solid_queue_batch_executions", "solid_queue_batches", column: "batch_id", on_delete: :cascade
   add_foreign_key "solid_queue_batch_executions", "solid_queue_jobs", column: "job_id", on_delete: :cascade
@@ -494,6 +486,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_24_180000) do
   add_foreign_key "solid_queue_recurring_executions", "solid_queue_jobs", column: "job_id", on_delete: :cascade
   add_foreign_key "solid_queue_scheduled_executions", "solid_queue_jobs", column: "job_id", on_delete: :cascade
   add_foreign_key "systems", "owners"
-  add_foreign_key "upload_tokens", "service_accounts"
+  add_foreign_key "upload_tokens", "owners"
   add_foreign_key "upload_tokens", "users", column: "creator_id"
 end

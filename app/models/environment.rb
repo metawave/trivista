@@ -44,18 +44,18 @@ class Environment < ApplicationRecord
   end
 
   # An environment report (README: Environment reports). System and environment are found or created in the
-  # namespace of the service account's owner, and only a product of that owner is found (ADR 0012, ADR 0020). The
-  # system's lock serializes the reports of its environments, so that an environment comes into being once and each
-  # report replaces the one before as a whole. The image versions it finds running are seen now, for inactive images
+  # namespace of the token's owner, and only a product of that owner is found (ADR 0012, ADR 0020). The system's
+  # lock serializes the reports of its environments, so that an environment comes into being once and each report
+  # replaces the one before as a whole. The image versions it finds running are seen now, for inactive images
   # (ADR 0015).
-  def self.report!(service_account:, system:, environment:, images:, product: nil)
-    owner = service_account.owner
+  def self.report!(upload_token:, system:, environment:, images:, product: nil)
+    owner = upload_token.owner
 
     transaction do
       system = owner.find_or_create_system!(system)
       system.with_lock do
         environment = system.environments.find_or_initialize_by(name: environment)
-        environment.update!(reported_at: Time.current, reported_by: service_account.name, reported_product_name: product,
+        environment.update!(reported_at: Time.current, reported_by: upload_token.description, reported_product_name: product,
           reported_product: (owner.products.find_by(name: product) if product))
         ReportedImageVersion.where(environment:).delete_all
         images.map { |image_name, digest| ReportedImageVersion.new(environment:, image_name:, digest:) }.uniq(&:digest).each(&:save!)

@@ -1,4 +1,4 @@
-# The user or group that products, systems and service accounts belong to (ADR 0019); it comes into being with the
+# The user or group that products, systems and upload tokens belong to (ADR 0019); it comes into being with the
 # first thing it owns.
 class Owner < ApplicationRecord
   belongs_to :user, optional: true
@@ -6,7 +6,7 @@ class Owner < ApplicationRecord
   has_many :systems
   # Third-party images that reporters upload without a product (ADR 0014); the images of a product belong to it.
   has_many :images_without_product, class_name: "Image"
-  has_many :service_accounts
+  has_many :upload_tokens
   has_many :inventories
   has_many :scans
 
@@ -17,7 +17,7 @@ class Owner < ApplicationRecord
     user ? user.name || user.sub : group_name
   end
 
-  # Only CI uploads create products, in the namespace of the token's service account owner (ADR 0012, ADR 0020). A
+  # Only CI uploads create products, in the namespace of the token's owner (ADR 0012, ADR 0020). A
   # user's product starts visible to the user only, a group's to the group. Parallel first uploads race for the name;
   # the unique index lets one create it and the others find it.
   def find_or_create_product!(name)

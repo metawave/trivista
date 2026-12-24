@@ -7,7 +7,7 @@ class SystemsTest < ActionDispatch::IntegrationTest
 
   test "the list shows the visible systems with their owner" do
     report("shop-prod", product: "shop")
-    report("lab", system: "alice-host", service_account: service_accounts(:alice_ci))
+    report("lab", system: "alice-host", upload_token: upload_tokens(:alice_ci))
     sign_in_as users(:dave)
 
     get systems_path
@@ -22,7 +22,9 @@ class SystemsTest < ActionDispatch::IntegrationTest
 
     sign_in_as users(:bob)
     get systems_path
-    assert_select ".empty", text: /No Systems yet/
+    assert_select ".empty", text: /No Systems yet/ do
+      assert_select "a[href=?]", upload_tokens_path, text: "Create an Upload Token"
+    end
   end
 
   test "a hidden system and its environments answer not found" do
@@ -130,7 +132,7 @@ class SystemsTest < ActionDispatch::IntegrationTest
   end
 
   test "settings of a system answer not found to anyone but its managers" do
-    system = report("lab", system: "alice-host", service_account: service_accounts(:alice_ci)).system
+    system = report("lab", system: "alice-host", upload_token: upload_tokens(:alice_ci)).system
     sign_in_as users(:dave)
 
     get edit_system_path(system)

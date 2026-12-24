@@ -6,7 +6,7 @@ class EnvironmentTest < ActiveSupport::TestCase
   # ADR 0015: of each environment only the latest environment report is kept.
   test "a report replaces the one before as a whole" do
     report("prod", [ [ WEB, digest("a") ], [ WEB, digest("b") ] ], product: "shop")
-    environment = report("prod", [ [ WEB, digest("c") ] ], service_account: service_accounts(:shop_ci))
+    environment = report("prod", [ [ WEB, digest("c") ] ], upload_token: upload_tokens(:shop_ci))
 
     assert_equal [ digest("c") ], environment.reported_image_versions.pluck(:digest)
     assert_equal 1, ReportedImageVersion.count
@@ -62,7 +62,7 @@ class EnvironmentTest < ActiveSupport::TestCase
     built = upload_image(digest("a"), commit: sha("a"))
     owners_redis = upload_image(digest("b"), image: "docker.io/library/redis", product: nil)
     products_redis = upload_image(digest("b"), image: "docker.io/library/redis")
-    upload_image(digest("c"), image: "docker.io/library/postgres", product: nil, service_account: service_accounts(:alice_ci))
+    upload_image(digest("c"), image: "docker.io/library/postgres", product: nil, upload_token: upload_tokens(:alice_ci))
     upload_image(digest("d"), image: "registry.example.com/docs/site", product: "docs")
     images = [ [ WEB, digest("a") ], [ "redis", digest("b") ], [ "postgres", digest("c") ], [ "site", digest("d") ] ]
 

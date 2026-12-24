@@ -29,7 +29,7 @@ class ApiImageVersionsTest < ActionDispatch::IntegrationTest
     assert version.values_at(:scan_id, :evaluation_id).all?
   end
 
-  # ADR 0014: reporters upload third-party images without a product, at the owner of the token's service account.
+  # ADR 0014: reporters upload third-party images without a product, at the owner of the token.
   test "a third-party image needs no product; an image built from a commit does" do
     assert_no_difference "Product.count" do
       post api_image_versions_path, params: fields(product: "", image: "docker.io/library/redis", sbom: file("sbom-alpine.cdx.json")), headers: token

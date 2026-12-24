@@ -10,7 +10,7 @@ class Api::EnvironmentReportsController < Api::BaseController
       raise ActionController::BadRequest, "images is a list of objects with image and digest"
     end
 
-    environment = Environment.report!(service_account: @upload_token.service_account, system:, environment:,
+    environment = Environment.report!(upload_token: @upload_token, system:, environment:,
       product: optional_name(:product), images: images.map { it.expect(:image, :digest) })
     reported = environment.reported_image_versions.with_image_version.preload(image_version: [ :image, :evaluation ]).order(:id)
     render status: environment.previously_new_record? ? :created : :ok, json: {

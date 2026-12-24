@@ -49,7 +49,7 @@ An **Image** at one digest; can have an **Inventory** and a **Scan**. If built f
 _Avoid_: Tag, Build, Release
 
 **Third-party Image**:
-An **Image** that is not built from a **Repo** of the **Product**, such as Postgres or Redis. One that a **Reporter** uploads without a **Product** belongs to the **Owner** of its **Service Account**, and counts for every **Environment** of that **Owner** that runs it.
+An **Image** that is not built from a **Repo** of the **Product**, such as Postgres or Redis. One that a **Reporter** uploads without a **Product** belongs to the **Owner** of its **Upload Token**, and counts for every **Environment** of that **Owner** that runs it.
 _Avoid_: Foreign image, External image
 
 **System**:
@@ -65,7 +65,7 @@ The list of **Image Versions** running in an **Environment** at one point in tim
 _Avoid_: Runtime report, Snapshot, Deployment report, Inventory
 
 **Reporter**:
-Whatever sends **Environment Reports**: a job in the **System**, a script on the host or a deploy step in CI.
+Whatever sends **Environment Reports** with an **Upload Token**: a job in the **System**, a script on the host or a deploy step in CI. The **Systems** it reports belong to the **Owner** of the token.
 _Avoid_: Agent, Collector
 
 **Running State**:
@@ -169,21 +169,17 @@ A group a **User** belongs to according to the identity provider, if its name ca
 _Avoid_: Team, Role
 
 **Owner**:
-The **User** or **Group** that a **Product**, **System** or **Service Account** belongs to, and the **Third-party Images** its **Reporters** upload without a **Product**.
+The **User** or **Group** that a **Product**, **System** or **Upload Token** belongs to. Uploads with its **Upload Tokens** create **Products** and **Systems** at it, and the **Third-party Images** they upload without a **Product** belong to it.
 _Avoid_: Creator, Maintainer
 
 **Admin**:
-A **User** who sees and manages every **Product**, **System**, **Service Account** and **User**.
+A **User** who sees and manages every **Product**, **System**, **Upload Token** and **User**.
 _Avoid_: Superuser, Root
 
 **Visibility**:
 Who may see a **Product** or **System**: the **Owner** **User**, a **Group** or all **Users**.
 _Avoid_: Permission, Access level
 
-**Service Account**:
-An identity of an **Owner** that cannot sign in and holds **Upload Tokens**; CI and **Reporters** upload with it.
-_Avoid_: Bot, Technical user
-
 **Upload Token**:
-A secret of a **Service Account** that only allows uploading **SBOMs**, **Scans** and **Environment Reports**.
-_Avoid_: API key, PAT
+A secret of an **Owner** with which CI and **Reporters** upload **SBOMs**, **Scans** and **Environment Reports** into the **Owner**'s namespace, and nothing else. Its description names who uploads with it; every upload keeps it as text, also once the token is revoked.
+_Avoid_: API key, PAT, Bot, Technical user

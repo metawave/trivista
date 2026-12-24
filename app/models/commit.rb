@@ -36,11 +36,11 @@ class Commit < ApplicationRecord
   end
 
   # An upload of CI (README: Upload API). Product, repo and branch are found or created in the namespace of the
-  # service account's owner (ADR 0012, ADR 0020). The repo's lock serializes the uploads to a repo, so that the
-  # predecessor is the tip from before.
-  def self.upload!(service_account:, product:, repo:, branch:, sha:, sbom: nil, ignore: nil, scan: nil)
+  # token's owner (ADR 0012, ADR 0020). The repo's lock serializes the uploads to a repo, so that the predecessor is
+  # the tip from before.
+  def self.upload!(upload_token:, product:, repo:, branch:, sha:, sbom: nil, ignore: nil, scan: nil)
     files = read_files(sbom:, ignore:, scan:)
-    owner = service_account.owner
+    owner = upload_token.owner
 
     transaction do
       repo = owner.find_or_create_product!(product).find_or_create_repo!(repo)
@@ -50,7 +50,7 @@ class Commit < ApplicationRecord
         branch = repo.find_or_create_branch!(branch).tap { it.touch(:last_uploaded_at) }
         commit = repo.commits.find_or_initialize_by(sha:)
         commit.land_on(branch) unless commit.branch == branch
-        commit.store_files!(owner, uploaded_by: service_account.name, **files)
+        commit.store_files!(owner, uploaded_by: upload_token.description, **files)
         commit
       end
     end

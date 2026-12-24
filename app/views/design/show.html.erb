@@ -224,21 +224,22 @@
     <header class="panel__head"><h2 id="controls-h">Controls and forms</h2><p>Every field has a visible label; filters are links</p></header>
     <div class="panel__body form">
       <div class="line">
-        <button type="button" class="btn btn--primary"><%= icon(:plus) %>New Service Account</button>
+        <button type="button" class="btn btn--primary">Create Upload Token</button>
         <button type="button" class="btn">Settings</button>
         <button type="button" class="btn btn--small">End sessions</button>
         <span class="tag">Default Branch</span><span class="tag">Admin</span><span class="tag">Third-party</span><%= group_chip("trivista-users") %>
       </div>
+      <div class="field">
+        <label for="design_description">Description</label>
+        <input type="text" id="design_description" value="CI of shop-web">
+        <span class="field__hint">Pages name it as who uploaded.</span>
+      </div>
+      <div class="field">
+        <label for="design_owner">Owner</label>
+        <select id="design_owner" class="mono"><option>Me (Alice)</option><option>trivista-team-a</option></select>
+        <span class="field__hint">Its uploads go into the Products and Systems of this Owner.</span>
+      </div>
       <div class="form-row">
-        <div class="field">
-          <label for="design_name">Name</label>
-          <input type="text" id="design_name" class="mono" value="shop-ci">
-        </div>
-        <div class="field">
-          <label for="design_owner">Owner</label>
-          <select id="design_owner" class="mono"><option>Me (Alice)</option><option>trivista-team-a</option></select>
-          <span class="field__hint">Products created by its uploads belong to this Owner.</span>
-        </div>
         <div class="field">
           <label for="design_expires_on">Expires on</label>
           <input type="date" id="design_expires_on" class="mono" value="2027-03-31">

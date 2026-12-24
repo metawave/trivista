@@ -3,9 +3,9 @@ require "test_helper"
 class CommitTest < ActiveSupport::TestCase
   include ActiveJob::TestHelper
 
-  # Products come only from CI uploads, in the namespace of the token's service account owner (ADR 0012, ADR 0020).
-  test "an upload creates product, repo and branch at the service account's owner" do
-    commit = upload(sha("a"), product: "tools", service_account: service_accounts(:shop_ci))
+  # Products come only from CI uploads, in the namespace of the token's owner (ADR 0012, ADR 0020).
+  test "an upload creates product, repo and branch at the token's owner" do
+    commit = upload(sha("a"), product: "tools", upload_token: upload_tokens(:shop_ci))
 
     assert_equal owners(:team_a), commit.repo.product.owner
     assert_equal [ "tools", "web", "main" ], [ commit.repo.product.name, commit.repo.name, commit.branch.name ]
@@ -77,7 +77,7 @@ class CommitTest < ActiveSupport::TestCase
     first = upload(sha("a"))
     second = upload(sha("b"), branch: "feature", ignore: "trivyignore.yaml")
     other = upload(sha("c"), sbom: "sbom-updated.cdx.json")
-    foreign = upload(sha("a"), service_account: service_accounts(:alice_ci))
+    foreign = upload(sha("a"), upload_token: upload_tokens(:alice_ci))
 
     assert_equal first.inventory, second.inventory
     assert_not_equal first.evaluation, second.evaluation, "other ignore rules evaluate apart"
@@ -101,7 +101,7 @@ class CommitTest < ActiveSupport::TestCase
 
     assert_no_difference %w[Product.count Commit.count Scan.count] do
       error = assert_raises(Trivy::UnsupportedFile) do
-        Commit.upload!(service_account: service_accounts(:shop_ci), product: "new", repo: "web", branch: "main", sha: sha("a"), scan: report.to_json)
+        Commit.upload!(upload_token: upload_tokens(:shop_ci), product: "new", repo: "web", branch: "main", sha: sha("a"), scan: report.to_json)
       end
       assert_match "--scanners misconfig,secret", error.message
     end
@@ -192,7 +192,7 @@ class CommitTest < ActiveSupport::TestCase
     ignore = "# sentinel-in-ignore-file\n" + file_fixture("trivy/trivyignore.yaml").read
     assert sentinels.all? { (sbom + scan + ignore).include?(it) }
 
-    commit = Commit.upload!(service_account: service_accounts(:shop_ci), product: "shop", repo: "web", branch: "main", sha: sha("a"), sbom:, scan:, ignore:)
+    commit = Commit.upload!(upload_token: upload_tokens(:shop_ci), product: "shop", repo: "web", branch: "main", sha: sha("a"), sbom:, scan:, ignore:)
     commit.evaluation.evaluate!
 
     connection = ActiveRecord::Base.connection

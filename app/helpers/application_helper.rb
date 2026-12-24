@@ -7,7 +7,6 @@ module ApplicationHelper
     clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
     chevron: '<path d="M9 6l6 6-6 6"/>',
     contrast: '<circle cx="12" cy="12" r="9"/><path class="fill" d="M12 3a9 9 0 0 1 0 18z"/>',
-    plus: '<path d="M12 5v14"/><path d="M5 12h14"/>',
     sign_in: '<path d="M14 4h5a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-5"/><path d="M10 16l4-4-4-4"/><path d="M14 12H4"/>'
   }.transform_values(&:html_safe).freeze
 

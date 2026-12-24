@@ -1,7 +1,7 @@
 require "test_helper"
 
 class OwnerTest < ActiveSupport::TestCase
-  # Products come only from CI uploads, in the namespace of the token's service account owner (ADR 0012, ADR 0020).
+  # Products come only from CI uploads, in the namespace of the token's owner (ADR 0012, ADR 0020).
   test "the first upload naming a product creates it at the owner" do
     product = owners(:team_a).find_or_create_product!("checkout")
 

@@ -31,17 +31,17 @@ class ImageVersion < ApplicationRecord
   scope :latest_per_image, -> { select("DISTINCT ON (image_versions.image_id) image_versions.*").order(:image_id, uploaded_at: :desc, id: :desc) }
 
   # An upload of CI or a reporter (README: Upload API). Product, image and the repo of the commit are found or created
-  # in the namespace of the service account's owner (ADR 0012, ADR 0020); a third-party image uploaded without a
-  # product belongs to that owner (ADR 0014). A commit not uploaded yet comes into being without a branch, under the
-  # repo's lock that commit uploads take too; its own upload lands it on its branch later, so the image version keeps
-  # the name of the branch or Git Tag it was built from itself. The first upload that names a commit says where the
+  # in the namespace of the token's owner (ADR 0012, ADR 0020); a third-party image uploaded without a product
+  # belongs to that owner (ADR 0014). A commit not uploaded yet comes into being without a branch, under the repo's
+  # lock that commit uploads take too; its own upload lands it on its branch later, so the image version keeps the
+  # name of the branch or Git Tag it was built from itself. The first upload that names a commit says where the
   # image was built from, also after a reporter's scan of it; a later tag of it retags a build.
   #
   # A digest is one image version among the images of a product, and one among the owner's images without a product,
   # so that a reported digest finds one (ReportedImageVersion): an upload of a digest stored under another image name
   # adds to that image version. The lock of the product, or of the owner, serializes the uploads there, so that a
   # digest is stored once and the predecessor is the image version from before.
-  def self.upload!(service_account:, image:, digest:, product: nil, repo: nil, commit: nil, branch: nil, tag: nil, sbom: nil, ignore: nil, scan: nil)
+  def self.upload!(upload_token:, image:, digest:, product: nil, repo: nil, commit: nil, branch: nil, tag: nil, sbom: nil, ignore: nil, scan: nil)
     # Checked on every upload, also where the image version keeps the commit an upload named before.
     unless repo ? [ branch, tag ].compact.one? : branch.nil? && tag.nil?
       raise ArgumentError, "an image built from a commit names its branch or its Git Tag, one of them; a third-party image neither"
@@ -49,7 +49,7 @@ class ImageVersion < ApplicationRecord
     raise ArgumentError, "an image built from a commit names its product" if repo && product.nil?
 
     files = read_files(sbom:, ignore:, scan:)
-    owner = service_account.owner
+    owner = upload_token.owner
 
     transaction do
       product = owner.find_or_create_product!(product) if product
@@ -65,7 +65,7 @@ class ImageVersion < ApplicationRecord
         unless version.commit
           version.assign_attributes(commit: (product.find_or_create_repo!(repo).find_or_create_commit!(commit) if repo), branch_name: branch, git_tag: tag)
         end
-        version.store_files!(owner, uploaded_by: service_account.name, **files)
+        version.store_files!(owner, uploaded_by: upload_token.description, **files)
         version
       end
     end

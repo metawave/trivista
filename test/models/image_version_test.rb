@@ -3,8 +3,8 @@ require "test_helper"
 class ImageVersionTest < ActiveSupport::TestCase
   include ActiveJob::TestHelper
 
-  # Products come only from CI uploads, in the namespace of the token's service account owner (ADR 0012, ADR 0020).
-  test "an upload creates product and image at the service account's owner" do
+  # Products come only from CI uploads, in the namespace of the token's owner (ADR 0012, ADR 0020).
+  test "an upload creates product and image at the token's owner" do
     version = upload_image(digest("a"), product: "tools")
 
     assert_equal owners(:team_a), version.image.product.owner
@@ -35,8 +35,8 @@ class ImageVersionTest < ActiveSupport::TestCase
     assert_raises(ActiveRecord::RecordInvalid) { upload_image("a" * 64) }
   end
 
-  # ADR 0014: a reporter uploads third-party images without a product; they belong to the owner of its service account.
-  test "a third-party image uploaded without a product belongs to the service account's owner" do
+  # ADR 0014: a reporter uploads third-party images without a product; they belong to the owner of its token.
+  test "a third-party image uploaded without a product belongs to the token's owner" do
     version = assert_no_difference("Product.count") { upload_image(digest("a"), image: "docker.io/library/redis:7", product: nil) }
 
     assert_equal [ nil, owners(:team_a), "docker.io/library/redis" ], [ version.image.product, version.image.owner, version.image.name ]
@@ -49,7 +49,7 @@ class ImageVersionTest < ActiveSupport::TestCase
   test "a digest is one image version within a product, and one within the owner's images without a product" do
     shop = upload_image(digest("a"), image: "docker.io/library/redis", sbom: nil, scan: "scan-image.json")
     owners = upload_image(digest("a"), image: "docker.io/library/redis", product: nil)
-    alices = upload_image(digest("a"), image: "docker.io/library/redis", product: nil, service_account: service_accounts(:alice_ci))
+    alices = upload_image(digest("a"), image: "docker.io/library/redis", product: nil, upload_token: upload_tokens(:alice_ci))
 
     assert_equal 3, [ shop, owners, alices ].uniq.size
     assert_no_difference %w[Image.count ImageVersion.count] do
@@ -147,7 +147,7 @@ class ImageVersionTest < ActiveSupport::TestCase
     first = upload_image(digest("a"), scan: "scan-image.json")
     rebuilt = upload_image(digest("b"), scan: "scan-image.json")
     same_as_source = upload_image(digest("c"), sbom: "sbom.cdx.json", scan: "scan.json")
-    foreign = upload_image(digest("a"), service_account: service_accounts(:alice_ci))
+    foreign = upload_image(digest("a"), upload_token: upload_tokens(:alice_ci))
 
     assert_equal first.inventory, rebuilt.inventory
     assert_equal first.scan, rebuilt.scan
@@ -163,7 +163,7 @@ class ImageVersionTest < ActiveSupport::TestCase
 
     assert_no_difference %w[Product.count Image.count ImageVersion.count Scan.count] do
       assert_raises(Trivy::UnsupportedFile) do
-        ImageVersion.upload!(service_account: service_accounts(:shop_ci), product: "new", image: "app", digest: digest("a"), scan: report.to_json)
+        ImageVersion.upload!(upload_token: upload_tokens(:shop_ci), product: "new", image: "app", digest: digest("a"), scan: report.to_json)
       end
     end
   end
@@ -257,7 +257,7 @@ class ImageVersionTest < ActiveSupport::TestCase
     files = { sbom: sbom.to_json, scan: scan.to_json, ignore: }
     assert sentinels.all? { |sentinel| files.values.join.include?(sentinel) }
 
-    version = ImageVersion.upload!(service_account: service_accounts(:shop_ci), product: "shop", image: "app", digest: digest("a"), **files)
+    version = ImageVersion.upload!(upload_token: upload_tokens(:shop_ci), product: "shop", image: "app", digest: digest("a"), **files)
     version.evaluation.evaluate!
 
     connection = ActiveRecord::Base.connection

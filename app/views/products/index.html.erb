@@ -66,10 +66,9 @@
     <% else %>
       <div class="empty">
         <strong>No Products yet</strong>
-        <span>CI creates a Product with its first upload, owned by the Owner of its Service Account:</span>
+        <span>CI creates a Product with its first upload, owned by the Owner of its Upload Token:</span>
         <ol>
-          <li><%= link_to "Create a Service Account", new_service_account_path %> for the Owner of the Product.</li>
-          <li>Create an Upload Token on its page.</li>
+          <li><%= link_to "Create an Upload Token", upload_tokens_path %> for the Owner of the Product.</li>
           <li>Add the upload to CI: <code>POST /api/commits</code> with the SBOM and the Scan of each Commit, <code>POST /api/image_versions</code> with those of each Image it builds (README, Upload API).</li>
         </ol>
       </div>

@@ -27,12 +27,12 @@ class CommitsTest < ActionDispatch::IntegrationTest
     assert_select "td[data-label=Location]", text: /log4j-core 2.14.1/
   end
 
-  # ADR 0020: uploads keep who sent them as text, which outlasts the sender.
-  test "the pages name who uploaded and reported, also once the sender is gone" do
+  # ADR 0020: uploads keep the token's description as text, which outlasts the token.
+  test "the pages name who uploaded and reported, also once the token is revoked" do
     commit = upload(sha("a"))
     version = upload_image(digest("a"), commit: sha("a"))
     environment = report("shop-prod", [ [ "registry.example.com/shop/web", digest("a") ] ])
-    service_accounts(:shop_ci).destroy!
+    upload_tokens(:shop_ci).destroy!
     sign_in_as users(:dave)
 
     { commit_path(commit) => "Uploaded", image_version_path(version) => "Uploaded", environment_path(environment) => "Reported" }.each do |path, verb|

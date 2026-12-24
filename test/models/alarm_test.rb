@@ -49,7 +49,7 @@ class AlarmTest < ActiveSupport::TestCase
   test "a known exploited finding alarms also where an ignore rule covers it, an ignored CRITICAL does not" do
     ignore = { vulnerabilities: [ { id: LOG4SHELL, statement: "not reachable" } ] }.deep_stringify_keys.to_yaml
     perform_enqueued_jobs do
-      Commit.upload!(service_account: service_accounts(:shop_ci), product: "shop", repo: "web", branch: "main", sha: sha("a"),
+      Commit.upload!(upload_token: upload_tokens(:shop_ci), product: "shop", repo: "web", branch: "main", sha: sha("a"),
         sbom: file_fixture("trivy/sbom.cdx.json").read, ignore:)
     end
     assert_empty products(:shop).alarmed_findings.where(identifier: LOG4SHELL)
