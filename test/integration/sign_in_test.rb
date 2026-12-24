@@ -68,7 +68,7 @@ class SignInTest < ActionDispatch::IntegrationTest
   end
 
   # With Turbo, Back after signing out stays in the page, where Turbo has dropped its snapshots and asks the server; a
-  # full navigation hands Back to the browser's back-forward cache (docs/security.md).
+  # full navigation leaves Back to the browser's back-forward cache (docs/security.md).
   test "the account menu signs out with Turbo, not with a full navigation" do
     sign_in_as users(:alice)
     get root_path
