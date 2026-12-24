@@ -263,7 +263,7 @@ class ProductsTest < ActionDispatch::IntegrationTest
     assert_select "#{panel} > .scroll tr", text: /CVE-2021-23337/, count: 1
     assert_select "#{panel} > .scroll tr", text: /GPL-3.0-only/ do
       assert_select "details.disclosure summary", text: "restricted · 1 Package"
-      assert_select "details.disclosure li", text: /gpl-lib package-lock.json · Image Version web@aaaaaaaaaaaa; Commit aaaaaaaaaaaa in web/
+      assert_select "details.disclosure li", text: /gpl-lib package-lock.json\s*Image Version web@aaaaaaaaaaaa; Commit aaaaaaaaaaaa in web/
     end
     assert_select "#{panel} > details.disclosure > summary", text: "3 ignored Findings with their Ignore Rule"
     assert_select "#{panel} > details.disclosure tr.is-ignored", text: /CVE-2021-23337.*Ignore Rule: lodash templates are not used.*Image Version worker@bbbbbbbbbbbb/m

@@ -185,7 +185,7 @@
             <%= table_cell kind, class: "small" %>
             <%= table_cell class: "wrap" do %>
               <% if kind == "license" %>
-                <details class="disclosure"><summary>restricted · <%= packages.size %> Packages</summary><ul><% packages.each do |package| %><li><span class="mono"><%= package %></span> <span class="small muted">package-lock.json</span> · Commit <%= commit %></li><% end %></ul></details>
+                <details class="disclosure"><summary>restricted · <%= packages.size %> Packages</summary><ul><% packages.each do |package| %><li><span class="mono"><%= package %></span> <span class="small muted">package-lock.json</span><div class="small">Commit <%= commit %></div></li><% end %></ul></details>
               <% else %>
                 <% packages.each do |package, target| %><div><span class="mono"><%= package %></span> <span class="small muted"><%= target %></span></div><% end %>
               <% end %>

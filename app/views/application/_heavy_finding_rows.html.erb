@@ -12,7 +12,7 @@
             <summary><%= finding.title %> · <%= pluralize(packages.size, "Package") %></summary>
             <ul>
               <% packages.each do |(name, target), findings| %>
-                <li><span class="mono"><%= name %></span> <span class="small muted"><%= target %></span> · <%= finding_places(findings, **places) %></li>
+                <li><span class="mono"><%= name %></span> <span class="small muted"><%= target %></span><div class="small"><%= finding_places(findings, **places) %></div></li>
               <% end %>
             </ul>
           </details>
