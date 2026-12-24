@@ -256,29 +256,49 @@
 
   <section class="panel" aria-labelledby="controls-h">
     <header class="panel__head"><h2 id="controls-h">Controls and forms</h2><p>Every field has a visible label; filters are links</p></header>
-    <div class="panel__body form">
+    <div class="panel__body stack">
       <div class="line">
         <button type="button" class="btn btn--primary">Create Upload Token</button>
-        <button type="button" class="btn">Settings</button>
+        <button type="button" class="btn">Save</button>
         <button type="button" class="btn btn--small">End sessions</button>
         <span class="tag">Default Branch</span><span class="tag">Admin</span><span class="tag">Third-party</span><%= group_chip("trivista-users") %>
       </div>
-      <div class="field">
-        <label for="design_description">Description</label>
-        <input type="text" id="design_description" maxlength="80" value="CI of shop-web">
-        <span class="field__hint">The pages of what it uploads show it to everyone who sees them.</span>
+      <div class="form">
+        <div class="field">
+          <label for="design_visible_to">Visible to</label>
+          <select id="design_visible_to"><option>Only Alice</option><option selected>Group trivista-team-a</option><option>Group trivista-users</option><option>All Users</option></select>
+        </div>
+        <div class="field">
+          <label for="design_alarm_address">Alarm Address</label>
+          <input type="email" id="design_alarm_address" value="shop-team@example.com">
+          <span class="field__hint">Empty for no Alarm. Each Finding alarms once.</span>
+        </div>
+        <div class="field">
+          <label for="design_inactive_after_days">Inactive after days</label>
+          <input type="number" id="design_inactive_after_days" min="1" value="30">
+        </div>
+        <div class="field">
+          <label for="design_default_branch">Repo <span class="mono">moviedb</span></label>
+          <select id="design_default_branch"><option>Inferred: main</option><option>develop</option><option>main</option></select>
+        </div>
+        <button type="button" class="btn">Save</button>
       </div>
-      <div class="field">
-        <label for="design_owner">Owner</label>
-        <select id="design_owner" class="mono"><option>Me (Alice)</option><option>trivista-team-a</option></select>
-        <span class="field__hint">Its uploads go into the Products and Systems of this Owner.</span>
-      </div>
-      <div class="form-row">
+      <div class="form">
+        <div class="field">
+          <label for="design_description">Description</label>
+          <input type="text" id="design_description" maxlength="80" value="CI of shop-web">
+          <span class="field__hint">The pages of what it uploads show it to everyone who sees them.</span>
+        </div>
+        <div class="field">
+          <label for="design_owner">Owner</label>
+          <select id="design_owner"><option>Me (Alice)</option><option>trivista-team-a</option></select>
+          <span class="field__hint">Its uploads go into the Products and Systems of this Owner.</span>
+        </div>
         <div class="field">
           <label for="design_expires_on">Expires on</label>
-          <input type="date" id="design_expires_on" class="mono" value="2027-03-31">
+          <input type="date" id="design_expires_on" value="2027-03-31">
         </div>
-        <button type="button" class="btn btn--primary">Create</button>
+        <button type="button" class="btn btn--primary">Create Upload Token</button>
       </div>
       <div class="field">
         <span class="field__label">Upload Token</span>
@@ -289,14 +309,14 @@
 
   <section class="panel panel--danger" aria-labelledby="danger-h">
     <header class="panel__head"><h2 id="danger-h" class="title-danger">Delete Product</h2><p>Deleting what has a name asks for the name; smaller deletions confirm</p></header>
-    <div class="panel__body form-row">
+    <div class="panel__body form">
       <div class="field">
         <label for="design_confirmation">Type shop to confirm</label>
-        <input type="text" id="design_confirmation" class="mono">
+        <input type="text" id="design_confirmation">
       </div>
       <button type="button" class="btn btn--danger">Delete Product</button>
-      <button type="button" class="btn btn--small btn--danger">Revoke</button>
     </div>
+    <div class="panel__foot"><span>A smaller deletion in a table row:</span><button type="button" class="btn btn--small btn--danger">Revoke</button></div>
   </section>
 
   <div class="grid">

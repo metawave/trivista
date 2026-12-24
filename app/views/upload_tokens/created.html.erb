@@ -12,7 +12,7 @@
     <div class="field">
       <span class="field__label">Upload Token</span>
       <code class="token-secret"><%= @upload_token.plain_text %></code>
-      <span class="field__hint"><%= @upload_token.description %> of <%= owner_label(@upload_token.owner) %>. Expires on <span class="mono"><%= @upload_token.expires_on %></span>. Allows uploads only.</span>
+      <span class="field__hint"><%= @upload_token.description %> of <%= owner_label(@upload_token.owner) %>. Expires on <%= @upload_token.expires_on %>. Allows uploads only.</span>
     </div>
   </section>
   <p><%= link_to "Back to Upload Tokens", upload_tokens_path %></p>

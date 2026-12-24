@@ -131,7 +131,7 @@ class ProductsTest < ActionDispatch::IntegrationTest
     get edit_product_path(products(:alice_shared))
     assert_response :not_found
 
-    patch product_path(products(:alice_shared)), params: { product: { visibility: "public" } }
+    patch product_path(products(:alice_shared)), params: { product: { visible_to: "public" } }
     assert_response :not_found
     assert_equal "group", products(:alice_shared).reload.visibility
 
@@ -150,19 +150,34 @@ class ProductsTest < ActionDispatch::IntegrationTest
     assert_response :success
   end
 
+  # One select names each choice, the groups too, so no group field shows where it does not apply (docs/design-system.md).
   test "managers change the visibility" do
     sign_in_as(users(:alice))
 
     get edit_product_path(products(:alice_tools))
-    assert_select "select#product_visibility_group option", text: "trivista-team-a"
+    assert_equal [ [ "user", "Only Alice" ], [ "group:trivista-team-a", "Group trivista-team-a" ], [ "group:trivista-users", "Group trivista-users" ], [ "public", "All Users" ] ],
+      css_select("select#product_visible_to option").map { [ it["value"], it.text ] }
 
-    patch product_path(products(:alice_tools)), params: { product: { visibility: "group", visibility_group: "trivista-team-a" } }
+    patch product_path(products(:alice_tools)), params: { product: { visible_to: "group:trivista-team-a" } }
     assert_redirected_to edit_product_path(products(:alice_tools))
+    assert_equal [ "group", "trivista-team-a" ], products(:alice_tools).reload.values_at(:visibility, :visibility_group)
+    get edit_product_path(products(:alice_tools))
+    assert_select "select#product_visible_to option[selected]", text: "Group trivista-team-a"
+
+    patch product_path(products(:alice_tools)), params: { product: { visible_to: "group:trivista-team-z" } }
+    assert_response :unprocessable_content
+    assert_select "section[aria-labelledby=visibility-h] .flash--alert", text: /must be one of the owner's groups/
     assert_equal "trivista-team-a", products(:alice_tools).reload.visibility_group
 
-    patch product_path(products(:alice_tools)), params: { product: { visibility: "group", visibility_group: "trivista-team-z" } }
-    assert_response :unprocessable_content
-    assert_equal "trivista-team-a", products(:alice_tools).reload.visibility_group
+    patch product_path(products(:alice_tools)), params: { product: { visible_to: "public" } }
+    assert_equal [ "public", nil ], products(:alice_tools).reload.values_at(:visibility, :visibility_group)
+  end
+
+  test "a group's product offers its own group and all users" do
+    sign_in_as(users(:dave))
+
+    get edit_product_path(products(:shop))
+    assert_equal [ [ "group", "Group trivista-team-a" ], [ "public", "All Users" ] ], css_select("select#product_visible_to option").map { [ it["value"], it.text ] }
   end
 
   # ADR 0015: the period of inactive images is set per product.
@@ -175,6 +190,8 @@ class ProductsTest < ActionDispatch::IntegrationTest
 
     patch product_path(products(:shop)), params: { product: { inactive_after_days: 0 } }
     assert_response :unprocessable_content
+    assert_select "section[aria-labelledby=period-h] .flash--alert", text: /Inactive after days must be greater than 0/
+    assert_select "section[aria-labelledby=visibility-h] .flash--alert", count: 0
     assert_equal 14, products(:shop).reload.inactive_after_days
   end
 
@@ -190,6 +207,7 @@ class ProductsTest < ActionDispatch::IntegrationTest
 
     patch product_path(products(:shop)), params: { product: { alarm_address: "no address" } }
     assert_response :unprocessable_content
+    assert_select "section[aria-labelledby=alarm-h] .flash--alert", text: /Alarm address must be an email address/
 
     sign_in_as(users(:bob))
     patch product_path(products(:shop)), params: { product: { alarm_address: "bob@example.com" } }
@@ -406,7 +424,7 @@ class ProductsTest < ActionDispatch::IntegrationTest
 
     sign_in_as users(:dave)
     get edit_product_path(products(:team_a_public))
-    assert_select "label[for=?]", "#{dom_id(repo)}_repo_default_branch_id", text: repo.name
+    assert_select "label[for=?]", "#{dom_id(repo)}_repo_default_branch_id", text: "Repo #{repo.name}"
     assert_select "select##{dom_id(repo)}_repo_default_branch_id option", text: "Inferred: main"
     patch repo_path(repo), params: { repo: { default_branch_id: develop.id } }
     assert_redirected_to edit_product_path(products(:team_a_public))

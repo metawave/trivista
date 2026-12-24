@@ -7,11 +7,12 @@ module ProductsHelper
     end
   end
 
-  # A user's product or system can be visible to the user alone; a group's only to its own group or all users
-  # (ADR 0019).
+  # A user's product or system can be visible to the user alone or one of the user's groups, also one the user has since
+  # lost; a group's only to its own group or all users (ADR 0019).
   def visibility_options(product)
     owner = product.owner
-    [ ([ "Only #{owner.name}", "user" ] if owner.user), [ owner.user ? "Group" : "Group #{owner.group_name}", "group" ], [ "All Users", "public" ] ].compact
+    groups = owner.user ? (owner.user.groups | [ product.visibility_group_in_database ].compact).map { [ "Group #{it}", "group:#{it}" ] } : [ [ "Group #{owner.group_name}", "group" ] ]
+    [ ([ "Only #{owner.name}", "user" ] if owner.user), *groups, [ "All Users", "public" ] ].compact
   end
 
   # The answer of the Product, System and Environment pages (docs/design-system.md, Verdict): what the Risk holds,

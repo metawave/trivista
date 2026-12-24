@@ -13,10 +13,11 @@
 
   <section class="panel" aria-labelledby="period-h">
     <header class="panel__head"><h2 id="period-h">Period</h2><p>How long Trivista keeps an Environment without a Product that sends no Environment Report</p></header>
-    <%= form_with model: @system, namespace: "period", class: "panel__body form-row" do |form| %>
+    <%= form_with model: @system, namespace: "period", class: "panel__body form" do |form| %>
+      <%= error_messages(@system, :inactive_after_days) %>
       <div class="field">
         <%= form.label :inactive_after_days, "Inactive after days" %>
-        <%= form.number_field :inactive_after_days, min: 1, class: "mono" %>
+        <%= form.number_field :inactive_after_days, min: 1 %>
         <span class="field__hint">An Environment of a Product uses the period of the Product. The Third-party Images the Reporter uploads without a Product go after they last ran, by the longest period of the Owner's Systems. 30 by default.</span>
       </div>
       <%= form.submit "Save", class: "btn" %>

@@ -29,7 +29,7 @@ Ledger: dense, read-only developer UI, table-first; severity owns the warm colou
 
 ## Type and layout
 
-- IBM Plex Sans for UI, IBM Plex Mono for anything a developer copies: SHAs, IDs, versions, paths, image refs, names of repos, branches and groups. Self-hosted in `app/assets/fonts` (OFL). Body 14 px, `h1` 24, a verdict 22, panel headings 15.
+- IBM Plex Sans for UI, IBM Plex Mono for anything a developer copies, in running text, tables and labels: SHAs, IDs, versions, paths, image refs, names of repos, branches and groups; never for counts, dates or email addresses, and never inside a control, which takes the UI font whatever it holds (see Forms). Self-hosted in `app/assets/fonts` (OFL). Body 14 px, `h1` 24, a verdict 22, panel headings 15.
 - Controls are 36 px (`--control-height`), small ones and filter links 32 px.
 - Pages use `.page` (1360 px): lists and overviews full width, settings, detail and admin pages `.page--narrow`, single forms `.page--form`.
 - The header (`.top`) holds the brand, the places (Overview, Systems; an Environment page counts as Systems), the freshness, the appearance toggle and the account menu: Upload Tokens, Users (Admins), follow the system, Sign out. The menu is a `<details class="menu">`; the `menu` Stimulus controller closes it on Escape (focus back on it) and on a click outside. A skip link leads to `<main id="main">`, which every page has.
@@ -56,7 +56,7 @@ Lists are `stacked_table` (`TablesHelper`): a `.t.t--stack` in a `.scroll`, ever
 
 ## Building blocks
 
-Helpers render the recurring pieces; reach for them before writing markup: `icon`, `logo`, `nav_link`, `vh`, `group_chip`, `owner_label`, `severity_pill`, `severity_letter`, `severity_count`, `severity_counts`, `lower_bound`, `kev_mark`, `severities_shown`, `findings_delta`, `change_mark`, `gap`, `pending`, `freshness`, `error_messages`, `upload_gaps`, `image_version_label`, `base_os`, `report_age`, `product_link` (a name, linked only where the User sees the Product), `sparkline`, `trend_change`, `trend_chart`, and the table helpers above. Shared partials: `gaps`, `heavy_findings` (with `heavy_finding_rows`), `visibility_form` and `delete_form` (Products and Systems). Inline SVG icons live in `ApplicationHelper::ICONS` (24 px stroke icons, `aria-hidden`); icon-only buttons get an `aria-label` that says what they do ("Switch to dark mode").
+Helpers render the recurring pieces; reach for them before writing markup: `icon`, `logo`, `nav_link`, `vh`, `group_chip`, `owner_label`, `severity_pill`, `severity_letter`, `severity_count`, `severity_counts`, `lower_bound`, `kev_mark`, `severities_shown`, `findings_delta`, `change_mark`, `gap`, `pending`, `freshness`, `error_messages`, `upload_gaps`, `image_version_label`, `base_os`, `report_age`, `product_link` (a name, linked only where the User sees the Product), `sparkline`, `trend_change`, `trend_chart`, and the table helpers above. Shared partials: `gaps`, `heavy_findings` (with `heavy_finding_rows`), `visibility_form`, `alarm_form` and `delete_form` (Products and Systems). Inline SVG icons live in `ApplicationHelper::ICONS` (24 px stroke icons, `aria-hidden`); icon-only buttons get an `aria-label` that says what they do ("Switch to dark mode").
 
 - `.panel` with `.panel__head` (`h2` and a `p` that says what the panel answers), `.panel__body`, `.panel__foot` (counting rules, links to more).
 - `.facts` of `.fact`s (label, value) summarise a record under its head.
@@ -68,7 +68,17 @@ Helpers render the recurring pieces; reach for them before writing markup: `icon
 - The age of an Environment Report (`report_age`) is a confirmation ("Reported 5 hours ago") or, after two days, a gap with its date; a Product with Environments shows "Next deploy changes" beside its Risk, a `findings_delta` of the Running State against the Next State, marked "Part unknown" while either state has a gap; its gap list, and the gap count of its Overview row, then hold the gaps of both states. The Overview's "Next deploy" column shows the same delta, marked the same way, and for a Product without Environments that its Risk is the Next State; its rows are cached until an upload, a report, an evaluation, a setting or a deletion changes what a Risk is computed from (`Risk.sources`).
 - `.chip` for groups (`group_chip`), `.tag` for labels such as Default Branch, Admin and Third-party, `.kev` for KEV (`kev_mark`): beside the identifier of a Finding in the KEV catalog, and as "KEV 1" in the Overview's KEV column and the "Known exploited" fact of the Product, System and Environment page.
 - An Image Version reads as the last part of its Image's name and the first 12 hex digits of its digest, `web@4f2a91c8e0b1` (`image_version_label`), with the full reference as its title; a Commit as the first 12 of its hash. The base OS (`base_os`) shows its change against the Predecessor like a version change, `~ alpine 3.18.0 → 3.19.0`.
-- Forms that change data keep regular fields with a visible label: a `.form` of `.field`s (label, control, optional `.field__hint`) and a `.form-row` for fields beside their button. Deleting what has a name (a Product, a System) sits in its own `.panel--danger` with a `.title-danger` heading and asks to type the name; smaller deletions (revoking an Upload Token) ask through `turbo_confirm`. A secret shown once sits in a `.token-secret` under a `.flash--warning`.
+- A secret shown once sits in a `.token-secret` under a `.flash--warning`.
+
+## Forms
+
+Every form follows one layout; `/design` shows each control.
+
+- A form is a `.form`: its errors (`error_messages`, `.flash--alert`), its `.field`s, and below them its one button, left-aligned. A field is its visible label, the control and an optional `.field__hint`, in that order; the button never sits beside a control or a hint. A page with several forms on one record (the settings of a Product or System) shows each form only the errors of its own fields (`error_messages(record, :alarm_address)`).
+- One control style for text, email, number, date, search and select: 36 px high (`--control-height`), `--border-strong`, `--radius`, the UI font whatever it holds, branch and group names too, because a select mixes words ("Inferred: main", "Me (Alice)") with names and nothing is copied from a control. Controls are as wide as their field up to `--control-width`, number and date up to `--control-width-s`, so they fill the width on phones. A name in a label keeps its type ("Repo `moviedb`").
+- A choice that applies only with another is part of the same control, not a second field: Visibility is one select whose options name the groups ("Only Alice", "Group trivista-team-a", "All Users"). Fields are never shown or hidden by script.
+- `.btn--primary` is the one action a page exists for, at most one per page: Sign in, Create Upload Token. Saving a setting is a regular `.btn`, also where it is the only form of a panel or page; deleting is `.btn--danger`.
+- Deleting what has a name (a Product, a System) sits in its own `.panel--danger` with a `.title-danger` heading and asks to type the name; smaller deletions (revoking an Upload Token, a `.btn--small` in its table row) ask through `turbo_confirm`.
 
 ## Charts
 

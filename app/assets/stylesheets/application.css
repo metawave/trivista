@@ -56,6 +56,8 @@
   --radius-s: 3px;
   --control-height: 36px;
   --control-height-s: 32px;
+  --control-width: 360px;
+  --control-width-s: 160px;
 }
 [data-theme="light"] { color-scheme: light; }
 [data-theme="dark"] { color-scheme: dark; }
@@ -259,13 +261,16 @@ a .gap { text-decoration: underline; text-decoration-color: transparent; }
 .btn--danger, .btn--danger:hover { color: var(--danger-text); }
 .btn--small { min-height: var(--control-height-s); padding: 0 12px; font-size: 13px; }
 
-input[type="text"], input[type="date"], select { height: var(--control-height); max-width: 100%; padding: 0 10px; border: 1px solid var(--border-strong); border-radius: var(--radius); background: var(--surface); color: var(--text); font: 14px var(--font); }
-input.mono, select.mono { font-family: var(--mono); }
+/* One control style, in the UI font whatever it holds; as wide as its field up to the control width. */
+input:is([type="text"], [type="email"], [type="number"], [type="date"], [type="search"]), select { width: 100%; max-width: var(--control-width); height: var(--control-height); padding: 0 10px; border: 1px solid var(--border-strong); border-radius: var(--radius); background: var(--surface); color: var(--text); font: 14px var(--font); }
+input:is([type="number"], [type="date"]) { max-width: var(--control-width-s); }
+input[type="search"] { appearance: textfield; }
+/* A form: its fields (label, control, hint), then its one button below them. */
 .form { display: flex; flex-direction: column; gap: 16px; }
-.form-row { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; }
+.form > .btn { align-self: flex-start; }
 .field { min-width: 0; display: flex; flex-direction: column; gap: 4px; }
 .field label, .field__label { font-size: 13px; font-weight: 600; }
-.field__hint { font-size: 12px; color: var(--text-3); }
+.field__hint { max-width: 80ch; font-size: 12px; color: var(--text-3); }
 /* A secret shown once: selected with one click. */
 .token-secret { min-height: 44px; display: flex; align-items: center; padding: 0 14px; border: 1px solid var(--border-strong); border-radius: var(--radius); background: var(--surface-2); font: 500 14px var(--mono); overflow-wrap: anywhere; user-select: all; }
 

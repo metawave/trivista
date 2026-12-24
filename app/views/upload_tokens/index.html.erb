@@ -17,11 +17,11 @@
             <%= table_cell owner_label(upload_token.owner), label: "Owner" %>
             <%= table_cell upload_token.creator.name || upload_token.creator.sub, label: "Created by" %>
             <%= table_cell label: "Expires" do %>
-              <span class="mono"><%= upload_token.expires_on %></span>
+              <%= upload_token.expires_on %>
               <% if upload_token.expired? %><span class="muted">expired</span>
               <% elsif upload_token.expires_on <= 14.days.from_now.to_date %><%= gap(upload_token.expires_on == Date.current ? "Expires today" : "Expires in #{pluralize((upload_token.expires_on - Date.current).to_i, "day")}") %><% end %>
             <% end %>
-            <%= table_cell (upload_token.last_used_at&.to_fs(:db)&.first(16) || tag.span("never", class: "muted")), label: "Last used", class: "mono" %>
+            <%= table_cell (upload_token.last_used_at&.to_fs(:db)&.first(16) || tag.span("never", class: "muted")), label: "Last used" %>
             <%= table_cell class: "num" do %>
               <%= button_to "Revoke", upload_token, method: :delete, class: "btn btn--small btn--danger",
                 form: { data: { turbo_confirm: "Revoke #{upload_token.description}? Uploads with it stop working." } } %>
@@ -45,16 +45,14 @@
       </div>
       <div class="field">
         <%= form.label :owner_group, "Owner" %>
-        <%= form.select :owner_group, Current.user.groups, { include_blank: "Me (#{Current.user.name || Current.user.sub})", selected: params.dig(:upload_token, :owner_group) }, class: "mono" %>
+        <%= form.select :owner_group, Current.user.groups, { include_blank: "Me (#{Current.user.name || Current.user.sub})", selected: params.dig(:upload_token, :owner_group) } %>
         <span class="field__hint">Its uploads go into the Products and Systems of this Owner. With a Group, every member manages the token.</span>
       </div>
-      <div class="form-row">
-        <div class="field">
-          <%= form.label :expires_on, "Expires on" %>
-          <%= form.date_field :expires_on, required: true, min: Date.current, max: Date.current + Rails.configuration.x.upload_token_max_lifetime_days, class: "mono" %>
-        </div>
-        <%= form.submit "Create Upload Token", class: "btn btn--primary" %>
+      <div class="field">
+        <%= form.label :expires_on, "Expires on" %>
+        <%= form.date_field :expires_on, required: true, min: Date.current, max: Date.current + Rails.configuration.x.upload_token_max_lifetime_days %>
       </div>
+      <%= form.submit "Create Upload Token", class: "btn btn--primary" %>
     <% end %>
   </section>
 </main>

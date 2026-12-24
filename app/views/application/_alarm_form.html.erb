@@ -1,10 +1,11 @@
 <%# Where the Alarms of a Product or System go (ADR 0014). %>
 <section class="panel" aria-labelledby="alarm-h">
   <header class="panel__head"><h2 id="alarm-h">Alarm</h2><p>A mail when the Risk gains a CRITICAL Finding that is not ignored, or a known exploited one</p></header>
-  <%= form_with model: record, namespace: "alarm", class: "panel__body form-row" do |form| %>
+  <%= form_with model: record, namespace: "alarm", class: "panel__body form" do |form| %>
+    <%= error_messages(record, :alarm_address) %>
     <div class="field">
       <%= form.label :alarm_address, "Alarm Address" %>
-      <%= form.email_field :alarm_address, class: "mono" %>
+      <%= form.email_field :alarm_address %>
       <span class="field__hint">Empty for no Alarm. <%= record.is_a?(System) ? "Its Environments without a Product alarm here, those of a Product through the Product." : "Its Environments alarm here." %> Each Finding alarms once; what entered the Risk before an address was set does not alarm.</span>
     </div>
     <%= form.submit "Save", class: "btn" %>

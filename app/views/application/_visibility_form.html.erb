@@ -1,20 +1,12 @@
-<%# Visibility of a Product or System (ADR 0019): the owner user, a group or all users. %>
+<%# Visibility of a Product or System (ADR 0019): the owner user, one of the groups or all users, as one choice. %>
 <section class="panel" aria-labelledby="visibility-h">
   <header class="panel__head"><h2 id="visibility-h">Visibility</h2><p>Who can see this <%= record.model_name.human %> besides its managers and Admins</p></header>
   <%= form_with model: record, class: "panel__body form" do |form| %>
-    <%= error_messages(record) %>
-    <div class="form-row">
-      <div class="field">
-        <%= form.label :visibility, "Visible to" %>
-        <%= form.select :visibility, visibility_options(record) %>
-      </div>
-      <% if (user = record.owner.user) %>
-        <div class="field">
-          <%= form.label :visibility_group, "Group" %>
-          <%= form.select :visibility_group, user.groups | [ record.visibility_group_in_database ].compact, { include_blank: true }, class: "mono" %>
-        </div>
-      <% end %>
-      <%= form.submit "Save", class: "btn btn--primary" %>
+    <%= error_messages(record, :visibility, :visibility_group) %>
+    <div class="field">
+      <%= form.label :visible_to %>
+      <%= form.select :visible_to, visibility_options(record) %>
     </div>
+    <%= form.submit "Save", class: "btn" %>
   <% end %>
 </section>

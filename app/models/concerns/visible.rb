@@ -21,6 +21,16 @@ module Visible
     before_validation { self.visibility_group = nil unless visible_to_group? && owner&.user }
   end
 
+  # The visibility as its form sets it, one choice that names the group (docs/design-system.md, Forms): "user",
+  # "group:<group>" for one of the owner user's groups, "group" for a group's own, or "public".
+  def visible_to
+    visibility_group ? "group:#{visibility_group}" : visibility
+  end
+
+  def visible_to=(value)
+    self.visibility, self.visibility_group = value.to_s.split(":", 2)
+  end
+
   private
     def visibility_fits_owner
       if owner&.group_name
