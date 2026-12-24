@@ -23,8 +23,9 @@ class Evaluation < ApplicationRecord
       inventory.evaluations.create_or_find_by!(ignore_digest: digest) { it.ignore_rules = rules }
   end
 
+  # Its findings are those of a run that succeeded, but after a failure they may be outdated (ADR 0013).
   def evaluated?
-    evaluated_at.present?
+    evaluated_at.present? && failed_at.nil?
   end
 
   # Failed in the last nightly runs in a row without a success in between: a gap instead of "Not evaluated".

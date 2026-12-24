@@ -65,6 +65,17 @@ class EvaluationTest < ActiveSupport::TestCase
     assert evaluation.reload.failing?
   end
 
+  # ADR 0013: the findings of the last run that succeeded stay, but they may be outdated.
+  test "an evaluation that failed after a success is not evaluated until the next success" do
+    commit = upload(sha("a"))
+    commit.evaluation.evaluate!
+    commit.evaluation.inventory.update_column(:sbom, { "bomFormat" => "CycloneDX", "specVersion" => "x" })
+
+    assert_raises(Evaluation::TrivyFailed) { commit.evaluation.evaluate! }
+
+    assert_equal [ false, true ], [ commit.evaluation.evaluated?, commit.evaluation_pending? ]
+  end
+
   test "an evaluation that succeeds no longer fails" do
     evaluation = upload(sha("a")).evaluation
     evaluation.update!(failed_at: 1.day.ago, nightly_failures: 2)
