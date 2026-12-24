@@ -49,6 +49,20 @@ Rails.application.configure do
   # Replace the default in-process and non-durable queuing backend for Active Job.
   config.active_job.queue_adapter = :solid_queue
 
+  # Links in alarm mails point to the host of the OIDC callback, which is Trivista's own.
+  config.action_mailer.default_url_options = URI(ENV.fetch("OIDC_REDIRECT_URI", "https://example.com")).then { { host: it.host, protocol: it.scheme } }
+
+  # Alarm mails go out with SMTP AUTH; STARTTLS is required, not opportunistic, so the password never crosses the
+  # network in plain text, and Net::SMTP verifies the server certificate by default.
+  config.action_mailer.smtp_settings = {
+    address: ENV["SMTP_ADDRESS"],
+    port: Integer(ENV.fetch("SMTP_PORT", 587)),
+    user_name: ENV["SMTP_USER_NAME"],
+    password: ENV["SMTP_PASSWORD"],
+    authentication: :plain,
+    enable_starttls: :always
+  }
+
   # Enable locale fallbacks for I18n (makes lookups for any locale fall back to
   # the I18n.default_locale when a translation cannot be found).
   config.i18n.fallbacks = true

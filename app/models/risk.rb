@@ -22,6 +22,13 @@ class Risk
     new(versions.filter_map(&:commit).uniq, versions, unknown.flat_map { [ [ it, "SBOM" ], [ it, "Scan" ] ] })
   end
 
+  # What a Risk is computed from, as relations whose cache version, their size and latest update, changes with every
+  # upload, report, evaluation, setting and deletion. Time alone changes only which images are inactive, and the nightly
+  # evaluations change the version every day.
+  def self.sources
+    [ Product.all, Repo.all, Branch.all, Commit.all, ImageVersion.all, Environment.all, Evaluation.all ]
+  end
+
   # Per type and severity.
   def by_kind
     @by_kind ||= located.counted.group(:kind, :severity).count
@@ -34,6 +41,23 @@ class Risk
   # The CRITICAL and HIGH vulnerabilities that have a fixed version.
   def fixable
     @fixable ||= located.counted.where(severity: %w[CRITICAL HIGH]).where.not(fixed_version: nil).count
+  end
+
+  # Those the KEV catalog lists.
+  def kev
+    @kev ||= located.counted.where(kev: true).count
+  end
+
+  # What alarms (CONTEXT.md: Alarm): the CRITICAL findings that count and the KEV findings, ignored ones too, each
+  # with where it occurs, the repo of its commit or the image of its image version, and why.
+  def alarming
+    places = commits.to_h { [ [ it.id, nil ], [ "Repo", it.repo_id ] ] }.merge(image_versions.to_h { [ [ nil, it.id ], [ "Image", it.image_id ] ] })
+    located.where("findings.severity = 'CRITICAL' AND NOT findings.ignored OR findings.kev").flat_map do |finding|
+      place_type, place_id = places.fetch([ finding.commit_id, finding.image_version_id ])
+      [ ("critical" if finding.severity == "CRITICAL" && !finding.ignored), ("kev" if finding.kev) ].compact.map do |reason|
+        { place_type:, place_id:, reason:, **finding.slice(:kind, :identifier, :target, :package_name, :severity).symbolize_keys }
+      end
+    end.uniq
   end
 
   # Ignored findings stay visible and do not count (CONTEXT.md: Ignore Rule).

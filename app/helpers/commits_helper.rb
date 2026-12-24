@@ -1,7 +1,8 @@
 module CommitsHelper
   # The projection keeps only http(s) URLs (ADR 0021).
   def finding_identifier(finding)
-    finding.url ? link_to(finding.identifier, finding.url, rel: "noopener noreferrer nofollow", target: "_blank", class: "mono") : tag.span(finding.identifier, class: "mono")
+    identifier = finding.url ? link_to(finding.identifier, finding.url, rel: "noopener noreferrer nofollow", target: "_blank", class: "mono") : tag.span(finding.identifier, class: "mono")
+    finding.kev ? identifier + kev_mark : identifier
   end
 
   # A package for vulnerabilities and licenses, a path and line for misconfigurations and secrets (CONTEXT.md: Location).

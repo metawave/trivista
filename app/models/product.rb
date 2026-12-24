@@ -1,10 +1,11 @@
 class Product < ApplicationRecord
-  include Visible
+  include Visible, Alarmed
 
   has_many :repos
   has_many :images
   # Assigned in Trivista, else named by their latest environment report (ADR 0014).
   has_many :environments
+  has_many :daily_counts
 
   # The period after which an image of a product with environments becomes inactive (ADR 0015).
   validates :inactive_after_days, numericality: { only_integer: true, greater_than: 0 }
@@ -31,6 +32,19 @@ class Product < ApplicationRecord
   # gap of its repo.
   def next_state_risk
     Risk.new(*next_state, repos.includes(:branches).select { it.branches.any? && it.default_branch&.tip.nil? }.map { [ it, "Commit" ] })
+  end
+
+  # What the Overview shows of its Risk, cached (ProductsController#index): with environments, the gaps of both states
+  # and what the next deploy changes.
+  Overview = Data.define(:counts, :partial, :vulnerabilities_partial, :kev, :fixable, :gaps, :pending, :uploaded_at, :next_deploy, :next_partial)
+
+  def overview
+    running = risk
+    upcoming = environments.any? ? next_state_risk : running
+    Overview.new(counts: running.counts, partial: running.partial?, vulnerabilities_partial: running.partial?("vulnerability"), kev: running.kev,
+      fixable: running.fixable, gaps: (running.gaps | upcoming.gaps).size, pending: running.pending.any?,
+      uploaded_at: (running.commits + running.image_versions).map(&:uploaded_at).max, next_deploy: (running.changes_to(upcoming) if environments.any?),
+      next_partial: running.partial? || upcoming.partial?)
   end
 
   # Images of a product with environments that have had no new image version and have run in none of them for its

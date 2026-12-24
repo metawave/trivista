@@ -13,6 +13,16 @@ class ProductsHelperTest < ActionView::TestCase
     assert_equal "1 CRITICAL in the Next State, none of them fixable yet.", risk_verdict(risk({ "CRITICAL" => 1 }))
   end
 
+  test "the overview names what entered a risk since yesterday and how much of it is known exploited" do
+    entered = ->(*severities) { severities.map { |severity, kev| [ AlarmedFinding.new(severity:), kev ] } }
+
+    assert_equal "No CRITICAL or known exploited Finding entered a Risk since yesterday.", overview_verdict([])
+    assert_equal "3 Findings entered a Risk since yesterday: 2 CRITICAL and 1 HIGH, 2 of them known exploited.",
+      overview_verdict(entered[[ "HIGH", true ], [ "CRITICAL", false ], [ "CRITICAL", true ]])
+    assert_equal "1 Finding entered a Risk since yesterday: 1 MEDIUM, known exploited.", overview_verdict(entered[[ "MEDIUM", true ]])
+    assert_equal "2 Findings entered a Risk since yesterday: 2 HIGH, all of them known exploited.", overview_verdict(entered[[ "HIGH", true ], [ "HIGH", true ]])
+  end
+
   test "names the lighter severities only when nothing is CRITICAL or HIGH" do
     assert_equal "Nothing CRITICAL or HIGH in the Next State, 23 MEDIUM and 41 LOW.", risk_verdict(risk({ "MEDIUM" => 23, "LOW" => 41 }))
     assert_equal "No Findings in the Next State.", risk_verdict(risk({}))

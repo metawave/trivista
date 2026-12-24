@@ -160,6 +160,20 @@ class SystemsTest < ActionDispatch::IntegrationTest
   end
 
   # ADR 0015: environments without a product use the period of their system.
+  test "managers set the alarm address of a system, others get not found" do
+    system = report("shared").system
+    sign_in_as users(:dave)
+
+    patch system_path(system), params: { system: { alarm_address: "k3s@example.com" } }
+    assert_redirected_to edit_system_path(system)
+    assert_equal "k3s@example.com", system.reload.alarm_address
+
+    sign_in_as users(:bob)
+    patch system_path(system), params: { system: { alarm_address: "bob@example.com" } }
+    assert_response :not_found
+    assert_equal "k3s@example.com", system.reload.alarm_address
+  end
+
   test "managers set the period after which environments without a report go" do
     system = report("shared").system
     sign_in_as users(:dave)
@@ -229,6 +243,26 @@ class SystemsTest < ActionDispatch::IntegrationTest
     assert_select ".gaplist li", text: /No Product pocketid\s+Environment auth names a Product its Owner does not have/
     assert_select ".gaplist li", text: /Report 3 days old.*Environment old in k3s/m
     assert_select ".verdict__sub", text: /in the Environments without a Product.*2 gaps leave part of it unknown/
+  end
+
+  # ADR 0014: the trend of each environment without a product keeps the lifecycle of a shared service visible.
+  test "the system page shows its trend and that of each environment without a product" do
+    report("shop-prod", product: "shop")
+    shared = report("shared")
+    travel_to(3.days.ago) { DailyCount.record!(Date.current) }
+    DailyCount.record!(Date.current)
+    sign_in_as users(:dave)
+
+    get system_path(shared.system)
+
+    assert_select "svg.chart__svg[aria-label=?]", "k3s, CRITICAL and HIGH over 90 days: 0 to 0"
+    assert_select "tr", text: /shared/ do
+      assert_select "svg.spark[aria-label=?]", "shared: CRITICAL plus HIGH over 90 days, 0 to 0"
+    end
+    assert_select "tr", text: /shop-prod/ do
+      assert_select "svg.spark", 0
+      assert_select "td", text: "With its Product"
+    end
   end
 
   test "the environment page lists the running image versions and its gaps" do

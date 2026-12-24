@@ -11,7 +11,10 @@ class EvaluationJob < ApplicationJob
   # The nightly run deleted an evaluation nothing used anymore before its job ran (ADR 0015).
   discard_on ActiveJob::DeserializationError
 
+  # After the evaluation of an upload, the products and systems of the inventory's owner alarm, the only ones its
+  # findings reach (ADR 0014); the nightly run lets all of them alarm once its evaluations are through.
   def perform(evaluation, nightly: false)
     evaluation.evaluate!(nightly:)
+    evaluation.inventory.owner.then { [ *it.products, *it.systems ] }.each(&:alarm!) unless nightly
   end
 end

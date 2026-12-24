@@ -1,6 +1,7 @@
 <% content_for :title, "Design System · Trivista" %>
 <%# Every token, class and markup helper, rendered live with sample data, those of later slices too (docs/design-system.md). %>
-<% spark = ->(values, width, height) { values.each_with_index.map { |value, index| "#{(index * (width - 2.0) / (values.size - 1) + 1).round(1)},#{(height - 3 - value * (height - 6.0) / [ values.max, 5 ].max).round(1)}" }.join(" ") } %>
+<%# Daily Counts a week apart, ending today, from pairs of CRITICAL and HIGH. %>
+<% daily_counts = ->(pairs) { pairs.each_with_index.to_h { |(critical, high), index| day = Date.current - (pairs.size - 1 - index) * 7; [ day, DailyCount.new(day:, counts: { "vulnerability" => { "CRITICAL" => critical, "HIGH" => high } }, partial: false) ] } } %>
 <main class="page" id="main">
   <div class="head">
     <div>
@@ -78,7 +79,7 @@
       <div class="line"><%= findings_delta({}, {}) %></div>
       <p class="diffsum"><span><%= change_mark(:new) %> 1 appeared</span><span><%= change_mark(:gone) %> 3 disappeared</span><span><%= change_mark(:changed) %> 14 changed</span></p>
       <div class="line"><span class="mono">rails 8.0.2<span class="arrow">→</span>8.1.1</span></div>
-      <div class="line"><span class="trend trend--up">▲ +7 C+H</span><span class="trend trend--down">▼ −4 C+H</span><span class="trend muted">±0 C+H</span></div>
+      <div class="line"><%= trend_change(7) %><%= trend_change(-4) %><%= trend_change(0) %></div>
     </div>
   </section>
 
@@ -124,10 +125,7 @@
           <%= severity_cells(counts, severities, partial:) %>
           <%= table_cell (kev.zero? ? tag.span("0", class: "zero") : tag.span("KEV #{kev}", class: "kev")), class: [ "num", ("is-zero" if kev.zero?) ] %>
           <%= table_cell fixable, label: "Fixable", class: "num" %>
-          <%= table_cell class: "lead" do %>
-            <div class="line"><svg class="spark" width="112" height="28" viewBox="0 0 112 28" role="img" aria-label="<%= name %>: CRITICAL plus HIGH over 90 days, <%= series.first %> to <%= series.last %>"><title><%= series.first %> to <%= series.last %></title><polygon class="spark__area" points="1,28 <%= spark[series, 112, 28] %> 111,28"/><polyline class="spark__line" points="<%= spark[series, 112, 28] %>"/></svg>
-            <% change = series.last - series.first %><span class="trend <%= change.positive? ? "trend--up" : "trend--down" %>"><%= change.positive? ? "▲ +#{change}" : "▼ −#{change.abs}" %></span></div>
-          <% end %>
+          <%= table_cell sparkline(daily_counts[series.map { [ 0, it ] }], name), class: "lead" %>
           <%= table_cell (next_deploy.empty? ? tag.span("No change", class: "muted") : findings_delta(*next_deploy)), label: "Next deploy", class: ("is-none" if next_deploy.empty?) %>
           <%= table_cell (gaps ? link_to(gap(gaps), "#") : tag.span(icon(:notice, size: 14) + "Reported 5 h ago", class: "ok")), class: ("is-ok" unless gaps) %>
         <% end %>
@@ -207,32 +205,9 @@
       <% critical = [ 2, 2, 2, 2, 2, 1, 1, 1, 1, 1, 1, 1, 1 ] %>
       <% high = [ 10, 10, 9, 9, 9, 9, 8, 8, 8, 7, 7, 7, 7 ] %>
       <% next_state = [ 12, 12, 11, 11, 11, 10, 9, 9, 9, 8, 8, 4, 4 ] %>
-      <% x = ->(index) { (index * 900.0 / (critical.size - 1)).round(1) } %>
-      <% y = ->(value) { (160 - value * 160.0 / 20).round(1) } %>
-      <% line = ->(values) { values.each_with_index.map { |value, index| "#{x[index]},#{y[value]}" } } %>
-      <% top = critical.zip(high).map(&:sum) %>
-      <figure class="chart">
-        <div class="chart__plot">
-          <div class="chart__y" aria-hidden="true"><span>20</span><span>10</span><span>0</span></div>
-          <svg class="chart__svg" viewBox="0 0 900 160" preserveAspectRatio="none" role="img" aria-label="moviedb, CRITICAL and HIGH over 90 days: 12 to 8; Next State 4">
-            <line class="chart__grid" x1="0" x2="900" y1="80" y2="80" vector-effect="non-scaling-stroke"/>
-            <polygon class="chart__h" points="<%= (line[top] + line[critical].reverse).join(" ") %>"/>
-            <polygon class="chart__c" points="<%= (line[critical] + [ "900,160", "0,160" ]).join(" ") %>"/>
-            <polyline class="chart__next" points="<%= line[next_state].join(" ") %>" vector-effect="non-scaling-stroke"/>
-          </svg>
-        </div>
-        <svg class="chart__x" aria-hidden="true"><% { "Oct" => 8, "Nov" => 41.5, "Dec" => 74.9 }.each do |month, percent| %><line x1="<%= percent %>%" x2="<%= percent %>%" y1="0" y2="6"/><text x="<%= percent + 0.5 %>%" y="15"><%= month %></text><% end %></svg>
-        <figcaption class="legend"><span><i class="key key--c"></i>CRITICAL</span><span><i class="key key--h"></i>HIGH</span><span><i class="key key--next"></i>Next State, C+H</span></figcaption>
-      </figure>
-      <% severities = severities_shown %>
-      <table class="t">
-        <thead><tr><th scope="col">Daily Count</th><% severities.each do |severity| %><th scope="col" class="num"><%= severity %></th><% end %></tr></thead>
-        <tbody>
-          <tr><th scope="row" class="muted">25 Sep</th><%= severity_cells({ "CRITICAL" => 2, "HIGH" => 10, "MEDIUM" => 20, "LOW" => 44 }, severities) %></tr>
-          <tr><th scope="row">Today</th><%= severity_cells({ "CRITICAL" => 1, "HIGH" => 7, "MEDIUM" => 23, "LOW" => 41 }, severities) %></tr>
-        </tbody>
-      </table>
+      <%= trend_chart(daily_counts[critical.zip(high)], "moviedb", next_by_day: daily_counts[next_state.map { [ 0, it ] }]) %>
     </div>
+    <div class="panel__body"><%= trend_chart({}, "cookbook") %></div>
   </section>
 
   <section class="panel" aria-labelledby="notes-h">

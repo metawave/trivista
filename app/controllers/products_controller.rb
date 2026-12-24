@@ -3,10 +3,12 @@
 class ProductsController < ApplicationController
   def index
     @products = Product.visible_to(Current.user).includes(:environments, owner: :user).order(:name, :id)
-    # ponytail: a few queries per product; cache per evaluation with the daily counts (slice 5b).
-    @risks = @products.to_h { [ it, it.risk ] }
-    # With environments, the gaps of the next state count too, as on the product page.
-    @next_risks = @products.to_h { [ it, it.environments.any? ? it.next_state_risk : @risks.fetch(it) ] }
+    # Computed once per change of what a Risk is computed from, as after every evaluation.
+    version = Risk.sources.map(&:cache_key_with_version)
+    @overviews = @products.to_h { |product| [ product, Rails.cache.fetch([ product, :overview, version ]) { product.overview } ] }
+    @entered = AlarmedFinding.entered_since(Date.yesterday).then { it.where(product: @products).or(it.where(system: System.visible_to(Current.user))) }
+      .includes(:product, :system, :place).per_finding
+    @trends = DailyCount.where(product: @products).recent.group_by(&:product_id).transform_values { DailyCount.split(it).first }
   end
 
   # With Environments, the Risk is the running state and the next state shows beside it (ADR 0014).
@@ -18,6 +20,7 @@ class ProductsController < ApplicationController
     @risk = @environments.any? ? Risk.running_in(@environments) : @next_risk
     @next_deploy = @risk.changes_to(@next_risk) if @environments.any?
     @environment_risks = @environments.to_h { [ it, it.risk ] }
+    @trend, @next_trend = DailyCount.split(@product.daily_counts.recent)
     @repos = @product.repos.includes(:branches).order(:name)
     @tips = Commit.tips.where(repo: @repos).includes(:evaluation, :scan, predecessor: [ :evaluation, :scan ]).index_by(&:branch_id)
     # The image versions of the next state, each running third-party one in a row of its own, and of each image without
@@ -35,7 +38,7 @@ class ProductsController < ApplicationController
 
   def update
     @product = manageable_product
-    if @product.update(params.expect(product: %i[ visibility visibility_group inactive_after_days ]))
+    if @product.update(params.expect(product: %i[ visibility visibility_group inactive_after_days alarm_address ]))
       redirect_to edit_product_path(@product), notice: "Settings saved."
     else
       render :edit, status: :unprocessable_content

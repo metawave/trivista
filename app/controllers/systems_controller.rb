@@ -13,6 +13,9 @@ class SystemsController < ApplicationController
     @risk = @system.risk
     @environments = @system.environments.includes(:assigned_product, :reported_product).order(:name)
     @risks = @environments.to_h { [ it, it.risk ] }
+    @trend = @system.daily_counts.recent.index_by(&:day)
+    # An environment of a product counts for the product, and has no daily counts of its own.
+    @environment_trends = DailyCount.where(environment: @environments.reject(&:product_id)).recent.group_by(&:environment_id).transform_values { it.index_by(&:day) }
   end
 
   def edit
@@ -21,7 +24,7 @@ class SystemsController < ApplicationController
 
   def update
     @system = manageable_system
-    if @system.update(params.expect(system: %i[ visibility visibility_group inactive_after_days ]))
+    if @system.update(params.expect(system: %i[ visibility visibility_group inactive_after_days alarm_address ]))
       redirect_to edit_system_path(@system), notice: "Settings saved."
     else
       render :edit, status: :unprocessable_content

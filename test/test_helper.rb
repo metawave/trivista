@@ -10,6 +10,9 @@ Rails.configuration.x.oidc.tap do |oidc|
   oidc.admin_group = "trivista-admins"
 end
 OmniAuth.config.test_mode = true
+# No test reaches NVD: the KEV catalog lists only Log4Shell, which the Trivy fixtures contain. Tests that need another
+# answer swap it and restore this one.
+KnownExploitedVulnerability.fetch_page = ->(_start_index) { { totalResults: 1, vulnerabilities: [ { cve: { id: "CVE-2021-44228" } } ] }.to_json }
 
 module ActiveSupport
   class TestCase

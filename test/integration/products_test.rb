@@ -37,6 +37,85 @@ class ProductsTest < ActionDispatch::IntegrationTest
     assert_select "a[href=?]", edit_product_path(products(:alice_shared)), count: 0
   end
 
+  # ADR 0014: with environments the trend shows the running state and, dashed, the next state; without, the next
+  # state. Like the product, it shows only within the visibility.
+  test "the product page shows the trend of its risk and of its next state, the overview its sparkline" do
+    upload(sha("a"))
+    Evaluation.find_each(&:evaluate!)
+    travel_to(2.days.ago) { DailyCount.record!(Date.current) }
+    report("shop-prod", product: "shop")
+    DailyCount.record!(Date.current)
+    sign_in_as users(:dave)
+
+    get product_path(products(:shop))
+
+    assert_select "#trend-h + p", text: /CRITICAL and HIGH of the Running State.*the Next State dashed/
+    assert_select "svg.chart__svg[aria-label^=?]", "shop, CRITICAL and HIGH over 90 days: " do
+      assert_select "polyline.chart__next", 0, "the next state shows from its second day beside a running state"
+    end
+    assert_select ".legend", text: /Next State/
+    # The commit has no Scan, so the next state of the first day is a lower bound; today's running state is empty.
+    assert_select "section[aria-labelledby=trend-h] tbody tr", 2
+    assert_select "section[aria-labelledby=trend-h] tbody tr:first-child .more", minimum: 1
+    assert_select "section[aria-labelledby=trend-h] tbody tr:last-child", text: /Today/ do
+      assert_select ".more", 0
+    end
+    get root_path
+    assert_select "tr", text: /shop/ do
+      assert_select "svg.spark[aria-label^=?]", "shop: CRITICAL plus HIGH over 90 days"
+    end
+
+    sign_in_as users(:bob)
+    get product_path(products(:shop))
+    assert_response :not_found
+    get root_path
+    assert_select "svg.spark[aria-label^=?]", "shop:", 0
+    assert_select "svg.spark[aria-label^=?]", "docs:", 1
+  end
+
+  test "a vulnerability in the KEV catalog is marked and counted" do
+    KnownExploitedVulnerability.create!(cve_id: "CVE-2021-44228")
+    upload(sha("a")).evaluation.evaluate!
+    sign_in_as users(:dave)
+
+    get product_path(products(:shop))
+
+    assert_select ".fact", text: /Known exploited/ do
+      assert_select ".kev", text: "KEV 1"
+    end
+    assert_select "section[aria-labelledby=findings-h] tr", text: /CVE-2021-44228/ do
+      assert_select ".kev", text: "KEV"
+    end
+    assert_select "section[aria-labelledby=findings-h] .kev", 1
+    get root_path
+    assert_select "tr", text: /shop/ do
+      assert_select "td[data-label=?] .kev", "Known exploited", text: "KEV 1"
+    end
+  end
+
+  # A rule that guards data: what is new since yesterday shows only for products and systems the user sees.
+  test "the overview lists what entered a risk since yesterday where the user sees it" do
+    upload(sha("a")).evaluation.evaluate!
+    products(:shop).alarm!
+    travel_to(2.days.ago) { products(:alice_shared).alarmed_findings.create!(place: products(:shop).repos.first, kind: "vulnerability", identifier: "CVE-2014-0160", target: "Gemfile.lock", severity: "CRITICAL", reason: "critical", entered_on: Date.current) }
+    report("shared", system: "alice-host", service_account: service_accounts(:alice_ci)).system
+      .alarmed_findings.create!(place: products(:shop).repos.first, kind: "vulnerability", identifier: "CVE-2023-4863", target: "alpine", severity: "HIGH", reason: "kev", entered_on: Date.current)
+    sign_in_as users(:dave)
+
+    get root_path
+
+    count = products(:shop).alarmed_findings.where(reason: "critical").count
+    assert_select "h1.verdict", text: "#{count} Findings entered a Risk since yesterday: #{count} CRITICAL."
+    assert_select "section[aria-labelledby=entered-h] tbody tr", count
+    assert_select "section[aria-labelledby=entered-h] tr", text: /CVE-2021-44228.*shop.*log4j-core.*Repo web/m
+    assert_select "section[aria-labelledby=entered-h]", text: /CVE-2014-0160|CVE-2023-4863/, count: 0
+
+    sign_in_as users(:bob)
+    get root_path
+    assert_select "h1.verdict", text: "No CRITICAL or known exploited Finding entered a Risk since yesterday."
+    assert_select "section[aria-labelledby=entered-h]", 0
+  end
+
   test "a hidden product answers not found" do
     sign_in_as(users(:bob))
 
@@ -95,6 +174,25 @@ class ProductsTest < ActionDispatch::IntegrationTest
     patch product_path(products(:shop)), params: { product: { inactive_after_days: 0 } }
     assert_response :unprocessable_content
     assert_equal 14, products(:shop).reload.inactive_after_days
+  end
+
+  # A rule that guards data: only managers say where the Alarms of a product go.
+  test "managers set the alarm address, others get not found" do
+    sign_in_as(users(:dave))
+    get edit_product_path(products(:shop))
+    assert_select "input[type=email][name=?]", "product[alarm_address]"
+
+    patch product_path(products(:shop)), params: { product: { alarm_address: "shop@example.com" } }
+    assert_redirected_to edit_product_path(products(:shop))
+    assert_equal "shop@example.com", products(:shop).reload.alarm_address
+
+    patch product_path(products(:shop)), params: { product: { alarm_address: "no address" } }
+    assert_response :unprocessable_content
+
+    sign_in_as(users(:bob))
+    patch product_path(products(:shop)), params: { product: { alarm_address: "bob@example.com" } }
+    assert_response :not_found
+    assert_equal "shop@example.com", products(:shop).reload.alarm_address
   end
 
   test "managers delete a product by typing its name" do
@@ -298,7 +396,34 @@ class ProductRunningStateTest < ActionDispatch::IntegrationTest
 
     get root_path
     assert_select "tr", text: /shop.*5 gaps/m, message: "the Overview counts the gaps of both states, as the product page"
+    assert_select "td[data-label='Next deploy']", text: /−\d+/
     assert running.reload.last_seen_running_at
+  end
+
+  # Running against next is computed once per change of what a Risk is computed from and cached; a report or an
+  # evaluation changes it at once.
+  test "the overview caches each product's row until an upload, a report or an evaluation changes its risk" do
+    cache, Rails.cache = Rails.cache, ActiveSupport::Cache::MemoryStore.new
+    evaluation = upload(sha("a"), scan: "scan.json").evaluation
+    sign_in_as users(:dave)
+
+    get root_path
+    assert_select "tr", text: /shop.*Not evaluated/m
+    assert_select "tr", text: /shop/ do
+      assert_select "td[data-label='Next deploy']", text: "Its Risk is the Next State"
+    end
+
+    evaluation.evaluate!
+    get root_path
+    assert_select "tr", text: /shop.*Not evaluated/m, count: 0
+
+    report("shop-prod", product: "shop")
+    get root_path
+    assert_select "tr", text: /shop/ do
+      assert_select "td[data-label='Next deploy']", text: /\+\d+ C/
+    end
+  ensure
+    Rails.cache = cache
   end
 
   test "the images of the product page list every running image version, one row each" do

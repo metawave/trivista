@@ -26,7 +26,7 @@
         <% if @next_deploy %>
           <div class="fact"><span class="fact__label">Next deploy changes</span><span class="fact__value"><%= findings_delta(*@next_deploy, none: @risk.partial? || @next_risk.partial? ? "No change known" : "No change") %><% if risk_gaps.any? %> <%= link_to gap("Part unknown"), "#gaps" %><% end %></span></div>
         <% end %>
-        <div class="fact"><span class="fact__label">Fixable CRITICAL and HIGH · Ignored</span><span class="fact__value"><span><b><%= @risk.fixable %></b><%= lower_bound if @risk.partial?("vulnerability") %> fixable</span><span><%= @risk.ignored %><%= lower_bound if @risk.partial? %> ignored</span></span></div>
+        <div class="fact"><span class="fact__label">Known exploited · Fixable CRITICAL and HIGH · Ignored</span><span class="fact__value"><span><%= @risk.kev.zero? ? tag.span("0 KEV", class: "zero") : kev_mark(@risk.kev) %><%= lower_bound if @risk.partial?("vulnerability") %></span><span><b><%= @risk.fixable %></b><%= lower_bound if @risk.partial?("vulnerability") %> fixable</span><span><%= @risk.ignored %><%= lower_bound if @risk.partial? %> ignored</span></span></div>
         <div class="fact">
           <span class="fact__label">Data</span>
           <span class="fact__value">
@@ -43,6 +43,11 @@
     <% else %>
       <p class="note"><%= icon(:info) %><span>No Environment reports this Product yet, so its Risk is its Next State: the tips of the Default Branches of its Repos and, of each Image, the Image Version most recently built from a Default Branch or a Git Tag.</span></p>
     <% end %>
+
+    <section class="panel" aria-labelledby="trend-h">
+      <header class="panel__head"><h2 id="trend-h">Trend</h2><p>CRITICAL and HIGH of the <%= state %> over <%= DailyCount::DAYS %> days from the Daily Counts<%= ", the Next State dashed" if @next_trend.any? %></p></header>
+      <div class="panel__body"><%= trend_chart(@trend, @product.name, next_by_day: @next_trend) %></div>
+    </section>
 
     <% if @environments.any? %>
       <section class="panel" aria-labelledby="environments-h">

@@ -35,9 +35,12 @@ class Evaluation < ApplicationRecord
     nightly_failures >= FAILING_AFTER_NIGHTLY_RUNS
   end
 
-  # A failed run is stored and raised; the findings of the last run that succeeded stay.
+  # A failed run is stored and raised; the findings of the last run that succeeded stay. A vulnerability the KEV
+  # catalog lists is marked.
   def evaluate!(nightly: false)
     found = Trivy::Report.new(trivy_sbom).findings
+    known = KnownExploitedVulnerability.where(cve_id: found.map { it[:identifier] }).pluck(:cve_id)
+    found.each { it[:kev] = known.include?(it[:identifier]) }
     transaction do
       findings.delete_all(:delete_all)
       findings.insert_all!(found) if found.any?
