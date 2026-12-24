@@ -8,4 +8,12 @@ class AlarmedFinding < ApplicationRecord
   belongs_to :place, polymorphic: true
 
   scope :entered_since, ->(day) { where(entered_on: day..) }
+
+  # Each Finding once per subject and location, as its heaviest record and whether it is known exploited; CRITICAL
+  # first.
+  def self.per_finding
+    all.group_by { it.attributes.values_at(*%w[product_id system_id place_type place_id kind identifier target package_name]) }.values
+      .map { |alarmed| [ alarmed.min_by { Finding::SEVERITIES.index(it.severity) }, alarmed.any? { it.reason == "kev" } ] }
+      .sort_by { |alarmed, _kev| [ Finding::SEVERITIES.index(alarmed.severity), alarmed.identifier ] }
+  end
 end

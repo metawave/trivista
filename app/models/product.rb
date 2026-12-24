@@ -34,6 +34,19 @@ class Product < ApplicationRecord
     Risk.new(*next_state, repos.includes(:branches).select { it.branches.any? && it.default_branch&.tip.nil? }.map { [ it, "Commit" ] })
   end
 
+  # What the Overview shows of its Risk, cached (ProductsController#index): with environments, the gaps of both states
+  # and what the next deploy changes.
+  Overview = Data.define(:counts, :partial, :vulnerabilities_partial, :kev, :fixable, :gaps, :pending, :uploaded_at, :next_deploy, :next_partial)
+
+  def overview
+    running = risk
+    upcoming = environments.any? ? next_state_risk : running
+    Overview.new(counts: running.counts, partial: running.partial?, vulnerabilities_partial: running.partial?("vulnerability"), kev: running.kev,
+      fixable: running.fixable, gaps: (running.gaps | upcoming.gaps).size, pending: running.pending.any?,
+      uploaded_at: (running.commits + running.image_versions).map(&:uploaded_at).max, next_deploy: (running.changes_to(upcoming) if environments.any?),
+      next_partial: running.partial? || upcoming.partial?)
+  end
+
   # Images of a product with environments that have had no new image version and have run in none of them for its
   # period (ADR 0015). Without environments, no image becomes inactive.
   def inactive_images

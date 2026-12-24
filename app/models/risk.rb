@@ -22,6 +22,13 @@ class Risk
     new(versions.filter_map(&:commit).uniq, versions, unknown.flat_map { [ [ it, "SBOM" ], [ it, "Scan" ] ] })
   end
 
+  # What a Risk is computed from, as relations whose cache version, their size and latest update, changes with every
+  # upload, report, evaluation, setting and deletion. Time alone changes only which images are inactive, and the nightly
+  # evaluations change the version every day.
+  def self.sources
+    [ Product.all, Repo.all, Branch.all, Commit.all, ImageVersion.all, Environment.all, Evaluation.all ]
+  end
+
   # Per type and severity.
   def by_kind
     @by_kind ||= located.counted.group(:kind, :severity).count

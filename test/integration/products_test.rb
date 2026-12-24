@@ -87,6 +87,29 @@ class ProductsTest < ActionDispatch::IntegrationTest
     end
   end
 
+  # A rule that guards data: what is new since yesterday shows only for products and systems the user sees.
+  test "the overview lists what entered a risk since yesterday where the user sees it" do
+    upload(sha("a")).evaluation.evaluate!
+    products(:shop).alarm!
+    travel_to(2.days.ago) { products(:alice_shared).alarmed_findings.create!(place: products(:shop).repos.first, kind: "vulnerability", identifier: "CVE-2014-0160", target: "Gemfile.lock", severity: "CRITICAL", reason: "critical", entered_on: Date.current) }
+    report("shared", system: "alice-host", service_account: service_accounts(:alice_ci)).system
+      .alarmed_findings.create!(place: products(:shop).repos.first, kind: "vulnerability", identifier: "CVE-2023-4863", target: "alpine", severity: "HIGH", reason: "kev", entered_on: Date.current)
+    sign_in_as users(:dave)
+
+    get root_path
+
+    count = products(:shop).alarmed_findings.where(reason: "critical").count
+    assert_select "h1.verdict", text: "#{count} Findings entered a Risk since yesterday: #{count} CRITICAL."
+    assert_select "section[aria-labelledby=entered-h] tbody tr", count
+    assert_select "section[aria-labelledby=entered-h] tr", text: /CVE-2021-44228.*shop.*log4j-core.*Repo web/m
+    assert_select "section[aria-labelledby=entered-h]", text: /CVE-2014-0160|CVE-2023-4863/, count: 0
+
+    sign_in_as users(:bob)
+    get root_path
+    assert_select "h1.verdict", text: "No CRITICAL or known exploited Finding entered a Risk since yesterday."
+    assert_select "section[aria-labelledby=entered-h]", 0
+  end
+
   test "a hidden product answers not found" do
     sign_in_as(users(:bob))
 
@@ -367,7 +390,34 @@ class ProductRunningStateTest < ActionDispatch::IntegrationTest
 
     get root_path
     assert_select "tr", text: /shop.*5 gaps/m, message: "the Overview counts the gaps of both states, as the product page"
+    assert_select "td[data-label='Next deploy']", text: /−\d+/
     assert running.reload.last_seen_running_at
+  end
+
+  # Running against next is computed once per change of what a Risk is computed from and cached; a report or an
+  # evaluation changes it at once.
+  test "the overview caches each product's row until an upload, a report or an evaluation changes its risk" do
+    cache, Rails.cache = Rails.cache, ActiveSupport::Cache::MemoryStore.new
+    evaluation = upload(sha("a"), scan: "scan.json").evaluation
+    sign_in_as users(:dave)
+
+    get root_path
+    assert_select "tr", text: /shop.*Not evaluated/m
+    assert_select "tr", text: /shop/ do
+      assert_select "td[data-label='Next deploy']", text: "Its Risk is the Next State"
+    end
+
+    evaluation.evaluate!
+    get root_path
+    assert_select "tr", text: /shop.*Not evaluated/m, count: 0
+
+    report("shop-prod", product: "shop")
+    get root_path
+    assert_select "tr", text: /shop/ do
+      assert_select "td[data-label='Next deploy']", text: /\+\d+ C/
+    end
+  ensure
+    Rails.cache = cache
   end
 
   test "the images of the product page list every running image version, one row each" do

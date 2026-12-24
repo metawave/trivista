@@ -3,10 +3,11 @@
 class ProductsController < ApplicationController
   def index
     @products = Product.visible_to(Current.user).includes(:environments, owner: :user).order(:name, :id)
-    # ponytail: a few queries per product; cache per evaluation with the daily counts (slice 5b).
-    @risks = @products.to_h { [ it, it.risk ] }
-    # With environments, the gaps of the next state count too, as on the product page.
-    @next_risks = @products.to_h { [ it, it.environments.any? ? it.next_state_risk : @risks.fetch(it) ] }
+    # Computed once per change of what a Risk is computed from, as after every evaluation.
+    version = Risk.sources.map(&:cache_key_with_version)
+    @overviews = @products.to_h { |product| [ product, Rails.cache.fetch([ product, :overview, version ]) { product.overview } ] }
+    @entered = AlarmedFinding.entered_since(Date.yesterday).then { it.where(product: @products).or(it.where(system: System.visible_to(Current.user))) }
+      .includes(:product, :system, :place).per_finding
     @trends = DailyCount.where(product: @products).recent.group_by(&:product_id).transform_values { DailyCount.split(it).first }
   end
 

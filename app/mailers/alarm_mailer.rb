@@ -16,9 +16,7 @@ class AlarmMailer < ApplicationMailer
   # The alarmed findings of a product or system, one line per Finding and location, CRITICAL first.
   def alarm
     @subject = params[:subject]
-    @findings = @subject.alarmed_findings.where(id: params[:ids]).includes(:place).group_by { [ it.place, it.kind, it.identifier, it.target, it.package_name ] }
-      .map { |(place, *, identifier, _target, package_name), alarmed| [ identifier, alarmed.first.severity, alarmed.any? { it.reason == "kev" }, package_name, place ] }
-      .sort_by { |identifier, severity| [ Finding::SEVERITIES.index(severity), identifier ] }
+    @findings = @subject.alarmed_findings.where(id: params[:ids]).includes(:place).per_finding
 
     mail to: @subject.alarm_address, subject: "Trivista alarm: #{@subject.model_name.human} #{@subject.name}"
   end

@@ -2,39 +2,61 @@
 <main class="page" id="main">
   <div class="head">
     <div>
-      <h1>Overview</h1>
-      <p class="sub"><span><%= pluralize(@products.size, "Product") %></span><span>Risk: Findings of the Running State, or without Environments of the Next State, not ignored, counted per Location</span></p>
+      <p class="eyebrow"><b>Overview</b><span><%= pluralize(@products.size, "Product") %></span><span>Risk: Findings of the Running State, or without Environments of the Next State, not ignored, counted per Location</span></p>
+      <h1 class="verdict"><%= overview_verdict(@entered) %></h1>
     </div>
   </div>
+
+  <% if @entered.any? %>
+    <section class="panel" aria-labelledby="entered-h">
+      <header class="panel__head"><h2 id="entered-h">New since yesterday</h2><p>CRITICAL or known exploited Findings that entered the Risk of a Product or System you see; an Alarm went to its Alarm Address, where it has one</p></header>
+      <%= stacked_table "Finding", "Product or System", "Package or path", "Where" do %>
+        <% @entered.each do |finding, kev| %>
+          <%= table_row do %>
+            <%= table_cell tag.div(severity_pill(finding.severity) + tag.span(finding.identifier, class: "mono") + (kev_mark if kev), class: "line") %>
+            <%= table_cell label: "In" do %><% subject = finding.product || finding.system %><%= link_to subject.name, subject, class: [ "name", ("mono" if finding.system) ] %><% end %>
+            <%= table_cell tag.span(finding.package_name || finding.target, class: "mono"), label: "Package", class: "wrap" %>
+            <%= table_cell "#{finding.place.model_name.human} #{finding.place.name}", label: "Where", class: "small" %>
+          <% end %>
+        <% end %>
+      <% end %>
+    </section>
+  <% end %>
 
   <section class="panel" aria-labelledby="products-h">
     <header class="panel__head">
       <h2 id="products-h">Products</h2>
-      <p>The Risk of each is what runs in its Environments; without Environments, the tips of its Default Branches and the Image Versions built from them</p>
+      <p>The Risk of each is what runs in its Environments; without Environments, the tips of its Default Branches and the Image Versions built from them. Next deploy: what deploying its Next State would bring and fix</p>
     </header>
     <% if @products.any? %>
-      <% severities = severities_shown(*@risks.values.map(&:counts)) %>
-      <%= stacked_table "Product", *severity_columns(severities), [ "KEV", { class: "num" } ], [ tag.abbr("Fixable", title: "CRITICAL and HIGH Findings with a fixed version"), { class: "num" } ], "#{DailyCount::DAYS} days, C+H", "Data" do %>
+      <% severities = severities_shown(*@overviews.values.map(&:counts)) %>
+      <%= stacked_table "Product", *severity_columns(severities), [ "KEV", { class: "num" } ], [ tag.abbr("Fixable", title: "CRITICAL and HIGH Findings with a fixed version"), { class: "num" } ], "#{DailyCount::DAYS} days, C+H", "Next deploy", "Data" do %>
         <% @products.each do |product| %>
-          <% risk = @risks.fetch(product) %>
-          <% gaps = (risk.gaps | @next_risks.fetch(product).gaps).size + product.environments.sum { it.report_gaps.size } %>
+          <% row = @overviews.fetch(product) %>
+          <% gaps = row.gaps + product.environments.sum { it.report_gaps.size } %>
           <%= table_row do %>
             <%= row_header tag.div(link_to(product.name, product, class: "name") + owner_label(product.owner), class: "line") %>
-            <%= severity_cells(risk.counts, severities, partial: risk.partial?) %>
-            <% kev_zero = risk.kev.zero? && !risk.partial?("vulnerability") %>
-            <%= table_cell (kev_zero ? tag.span("0", class: "zero") : safe_join([ kev_mark(risk.kev), (lower_bound if risk.partial?("vulnerability")) ])), label: "Known exploited", class: [ "num", ("is-zero" if kev_zero) ] %>
-            <% fixable_zero = risk.fixable.zero? && !risk.partial?("vulnerability") %>
-            <%= table_cell (fixable_zero ? tag.span("0", class: "zero") : safe_join([ risk.fixable, (lower_bound if risk.partial?("vulnerability")) ])), label: "Fixable", class: [ "num", ("is-zero" if fixable_zero) ] %>
+            <%= severity_cells(row.counts, severities, partial: row.partial) %>
+            <% kev_zero = row.kev.zero? && !row.vulnerabilities_partial %>
+            <%= table_cell (kev_zero ? tag.span("0", class: "zero") : safe_join([ kev_mark(row.kev), (lower_bound if row.vulnerabilities_partial) ])), label: "Known exploited", class: [ "num", ("is-zero" if kev_zero) ] %>
+            <% fixable_zero = row.fixable.zero? && !row.vulnerabilities_partial %>
+            <%= table_cell (fixable_zero ? tag.span("0", class: "zero") : safe_join([ row.fixable, (lower_bound if row.vulnerabilities_partial) ])), label: "Fixable", class: [ "num", ("is-zero" if fixable_zero) ] %>
             <% trend = @trends.fetch(product.id, {}) %>
             <%= table_cell sparkline(trend, product.name), class: (trend.size < 2 ? "is-none" : "lead") %>
+            <% if row.next_deploy %>
+              <% changes = row.next_deploy.any?(&:any?) %>
+              <%= table_cell findings_delta(*row.next_deploy, none: row.next_partial ? "No change known" : "No change"), label: "Next deploy", class: ("is-none" unless changes || row.next_partial) %>
+            <% else %>
+              <%= table_cell tag.span("Its Risk is the Next State", class: "muted"), label: "Next deploy", class: "is-none" %>
+            <% end %>
             <% if gaps.positive? %>
               <%= table_cell link_to(gap(pluralize(gaps, "gap")), product_path(product, anchor: "gaps")) %>
-            <% elsif risk.pending.any? %>
+            <% elsif row.pending %>
               <%= table_cell pending %>
             <% elsif (oldest = product.environments.min_by(&:reported_at)) %>
               <%= table_cell report_age(oldest), class: "is-ok" %>
-            <% elsif (uploaded_at = (risk.commits + risk.image_versions).map(&:uploaded_at).max) %>
-              <%= table_cell tag.span(icon(:notice, size: 14) + "Uploaded #{time_ago_in_words(uploaded_at)} ago", class: "ok"), class: "is-ok" %>
+            <% elsif row.uploaded_at %>
+              <%= table_cell tag.span(icon(:notice, size: 14) + "Uploaded #{time_ago_in_words(row.uploaded_at)} ago", class: "ok"), class: "is-ok" %>
             <% else %>
               <%= table_cell "No upload", class: "muted" %>
             <% end %>

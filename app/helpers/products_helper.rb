@@ -35,6 +35,17 @@ module ProductsHelper
     [ sentence, unknown_part(risk, place == "in the Next State" ? "Branch tip" : "Commit") ].compact.join(" ")
   end
 
+  # The Overview's answer (docs/design-system.md, Verdict): the CRITICAL or known exploited Findings that entered a
+  # Risk since yesterday, as pairs of a Finding and whether it is known exploited.
+  def overview_verdict(entered)
+    return "No CRITICAL or known exploited Finding entered a Risk since yesterday." if entered.empty?
+
+    severities = entered.map { it.first.severity }.tally.sort_by { Finding::SEVERITIES.index(it.first) }.map { "#{it.last} #{it.first}" }.to_sentence
+    kev = entered.count(&:last)
+    known = if kev.zero? then nil elsif kev < entered.size then "#{kev} of them known exploited" elsif kev == 1 then "known exploited" else "all of them known exploited" end
+    "#{pluralize(entered.size, "Finding")} entered a Risk since yesterday: #{[ severities, known ].compact.join(", ")}."
+  end
+
   private
     # The Commits of the Next State are Branch tips, those of a Running State the Commits its Image Versions were built
     # from.
