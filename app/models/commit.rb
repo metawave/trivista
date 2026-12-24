@@ -20,10 +20,11 @@ class Commit < ApplicationRecord
   }
   scope :tips, -> { where.not(branch: nil).select("DISTINCT ON (commits.branch_id) commits.*").order(:branch_id, uploaded_at: :desc, id: :desc) }
   scope :held, -> { where(id: ImageVersion.select(:commit_id)) }
-  # A commit stays as the tip of a branch, the predecessor of a tip, or while an image version holds it (ADR 0015).
+  # A commit stays as the tip of a branch or while an image version holds it, and so does the predecessor of each, with
+  # which its page compares it (ADR 0015).
   scope :needed, -> {
     tips = Commit.from(Commit.tips, :commits)
-    where(id: tips.select(:id)).or(where(id: tips.select(:predecessor_id))).or(held)
+    where(id: tips.select(:id)).or(where(id: tips.select(:predecessor_id))).or(held).or(where(id: Commit.held.select(:predecessor_id)))
   }
 
   # A batch at a time, each selected under the repo's lock, which commit and image uploads take: a commit an upload

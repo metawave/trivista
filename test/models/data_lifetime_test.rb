@@ -80,6 +80,19 @@ class DataLifetimeTest < ActiveSupport::TestCase
     assert_equal [ sha("a"), sha("b"), sha("c"), sha("d") ], Commit.order(:sha).pluck(:sha)
   end
 
+  test "a held commit's predecessor stays while the held commit does" do
+    travel_to(15.days.ago) do
+      upload(sha("a"))
+      %w[b c d].each { upload(sha(it), branch: "feature") }
+      upload_image(digest("a"), commit: sha("d"), branch: "feature")
+    end
+
+    Branch.delete_inactive
+    Commit.delete_unneeded
+
+    assert_equal [ sha("a"), sha("c"), sha("d") ], Commit.order(:sha).pluck(:sha), "the image version's page compares d with c"
+  end
+
   test "an image version of another branch goes with its branch unless it runs or is in the next state" do
     travel_to(15.days.ago) do
       upload(sha("a"))

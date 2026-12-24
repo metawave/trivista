@@ -27,7 +27,7 @@ A **Branch** other than the **Default Branch** that has had no upload for a numb
 _Avoid_: Stale branch, Dead branch
 
 **Commit**:
-A Git commit of a **Repo**, uploaded on a **Branch**; can have an **Inventory** and a **Scan**. While an **Image Version** holds it, it stays even without its **Branch**; one that an **Image Version** names before CI uploads it has no **Branch** yet.
+A Git commit of a **Repo**, uploaded on a **Branch**; can have an **Inventory** and a **Scan**. While an **Image Version** holds it, it stays even without its **Branch**, and so does its **Predecessor**; one that an **Image Version** names before CI uploads it has no **Branch** yet.
 _Avoid_: Revision, SHA
 
 **Git Tag**:
