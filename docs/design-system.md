@@ -25,7 +25,7 @@ Ledger: dense, read-only developer UI, table-first; severity owns the warm colou
 - What disappeared or does not count (an ignored Finding) is neutral grey with its severity outlined; never a severity fill, never a success green, because gone is not safe.
 - Gaps are amber (`--warn-*`), dashed, with the warning icon, and say what is missing. "Not evaluated" (an evaluation that has not run yet or failed) is neutral, dashed, with a clock, and no gap: a pending one resolves itself, and until failures are stored (slice 5) a failed one looks the same.
 - Destructive actions are buttons with text in `--danger-text`; red fills stay with severity.
-- The logo's square is `--logo-bg`; in dark mode it drops out and the three bars are the mark.
+- The logo's square is `--logo-bg`; in dark mode it drops out and the three bars are the mark. The favicon (`public/icon.svg`, and `public/icon.png` rendered from it at 512 px with `rsvg-convert -w 512 -h 512 -b "#15181d"`) is the same logo with the light-mode square fixed, so it reads on light and dark tabs; a change to `logo` changes it too.
 
 ## Type and layout
 
