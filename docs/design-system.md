@@ -29,7 +29,7 @@ Ledger: dense, read-only developer UI, table-first; severity owns the warm colou
 
 ## Type and layout
 
-- IBM Plex Sans for UI, IBM Plex Mono for anything a developer copies: SHAs, IDs, versions, paths, image refs, names of repos, branches and groups; never for counts, dates or email addresses. Self-hosted in `app/assets/fonts` (OFL). Body 14 px, `h1` 24, a verdict 22, panel headings 15.
+- IBM Plex Sans for UI, IBM Plex Mono for anything a developer copies, in running text, tables and labels: SHAs, IDs, versions, paths, image refs, names of repos, branches and groups; never for counts, dates or email addresses, and never inside a control, which takes the UI font whatever it holds (see Forms). Self-hosted in `app/assets/fonts` (OFL). Body 14 px, `h1` 24, a verdict 22, panel headings 15.
 - Controls are 36 px (`--control-height`), small ones and filter links 32 px.
 - Pages use `.page` (1360 px): lists and overviews full width, settings, detail and admin pages `.page--narrow`, single forms `.page--form`.
 - The header (`.top`) holds the brand, the places (Overview, Systems; an Environment page counts as Systems), the freshness, the appearance toggle and the account menu: Upload Tokens, Users (Admins), follow the system, Sign out. The menu is a `<details class="menu">`; the `menu` Stimulus controller closes it on Escape (focus back on it) and on a click outside. A skip link leads to `<main id="main">`, which every page has.
