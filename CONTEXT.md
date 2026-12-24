@@ -147,7 +147,7 @@ _Avoid_: Chart, History
 ### Alarm
 
 **Alarm**:
-A mail to the **Alarm Address** when the **Risk** of a **Product** or **System** gains a **Finding** that is `CRITICAL` and not ignored, or listed in the **KEV** catalog.
+A mail to the **Alarm Address** when the **Risk** of a **Product** or **System** gains a **Finding** that is `CRITICAL` and not ignored, or listed in the **KEV** catalog, ignored or not.
 _Avoid_: Notification, Alert
 
 **Alarm Address**:
