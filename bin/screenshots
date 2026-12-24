@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+# Regenerates the README screenshots in docs/screenshots from demo data (test/system/readme_screenshots_test.rb); needs
+# Google Chrome and network. The first run scans the old public images below into tmp/screenshots, later runs reuse
+# them; every run updates Trivy's vulnerability database, so that the screenshots show current findings.
+set -euo pipefail
+
+root="$(cd "$(dirname "$0")/.." && pwd)"
+out_dir="$root/tmp/screenshots"
+work_dir="$(mktemp -d)"
+trap 'rm -rf "$work_dir"' EXIT
+mkdir -p "$out_dir"
+# In an empty directory, so that no trivy.yaml or .trivyignore applies.
+cd "$work_dir"
+
+for image in node:16-bullseye-slim node:16-alpine python:3.8-slim redis:6.0-alpine nginx:1.21-alpine httpd:2.4.49 postgres:13.4; do
+  name="${image/:/-}"
+  [ -f "$out_dir/scan-$name.json" ] && continue
+  trivy image --quiet --format cyclonedx --output "$out_dir/sbom-$name.cdx.json" "$image"
+  trivy image --quiet --format json --scanners misconfig,secret --image-config-scanners misconfig,secret --show-suppressed \
+    --list-all-pkgs=false --output "$out_dir/scan-$name.json" "$image"
+done
+trivy image --quiet --download-db-only
+
+cd "$root"
+SE_AVOID_STATS=true exec bin/rails test test/system/readme_screenshots_test.rb "$@"
