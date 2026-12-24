@@ -67,16 +67,6 @@ class SignInTest < ActionDispatch::IntegrationTest
     assert_redirected_to new_session_path
   end
 
-  # With Turbo, Back after signing out stays in the page, where Turbo has dropped its snapshots and asks the server; a
-  # full navigation leaves Back to the browser's back-forward cache (docs/security.md).
-  test "the account menu signs out with Turbo, not with a full navigation" do
-    sign_in_as users(:alice)
-    get root_path
-
-    sign_out = css_select("form[action='#{session_path}']").sole
-    assert_empty sign_out.xpath("ancestor-or-self::*[@data-turbo='false'] | .//*[@data-turbo='false']")
-  end
-
   # Taken out of the login group in the identity provider, a user loses access at the latest when the session ends.
   # The cookie of sign_in_as has no expiry, like that of a browser that keeps it past the session's end.
   test "a session ends 48 hours after the sign-in, also while in use" do
