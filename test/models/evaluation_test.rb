@@ -50,8 +50,59 @@ class EvaluationTest < ActiveSupport::TestCase
     assert evaluation.findings.exists?
   end
 
+  # Rebuild plan, slice 5: a failed evaluation is stored. One failure, as when a database download fails once, stays
+  # "Not evaluated"; one in the last nightly run and the one before keeps failing.
+  test "a failed evaluation is stored and keeps failing after two nightly runs in a row" do
+    evaluation = upload(sha("a")).evaluation
+    evaluation.inventory.update_column(:sbom, { "bomFormat" => "CycloneDX", "specVersion" => "x" })
+
+    assert_raises(Evaluation::TrivyFailed) { evaluation.evaluate! }
+    assert_raises(Evaluation::TrivyFailed) { evaluation.evaluate!(nightly: true) }
+    assert evaluation.reload.failed_at
+    assert_not evaluation.failing?, "an upload's evaluation and one nightly run"
+
+    assert_raises(Evaluation::TrivyFailed) { evaluation.evaluate!(nightly: true) }
+    assert evaluation.reload.failing?
+  end
+
+  # ADR 0013: the findings of the last run that succeeded stay, but they may be outdated.
+  test "an evaluation that failed after a success is not evaluated until the next success" do
+    commit = upload(sha("a"))
+    commit.evaluation.evaluate!
+    commit.evaluation.inventory.update_column(:sbom, { "bomFormat" => "CycloneDX", "specVersion" => "x" })
+
+    assert_raises(Evaluation::TrivyFailed) { commit.evaluation.evaluate! }
+
+    assert_equal [ false, true ], [ commit.evaluation.evaluated?, commit.evaluation_pending? ]
+  end
+
+  # Bugbot on PR #89: trivy may exit 0 with output Trivista cannot read.
+  test "a trivy report that cannot be read fails the evaluation like a trivy error, and its job is discarded" do
+    evaluation = upload(sha("a")).evaluation
+    command = Evaluation.method(:trivy_command)
+
+    [ "not JSON", '{"SchemaVersion": 1}' ].each.with_index(1) do |output, failures|
+      Evaluation.define_singleton_method(:trivy_command) { [ "echo", output ] }
+      assert_nothing_raised { EvaluationJob.perform_now(evaluation, nightly: true) }
+      assert_equal failures, evaluation.reload.nightly_failures, output
+    end
+  ensure
+    Evaluation.define_singleton_method(:trivy_command, command) if command
+  end
+
+  test "an evaluation that succeeds no longer fails" do
+    evaluation = upload(sha("a")).evaluation
+    evaluation.update!(failed_at: 1.day.ago, nightly_failures: 2)
+
+    evaluation.evaluate!
+
+    assert_equal [ nil, 0, false ], [ evaluation.failed_at, evaluation.nightly_failures, evaluation.failing? ]
+  end
+
   test "one evaluation runs at a time" do
-    assert_equal [ "EvaluationJob/trivy", 1 ], [ EvaluationJob.new(Evaluation.new).concurrency_key, EvaluationJob.concurrency_limit ]
+    assert_equal [ "Evaluation/trivy", 1 ], [ EvaluationJob.new(Evaluation.new).concurrency_key, EvaluationJob.concurrency_limit ]
+    assert_equal "Evaluation/trivy", NightlyJob.new.concurrency_key, "the nightly run shares the queue"
+    assert [ EvaluationJob, NightlyJob ].all? { it.concurrency_duration >= 1.hour }, "a trivy run that downloads its database holds it"
   end
 
   # ADR 0013: production lets Trivy update its vulnerability database during an evaluation once it is due;

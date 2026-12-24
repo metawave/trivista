@@ -35,6 +35,7 @@
           </nav>
         <% end %>
         <div class="top__end">
+          <% if authenticated? %><%= freshness %><% end %>
           <%# A full reload, so that <html data-theme> changes too; without script the toggle still works. %>
           <% { "dark" => "Switch to dark mode", "light" => "Switch to light mode" }.each do |mode, label| %>
             <%= button_to theme_path, method: :patch, params: { theme: mode }, class: "theme theme--#{mode}", title: label, aria: { label: }, form: { data: { turbo: false } } do %><%= icon(:contrast, size: 18) %><% end %>

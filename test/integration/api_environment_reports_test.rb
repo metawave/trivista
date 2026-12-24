@@ -8,7 +8,8 @@ class ApiEnvironmentReportsTest < ActionDispatch::IntegrationTest
     upload(sha("a"))
     upload_image(digest("a"), commit: sha("a"), scan: "scan-image.json")
     upload_image(digest("b"), image: "registry.example.com/shop/worker", commit: sha("a"))
-    upload_image(digest("c"), image: "docker.io/library/postgres", product: nil)
+    # An evaluation that keeps failing is nothing the reporter can upload.
+    upload_image(digest("c"), image: "docker.io/library/postgres", product: nil).evaluation.update!(nightly_failures: 2)
 
     post api_environment_reports_path, as: :json, headers: token, params: {
       system: "k3s", environment: "shop-prod", product: "shop",

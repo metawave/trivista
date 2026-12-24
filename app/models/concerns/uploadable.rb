@@ -35,14 +35,16 @@ module Uploadable
   end
 
   # What is missing: without an SBOM the vulnerabilities and licenses are unknown, without a scan the
-  # misconfigurations and secrets (ADR 0013).
+  # misconfigurations and secrets (ADR 0013); with an evaluation that keeps failing, its vulnerabilities and licenses
+  # are outdated or unknown.
   def gaps
-    [ ("SBOM" unless evaluation_id), ("Scan" unless scan_id) ].compact
+    [ ("SBOM" unless evaluation_id), ("Evaluation" if evaluation&.failing?), ("Scan" unless scan_id) ].compact
   end
 
-  # Transient: the evaluation of a fresh upload runs within minutes and needs nobody, so it is no gap.
+  # Transient: the evaluation of a fresh upload runs within minutes and needs nobody, so it is no gap; nor is a failed
+  # one until it keeps failing (Evaluation#failing?).
   def evaluation_pending?
-    evaluation.present? && !evaluation.evaluated?
+    evaluation.present? && !evaluation.evaluated? && !evaluation.failing?
   end
 
   def findings

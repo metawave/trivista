@@ -130,7 +130,8 @@ form.button_to { display: inline; }
 .toolbar { display: flex; flex-wrap: wrap; gap: 4px 20px; }
 .flash-area { max-width: 1360px; margin: 16px auto 0; padding: 0 24px; display: flex; flex-direction: column; gap: 8px; }
 
-.grid { display: grid; gap: 20px; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: start; }
+/* The side column is at least as wide as its table, such as Risk by type with lower bounds (+?), so that none scrolls. */
+.grid { display: grid; gap: 20px; grid-template-columns: repeat(2, minmax(0, 1fr)) minmax(min-content, 1fr); align-items: start; }
 .span-2 { grid-column: span 2; }
 .stack { display: flex; flex-direction: column; gap: 20px; min-width: 0; }
 

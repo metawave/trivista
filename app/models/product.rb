@@ -42,6 +42,35 @@ class Product < ApplicationRecord
     images.where.not(id: recent.select(:image_id)).where.not(id: ImageVersion.running_in(environments).select(:image_id))
   end
 
+  # The image versions nothing keeps anymore (ADR 0015). Each stays while it runs or is in the next state, and for one
+  # period after its upload. One built from another branch stays while its branch does; one built from the default
+  # branch or a Git Tag for one period after it last ran or left the next state: when a later one of its image came,
+  # for the latest of an inactive image when the image became inactive; a third-party one for one period after it
+  # last ran.
+  def expired_image_versions
+    since = inactive_after_days.days.ago
+    kept = next_state.last.map(&:id) + ImageVersion.running_in(Environment.all).ids
+    inactive = inactive_images.ids
+    branches = Branch.where(repo: repos).pluck(:repo_id, :name)
+    versions = ImageVersion.where(image: images).includes(commit: { repo: :branches }).order(:uploaded_at, :id)
+
+    versions.group_by(&:image_id).flat_map do |image_id, of_image|
+      releasable = of_image.select(&:releasable?)
+      left = releasable.each_cons(2).to_h { |version, later| [ version, later.uploaded_at ] }
+      if inactive.include?(image_id) && releasable.any?
+        left[releasable.last] = of_image.flat_map { [ it.uploaded_at, it.last_seen_running_at ] }.compact.max + inactive_after_days.days
+      end
+
+      of_image.reject do |version|
+        kept.include?(version.id) || version.uploaded_at >= since ||
+          if version.commit.nil? then version.last_seen_running_at&.>=(since)
+          elsif releasable.include?(version) then version.last_seen_running_at&.>=(since) || left[version]&.>=(since)
+          else branches.include?([ version.commit.repo_id, version.branch_name ])
+          end
+      end
+    end
+  end
+
   # CI names the repo and the image with every upload; parallel first uploads race for the name like products do
   # (ADR 0020).
   def find_or_create_repo!(name)

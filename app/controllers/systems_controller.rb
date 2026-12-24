@@ -3,7 +3,7 @@
 class SystemsController < ApplicationController
   def index
     @systems = System.visible_to(Current.user).includes(:environments, owner: :user).order(:name, :id)
-    # ponytail: a few queries per system; cache per evaluation once the nightly one exists (slice 5).
+    # ponytail: a few queries per system; cache per evaluation with the daily counts (slice 5b).
     @risks = @systems.to_h { [ it, it.risk ] }
   end
 
@@ -21,8 +21,8 @@ class SystemsController < ApplicationController
 
   def update
     @system = manageable_system
-    if @system.update(params.expect(system: %i[ visibility visibility_group ]))
-      redirect_to edit_system_path(@system), notice: "Visibility saved."
+    if @system.update(params.expect(system: %i[ visibility visibility_group inactive_after_days ]))
+      redirect_to edit_system_path(@system), notice: "Settings saved."
     else
       render :edit, status: :unprocessable_content
     end

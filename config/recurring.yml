@@ -1,15 +1,9 @@
-# examples:
-#   periodic_cleanup:
-#     class: CleanSoftDeletedRecordsJob
-#     queue: background
-#     args: [ 1000, { batch_size: 500 } ]
-#     schedule: every hour
-#   periodic_cleanup_with_command:
-#     command: "SoftDeletedRecord.due.delete_all"
-#     priority: 2
-#     schedule: at 5am every day
-
+# Recurring tasks of Solid Queue's scheduler in Puma (ADR 0018). Times are UTC. Puma validates this file at start: a
+# task whose job class is missing stops Puma.
 production:
+  nightly:
+    class: NightlyJob
+    schedule: every day at 2am
   clear_solid_queue_finished_jobs:
     command: "SolidQueue::Job.clear_finished_in_batches(sleep_between_batches: 0.3)"
     schedule: every hour at minute 12

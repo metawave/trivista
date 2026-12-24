@@ -38,6 +38,17 @@ class CommitsTest < ActionDispatch::IntegrationTest
     assert_select "section[aria-labelledby=inventory-diff-h] .empty", text: "No Predecessor is stored: nothing to compare with."
   end
 
+  test "an evaluation that keeps failing is a gap, not Not evaluated" do
+    commit = upload(sha("a"), scan: "scan.json")
+    commit.evaluation.update!(failed_at: Time.current, nightly_failures: 2)
+    sign_in_as users(:dave)
+
+    get commit_path(commit)
+
+    assert_select ".gap", text: "Evaluation failing"
+    assert_select ".pending", count: 0
+  end
+
   test "the diffs compare findings and packages with the predecessor" do
     upload(sha("a"), scan: "scan.json").evaluation.evaluate!
     commit = upload(sha("b"), sbom: "sbom-updated.cdx.json", scan: "scan.json")
@@ -56,11 +67,10 @@ class CommitsTest < ActionDispatch::IntegrationTest
     assert_select "tr.is-gone", text: /disappeared.*rack/m
   end
 
-  # A deleted branch takes its commits along; a commit that came after one of them keeps no predecessor.
+  # The nightly run deletes a commit nothing needs (ADR 0015); one that came after it keeps no predecessor.
   test "the diffs say when no predecessor is stored" do
-    upload(sha("a"))
-    commit = upload(sha("b"), branch: "feature")
-    commit.repo.branches.find_by!(name: "main").destroy!
+    commit = %w[a b c].map { upload(sha(it)) }.second
+    Commit.delete_unneeded
     sign_in_as users(:dave)
 
     get commit_path(commit)

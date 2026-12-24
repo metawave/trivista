@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_24_100000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_24_140000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -19,6 +19,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_24_100000) do
     t.string "name", null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.datetime "last_uploaded_at", null: false
     t.index ["repo_id", "name"], name: "index_branches_on_repo_id_and_name", unique: true
   end
 
@@ -68,6 +69,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_24_100000) do
     t.datetime "evaluated_at"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.datetime "failed_at"
+    t.integer "nightly_failures", default: 0, null: false
     t.index ["inventory_id", "ignore_digest"], name: "index_evaluations_on_inventory_id_and_ignore_digest", unique: true
   end
 
@@ -136,6 +139,13 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_24_100000) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.index ["owner_id", "digest"], name: "index_inventories_on_owner_id_and_digest", unique: true
+  end
+
+  create_table "nightly_runs", force: :cascade do |t|
+    t.datetime "evaluated_at"
+    t.datetime "vulnerability_db_updated_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
   end
 
   create_table "owners", force: :cascade do |t|
@@ -373,7 +383,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_24_100000) do
     t.string "visibility_group"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.integer "inactive_after_days", default: 30, null: false
     t.index ["owner_id", "name"], name: "index_systems_on_owner_id_and_name", unique: true
+    t.check_constraint "inactive_after_days > 0", name: "systems_inactive_after_days_positive"
     t.check_constraint "visibility::text = 'group'::text OR visibility_group IS NULL", name: "systems_visibility_group_only_for_group"
     t.check_constraint "visibility::text = ANY (ARRAY['user'::character varying, 'group'::character varying, 'public'::character varying]::text[])", name: "systems_visibility_known"
   end

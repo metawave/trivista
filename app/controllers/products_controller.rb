@@ -3,7 +3,7 @@
 class ProductsController < ApplicationController
   def index
     @products = Product.visible_to(Current.user).includes(:environments, owner: :user).order(:name, :id)
-    # ponytail: a few queries per product; cache per evaluation once the nightly one exists (slice 5).
+    # ponytail: a few queries per product; cache per evaluation with the daily counts (slice 5b).
     @risks = @products.to_h { [ it, it.risk ] }
     # With environments, the gaps of the next state count too, as on the product page.
     @next_risks = @products.to_h { [ it, it.environments.any? ? it.next_state_risk : @risks.fetch(it) ] }

@@ -30,6 +30,15 @@ class Owner < ApplicationRecord
     images_without_product.find_by(name:) || images_without_product.create_or_find_by!(name:)
   end
 
+  # Third-party image versions without a product stay while they run, and after they last ran or were uploaded for
+  # the longest period of the owner's systems, in whose environments they run (ADR 0015).
+  def expired_image_versions
+    since = (systems.maximum(:inactive_after_days) || System.column_defaults["inactive_after_days"]).days.ago
+    ImageVersion.where(image: images_without_product, uploaded_at: ...since)
+      .where("image_versions.last_seen_running_at IS NULL OR image_versions.last_seen_running_at < ?", since)
+      .where.not(id: ImageVersion.running_in(Environment.all))
+  end
+
   # Only environment reports create systems, the same way (ADR 0012).
   def find_or_create_system!(name)
     systems.find_by(name:) || systems.create_or_find_by!(name:) { it.visibility = user ? "user" : "group" }

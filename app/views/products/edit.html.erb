@@ -9,13 +9,13 @@
 
   <%= render "visibility_form", record: @product %>
 
-  <section class="panel" aria-labelledby="inactive-h">
-    <header class="panel__head"><h2 id="inactive-h">Inactive Images</h2><p>An Image without a new Image Version that has run in no Environment for this many days drops out of the Next State</p></header>
-    <%= form_with model: @product, namespace: "inactive", class: "panel__body form-row" do |form| %>
+  <section class="panel" aria-labelledby="period-h">
+    <header class="panel__head"><h2 id="period-h">Period</h2><p>How long Trivista keeps what is no longer in use; the nightly run deletes it after that</p></header>
+    <%= form_with model: @product, namespace: "period", class: "panel__body form-row" do |form| %>
       <div class="field">
         <%= form.label :inactive_after_days, "Inactive after days" %>
         <%= form.number_field :inactive_after_days, min: 1, class: "mono" %>
-        <span class="field__hint">Only for a Product with Environments; 30 by default.</span>
+        <span class="field__hint">A Branch other than the Default Branch goes after this many days without a Commit upload, an Environment without an Environment Report, an Image Version after it last ran or left the Next State. An Image of a Product with Environments drops out of the Next State after this many days without a new Image Version, in no Environment. 30 by default.</span>
       </div>
       <%= form.submit "Save", class: "btn" %>
     <% end %>

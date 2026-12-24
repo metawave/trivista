@@ -11,15 +11,21 @@
           <span><%= gap("No Commit") %> Default Branch <span class="mono"><%= record.default_branch_name %></span> in <span class="mono"><%= record.name %></span> has no Commit.</span>
           <span class="fix">Its source is missing from the Risk. CI of Repo <span class="mono"><%= record.name %></span> uploads the Commit.</span>
         <% when Commit %>
-          <span><%= gap("No #{missing}") %> Commit <%= link_to short_sha(record), record, class: "mono" %>,
+          <span><%= gap(gap_label(missing)) %> Commit <%= link_to short_sha(record), record, class: "mono" %>,
             <% if record.branch %>tip of <span class="mono"><%= record.branch.name %></span><% else %>built into a running Image Version<% end %> in <span class="mono"><%= record.repo.name %></span></span>
-          <span class="fix"><%= meaning.fetch(missing) %> CI of Repo <span class="mono"><%= record.repo.name %></span> uploads the <%= missing %>.</span>
+          <% if missing == "Evaluation" %>
+            <span class="fix"><%= evaluation_failure(record) %></span>
+          <% else %>
+            <span class="fix"><%= meaning.fetch(missing) %> CI of Repo <span class="mono"><%= record.repo.name %></span> uploads the <%= missing %>.</span>
+          <% end %>
         <% when ImageVersion %>
-          <span><%= gap("No #{missing}") %> Image Version <%= link_to image_version_label(record), record %><% if record.commit %>, built from <span class="mono"><%= short_sha(record.commit) %></span> in <span class="mono"><%= record.commit.repo.name %></span><% else %> <span class="tag">Third-party</span><% end %></span>
-          <span class="fix"><%= meaning.fetch(missing) %>
+          <span><%= gap(gap_label(missing)) %> Image Version <%= link_to image_version_label(record), record %><% if record.commit %>, built from <span class="mono"><%= short_sha(record.commit) %></span> in <span class="mono"><%= record.commit.repo.name %></span><% else %> <span class="tag">Third-party</span><% end %></span>
+          <span class="fix"><% if missing == "Evaluation" %><%= evaluation_failure(record) %>
+            <% else %><%= meaning.fetch(missing) %>
             <% if record.commit %>CI of Repo <span class="mono"><%= record.commit.repo.name %></span> uploads the <%= missing %>.
             <% elsif record.image.product %>CI of Product <%= record.image.product.name %> uploads the <%= missing %>.
-            <% else %>The Reporter uploads the <%= missing %>; the answer to its next Environment Report asks for it.<% end %></span>
+            <% else %>The Reporter uploads the <%= missing %>; the answer to its next Environment Report asks for it.<% end %>
+            <% end %></span>
         <% when ReportedImageVersion %>
           <span><%= gap("No #{missing}") %> <%= image_version_label(record, name: record.image_name) %> in Environment <%= link_to record.environment.name, record.environment, class: "mono" %>, not uploaded yet</span>
           <span class="fix"><%= meaning.fetch(missing) %> The Reporter of <span class="mono"><%= record.environment.system.name %></span> uploads the <%= missing %>; the answer to its next Environment Report asks for it.</span>

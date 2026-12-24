@@ -6,10 +6,17 @@ require "open3"
 class Evaluation < ApplicationRecord
   class TrivyFailed < StandardError; end
 
+  # A trivy run that fails, or whose report Trivista cannot read although trivy exited 0.
+  FAILURES = [ TrivyFailed, Trivy::InvalidFile, Trivy::UnsupportedFile ].freeze
+  # A failure in one nightly run, as when a database download fails once, resolves itself in the next.
+  FAILING_AFTER_NIGHTLY_RUNS = 2
+
   belongs_to :inventory
   has_many :findings
   has_many :commits
   has_many :image_versions
+
+  scope :unused, -> { where.missing(:commits, :image_versions) }
 
   def self.store!(inventory, ignore_file)
     rules = ignore_file&.rules || {}
@@ -18,17 +25,27 @@ class Evaluation < ApplicationRecord
       inventory.evaluations.create_or_find_by!(ignore_digest: digest) { it.ignore_rules = rules }
   end
 
+  # Its findings are those of a run that succeeded, but after a failure they may be outdated (ADR 0013).
   def evaluated?
-    evaluated_at.present?
+    evaluated_at.present? && failed_at.nil?
   end
 
-  def evaluate!
+  # Failed in the last nightly runs in a row without a success in between: a gap instead of "Not evaluated".
+  def failing?
+    nightly_failures >= FAILING_AFTER_NIGHTLY_RUNS
+  end
+
+  # A failed run is stored and raised; the findings of the last run that succeeded stay.
+  def evaluate!(nightly: false)
     found = Trivy::Report.new(trivy_sbom).findings
     transaction do
       findings.delete_all(:delete_all)
       findings.insert_all!(found) if found.any?
-      update!(evaluated_at: Time.current)
+      update!(evaluated_at: Time.current, failed_at: nil, nightly_failures: 0)
     end
+  rescue *FAILURES
+    update!(failed_at: Time.current, nightly_failures: nightly ? nightly_failures + 1 : nightly_failures)
+    raise
   end
 
   # Production lets Trivy update its vulnerability database in its cache directory (TRIVY_CACHE_DIR) once it is due;

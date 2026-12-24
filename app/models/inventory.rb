@@ -13,6 +13,8 @@ class Inventory < ApplicationRecord
   belongs_to :owner
   has_many :evaluations
 
+  scope :unused, -> { where.missing(:evaluations) }
+
   def self.store!(owner, sbom)
     owner.inventories.find_by(digest: sbom.digest) || owner.inventories.create_or_find_by!(digest: sbom.digest) { it.sbom = sbom.projection }
   end

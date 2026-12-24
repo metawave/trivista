@@ -65,6 +65,19 @@ class Environment < ApplicationRecord
     end
   end
 
+  # Without a report for its product's period, without a product its system's (ADR 0015). A batch at a time, each
+  # selected under the system's lock, which reports take: a report arriving meanwhile finds its environment, or creates
+  # it anew.
+  def self.delete_expired
+    System.find_each do |system|
+      loop { break if system.with_lock { where(id: system.environments.select(&:expired?).first(BATCH_SIZE)).delete_all }.zero? }
+    end
+  end
+
+  def expired?
+    reported_at < (product || system).inactive_after_days.days.ago
+  end
+
   # Its image versions and their commits, also of an environment of a product (CONTEXT.md: Risk).
   def risk
     Risk.running_in(self)
