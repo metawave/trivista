@@ -100,6 +100,35 @@ class SystemsTest < ActionDispatch::IntegrationTest
     assert_select "a[href=?]", image_version_path(old)
   end
 
+  # ADR 0019: neither a later tip nor a later image version shows in what such a page says.
+  test "a commit or image version visible only as it runs says where it runs, not what came after it" do
+    commit = upload(sha("a"))
+    running = upload_image(digest("a"), commit: sha("a"))
+    report("shop-prod", [ [ "registry.example.com/shop/web", digest("a") ] ], product: "shop").system.update!(visibility: "public")
+    sign_in_as users(:bob)
+    get commit_path(commit)
+    assert_select ".eyebrow", text: /On\s+main/, message: "the same as once it is no longer the tip"
+
+    upload(sha("b"))
+    upload_image(digest("b"), commit: sha("b"))
+
+    get commit_path(commit)
+    assert_select ".eyebrow", text: /On\s+main/
+    assert_select ".verdict__sub", text: "An Image Version built from it runs in Environment shop-prod in k3s."
+    get image_version_path(running)
+    assert_select ".verdict__sub", text: "Runs in Environment shop-prod in k3s."
+    [ commit_path(commit), image_version_path(running) ].each do |path|
+      get path
+      assert_no_match(/bbbbbbbbbbbb|Tip of|No longer the tip|later Image Version|Next State/, response.body, path)
+    end
+
+    sign_in_as users(:dave)
+    get commit_path(commit)
+    assert_select ".verdict__sub", text: /No longer the tip of main\./
+    get image_version_path(running)
+    assert_select ".verdict__sub", text: /a later Image Version of this Image was built/
+  end
+
   test "settings of a system answer not found to anyone but its managers" do
     system = report("lab", system: "alice-host", service_account: service_accounts(:alice_ci)).system
     sign_in_as users(:dave)

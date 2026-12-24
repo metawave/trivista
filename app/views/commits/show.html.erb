@@ -10,7 +10,7 @@
       <p class="eyebrow">
         <b>Commit <span class="mono" title="<%= @commit.sha %>"><%= short_sha(@commit) %></span></b>
         <% if @commit.branch %>
-          <span><%= @commit.branch.tip == @commit ? "Tip of" : "On" %> <span class="mono"><%= @commit.branch.name %></span><% if @commit.branch == @commit.repo.default_branch %> <span class="tag">Default Branch</span><% end %></span>
+          <span><%= @history && @commit.branch.tip == @commit ? "Tip of" : "On" %> <span class="mono"><%= @commit.branch.name %></span><% if @commit.branch == @commit.repo.default_branch %> <span class="tag">Default Branch</span><% end %></span>
         <% else %>
           <span>On no Branch</span>
         <% end %>
@@ -20,7 +20,7 @@
       <% appeared, disappeared = @commit.findings_diff if @view == "diffs" %>
       <% if @view == "diffs" %>
         <h1 class="verdict"><%= findings_diff_verdict(@commit, appeared, disappeared) %></h1>
-        <p class="verdict__sub"><%= findings_diff_context(@commit) %></p>
+        <p class="verdict__sub"><%= findings_diff_context(@commit, history: @history) %></p>
       <% else %>
         <h1 class="verdict"><%= @view == "findings" ? "Findings" : "Inventory" %> of <span class="mono"><%= short_sha(@commit) %></span></h1>
       <% end %>

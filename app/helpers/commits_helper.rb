@@ -49,8 +49,15 @@ module CommitsHelper
   end
 
   # What was not compared, the main package change, the predecessor and where the commit stands.
-  def findings_diff_context(commit)
-    safe_join([ *comparison(commit, (predecessor_relation(commit) if commit.predecessor)), commit_place(commit) ], " ")
+  # Without its history, only where it runs (ADR 0019).
+  def findings_diff_context(commit, history: true)
+    place = history ? commit_place(commit) : "An Image Version built from it runs in #{running_place(commit.image_versions)}."
+    safe_join([ *comparison(commit, (predecessor_relation(commit) if commit.predecessor)), place ], " ")
+  end
+
+  # The environments the user sees that run one of these image versions: "Environment prod in k3s".
+  def running_place(image_versions)
+    Environment.visible_to(Current.user).running(image_versions).includes(:system).order(:name).map { "Environment #{it.name} in #{it.system.name}" }.to_sentence
   end
 
   # What was not compared, the main change (lead) and which predecessor and why (relation).

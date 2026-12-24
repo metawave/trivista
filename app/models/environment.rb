@@ -22,6 +22,10 @@ class Environment < ApplicationRecord
 
   # Whoever sees its system, and for an environment of a product whoever sees the product (ADR 0019).
   scope :visible_to, ->(user) { where(system: System.visible_to(user)).or(where(product_id: Product.visible_to(user))) }
+  # Those whose latest report finds one of these image versions running.
+  scope :running, ->(image_versions) {
+    where(id: ReportedImageVersion.where("#{ReportedImageVersion::IMAGE_VERSION} IN (?)", image_versions.map(&:id)).select(:environment_id))
+  }
 
   # The column product_id is generated from these for queries (Product#environments); this one is current before a reload.
   def product

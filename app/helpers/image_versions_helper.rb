@@ -30,9 +30,11 @@ module ImageVersionsHelper
 
   # The Image Version page's context (docs/design-system.md, Verdict): what was not compared, the base OS and package
   # change, the predecessor and whether the image version is in the next state.
-  def image_version_context(version)
+  # Without its history, only where it runs (ADR 0019).
+  def image_version_context(version, history: true)
     os = version.operating_system_change&.then { "Base OS #{base_os_change(*it)}" }
-    safe_join([ *comparison(version, "the previous Image Version of this Image", lead: os), image_version_place(version) ], " ")
+    place = history ? image_version_place(version) : "Runs in #{running_place([ version ])}."
+    safe_join([ *comparison(version, "the previous Image Version of this Image", lead: os), place ], " ")
   end
 
   def image_version_place(version)

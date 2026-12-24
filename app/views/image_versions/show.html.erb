@@ -21,7 +21,7 @@
       <% appeared, disappeared = @version.findings_diff if @view == "diffs" %>
       <% if @view == "diffs" %>
         <h1 class="verdict"><%= findings_diff_verdict(@version, appeared, disappeared) %></h1>
-        <p class="verdict__sub"><%= image_version_context(@version) %></p>
+        <p class="verdict__sub"><%= image_version_context(@version, history: @history) %></p>
       <% else %>
         <h1 class="verdict"><%= @view == "findings" ? "Findings" : "Inventory" %> of <%= image_version_label(@version) %></h1>
       <% end %>
