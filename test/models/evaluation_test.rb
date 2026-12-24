@@ -18,6 +18,15 @@ class EvaluationTest < ActiveSupport::TestCase
     assert evaluation.findings.find_by!(identifier: "GPL-3.0-only").ignored
   end
 
+  # ADR 0013: Debian's restricted OS packages would outnumber everything the owner can act on.
+  test "an image keeps the vulnerabilities of its OS packages, not their licenses" do
+    evaluation = upload_image(digest("a"), sbom: "sbom-debian.cdx.json").evaluation
+
+    evaluation.evaluate!
+
+    assert_equal %w[vulnerability], evaluation.findings.distinct.pluck(:kind)
+  end
+
   test "keeps only the latest result" do
     evaluation = upload(sha("a")).evaluation
     evaluation.evaluate!

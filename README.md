@@ -71,7 +71,7 @@ What a commit upload does:
 - The default branch is `main`, else `master`, else the first branch a commit was uploaded on; managers set another one in the product's settings. An image version built from `main` or `master` names it before a commit lands there, another default branch waits for its first commit upload.
 - SBOM and scan come in one upload or in separate ones; each replaces the commit's earlier one. An SBOM uploaded without `ignore` is evaluated without ignore rules.
 - Trivista keeps a projection of each file, never the file ([ADR 0021](docs/adr/0021-projections-not-raw-files.md)). Commits of the same owner with the same packages share one inventory, those with the same scan findings one scan.
-- After an SBOM, Trivista evaluates the inventory with `trivy sbom --scanners vuln,license`, one evaluation at a time, and evaluates the predecessor's again, so that both diffs compare against the same vulnerability database. Only the latest result is kept.
+- After an SBOM, Trivista evaluates the inventory with `trivy sbom --scanners vuln,license`, keeping the licenses of language packages only, one evaluation at a time, and evaluates the predecessor's again, so that both diffs compare against the same vulnerability database. Only the latest result is kept.
 
 ### Image versions
 

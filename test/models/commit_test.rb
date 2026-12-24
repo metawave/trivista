@@ -197,7 +197,7 @@ class CommitTest < ActiveSupport::TestCase
 
     connection = ActiveRecord::Base.connection
     stored = connection.tables.flat_map { |table| connection.select_values("SELECT row_data::text FROM #{connection.quote_table_name(table)} AS row_data") }
-    assert_operator stored.size, :>, 100
+    assert_operator stored.size, :>, 50
     sentinels.each { |sentinel| assert_empty stored.grep(/#{Regexp.escape(sentinel)}/), sentinel }
   end
 end
