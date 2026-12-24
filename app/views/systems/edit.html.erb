@@ -1,0 +1,12 @@
+<% content_for :title, "Settings · #{@system.name} · Trivista" %>
+<main class="page page--narrow" id="main">
+  <div>
+    <nav class="crumbs" aria-label="Breadcrumb">
+      <%= link_to "Systems", systems_path %><span aria-hidden="true">/</span><%= link_to @system.name, @system, class: "mono" %><span aria-hidden="true">/</span><span aria-current="page">Settings</span>
+    </nav>
+    <h1>Settings</h1>
+  </div>
+
+  <%= render "visibility_form", record: @system %>
+  <%= render "delete_form", record: @system, consequence: "Deletes the System with its Environments and their Environment Reports. The next Environment Report naming it creates it anew." %>
+</main>

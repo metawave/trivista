@@ -22,6 +22,12 @@ module UploadTestHelper
     files = { sbom:, ignore:, scan: }.transform_values { file_fixture("trivy/#{it}").read if it }
     ImageVersion.upload!(service_account:, product:, image:, digest:, repo:, commit:, branch:, tag:, **files)
   end
+
+  # Reports the image versions running in an environment, as the environment reports API does: images as pairs of
+  # image name and digest.
+  def report(environment, images = [], system: "k3s", product: nil, service_account: service_accounts(:shop_ci))
+    Environment.report!(service_account:, system:, environment:, product:, images:)
+  end
 end
 
 ActiveSupport.on_load(:active_support_test_case) do

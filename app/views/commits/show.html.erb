@@ -5,12 +5,12 @@
   <div class="head">
     <div>
       <nav class="crumbs" aria-label="Breadcrumb">
-        <%= link_to "Overview", root_path %><span aria-hidden="true">/</span><%= link_to product.name, product %><span aria-hidden="true">/</span><span>Repo <span class="mono"><%= @commit.repo.name %></span></span><% if @commit.branch %><span aria-hidden="true">/</span><span class="mono"><%= @commit.branch.name %></span><% end %>
+        <%= link_to "Overview", root_path %><span aria-hidden="true">/</span><%= link_to_if Product.visible_to(Current.user).exists?(product.id), product.name, product %><span aria-hidden="true">/</span><span>Repo <span class="mono"><%= @commit.repo.name %></span></span><% if @commit.branch %><span aria-hidden="true">/</span><span class="mono"><%= @commit.branch.name %></span><% end %>
       </nav>
       <p class="eyebrow">
         <b>Commit <span class="mono" title="<%= @commit.sha %>"><%= short_sha(@commit) %></span></b>
         <% if @commit.branch %>
-          <span><%= @commit.branch.tip == @commit ? "Tip of" : "On" %> <span class="mono"><%= @commit.branch.name %></span><% if @commit.branch == @commit.repo.default_branch %> <span class="tag">Default Branch</span><% end %></span>
+          <span><%= @history && @commit.branch.tip == @commit ? "Tip of" : "On" %> <span class="mono"><%= @commit.branch.name %></span><% if @commit.branch == @commit.repo.default_branch %> <span class="tag">Default Branch</span><% end %></span>
         <% else %>
           <span>On no Branch</span>
         <% end %>
@@ -20,7 +20,7 @@
       <% appeared, disappeared = @commit.findings_diff if @view == "diffs" %>
       <% if @view == "diffs" %>
         <h1 class="verdict"><%= findings_diff_verdict(@commit, appeared, disappeared) %></h1>
-        <p class="verdict__sub"><%= findings_diff_context(@commit) %></p>
+        <p class="verdict__sub"><%= findings_diff_context(@commit, history: @history) %></p>
       <% else %>
         <h1 class="verdict"><%= @view == "findings" ? "Findings" : "Inventory" %> of <span class="mono"><%= short_sha(@commit) %></span></h1>
       <% end %>
@@ -36,7 +36,7 @@
         <div class="fact"><span class="fact__label">Inventory Diff</span><span class="fact__value"><%= inventory_diff_summary(@commit.inventory_diff) || tag.span("Not compared", class: "muted") %></span></div>
       <% end %>
       <div class="fact"><span class="fact__label">Findings of this Commit</span><span class="fact__value"><%= severity_counts(@commit.findings.counted.group(:severity).count, partial: @commit.gaps.any? || @commit.evaluation_pending?) %></span></div>
-      <div class="fact"><span class="fact__label">Image Versions built from it</span><span class="fact__value"><% if (versions = @commit.image_versions.includes(:image).order(:uploaded_at)).any? %><%= safe_join(versions.map { link_to image_version_label(it), it }, " ") %><% else %><span class="muted">none</span><% end %></span></div>
+      <div class="fact"><span class="fact__label">Image Versions built from it</span><span class="fact__value"><% if @image_versions.any? %><%= safe_join(@image_versions.map { link_to image_version_label(it), it }, " ") %><% else %><span class="muted">none</span><% end %></span></div>
       <div class="fact"><span class="fact__label">SBOM · Scan</span><span class="fact__value"><% if @commit.gaps.empty? && !@commit.evaluation_pending? %><span class="ok"><%= icon(:notice, size: 14) %>both uploaded</span><% else %><%= upload_gaps(@commit) %><% end %></span></div>
     </div>
   </section>

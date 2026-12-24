@@ -103,3 +103,106 @@ class NextStateRiskTest < ActiveSupport::TestCase
       risk.heavy_findings.where(identifier: "CVE-2021-23337").map { [ it.commit_id, it.image_version_id, it.ignored ] }.uniq.sort_by { it.first.to_i }.reverse
   end
 end
+
+class RunningStateRiskTest < ActiveSupport::TestCase
+  WEB = "registry.example.com/shop/web".freeze
+  REDIS = "docker.io/library/redis".freeze
+
+  # ADR 0014: what runs is exposed, not what is on main. Counted per location: an image version in several
+  # environments once, a package in source and image of the same commit once.
+  test "a product with environments takes its risk from the running state" do
+    running_commit = upload(sha("a"), scan: "scan.json")
+    running = upload_image(digest("a"), commit: sha("a"))
+    upload(sha("b"), sbom: "sbom-updated.cdx.json")
+    upload_image(digest("b"), commit: sha("b"), sbom: "sbom-alpine-updated.cdx.json")
+    Evaluation.find_each(&:evaluate!)
+
+    report("shop-prod", [ [ WEB, digest("a") ] ], product: "shop")
+    report("shop-test", [ [ WEB, digest("a") ] ], product: "shop")
+    risk = products(:shop).risk
+
+    assert_equal [ [ running_commit ], [ running ] ], [ risk.commits, risk.image_versions ]
+    assert_equal Risk.new([ running_commit ], [ running ]).by_kind, risk.by_kind
+    assert_equal products(:shop).environments.map(&:risk).first.by_kind, risk.by_kind, "test and production run the same image version"
+    assert_equal [ running_commit.id ], risk.heavy_findings.where(identifier: "CVE-2021-44228").map(&:commit_id)
+  end
+
+  # ADR 0014: third-party image versions count for the product of their environment, those in environments without a
+  # product for the system; one running in both counts for both.
+  test "third-party image versions count for the product or the system of their environment" do
+    redis = upload_image(digest("e"), image: REDIS, product: nil, scan: "scan-image.json")
+    postgres = upload_image(digest("f"), image: "docker.io/library/postgres", product: nil, sbom: "sbom-debian.cdx.json")
+
+    memcached = upload_image(digest("d"), image: "docker.io/library/memcached", product: nil, sbom: nil, scan: "scan-image.json")
+    Evaluation.find_each(&:evaluate!)
+
+    shop = report("shop-prod", [ [ REDIS, digest("e") ], [ "memcached", digest("d") ] ], product: "shop")
+    report("auth", [ [ REDIS, digest("e") ], [ "postgres", digest("f") ] ])
+    report("db", [ [ "postgres", digest("f") ] ])
+
+    assert_equal [ redis, memcached ].sort_by(&:id), products(:shop).risk.image_versions.sort_by(&:id)
+    system_risk = shop.system.risk
+    assert_equal [ redis, postgres ].sort_by(&:id), system_risk.image_versions.sort_by(&:id)
+    assert_equal Risk.new([], [ redis, postgres ]).by_kind, system_risk.by_kind, "postgres in two environments counts once"
+    assert_empty products(:team_a_public).risk.image_versions
+  end
+
+  # ADR 0014: missing parts show up as gaps instead of silently counting as nothing.
+  test "a digest without an image version and a running image version without its commit are gaps" do
+    built = upload_image(digest("a"), commit: sha("a"), scan: "scan-image.json")
+    built.evaluation.evaluate!
+
+    environment = report("shop-prod", [ [ WEB, digest("a") ], [ REDIS, digest("e") ] ], product: "shop")
+    report("shop-test", [ [ REDIS, digest("e") ] ], product: "shop")
+    risk = products(:shop).risk
+
+    unknown = environment.reported_image_versions.find_by!(digest: digest("e"))
+    assert_equal [ [ built.commit, "SBOM" ], [ built.commit, "Scan" ], [ unknown, "SBOM" ], [ unknown, "Scan" ] ], risk.gaps
+    assert Finding::KINDS.all? { risk.partial?(it) }
+    assert_equal risk.gaps, environment.risk.gaps
+  end
+
+  # CONTEXT.md: Next State. With environments, the third-party image versions they run join it, and inactive images
+  # drop out of it.
+  test "the next state adds the running third-party image versions and drops inactive images" do
+    upload(sha("a"))
+    web = upload_image(digest("a"), commit: sha("a"))
+    worker = upload_image(digest("b"), image: "registry.example.com/shop/worker", commit: sha("a"))
+    redis = upload_image(digest("e"), image: REDIS, product: nil)
+    upload_image(digest("9"), image: "docker.io/library/postgres")
+
+    travel 31.days
+    assert_equal [ web, worker ].sort_by(&:id), products(:shop).next_state.last.sort_by(&:id), "without environments no image becomes inactive"
+
+    report("shop-prod", [ [ WEB, digest("a") ], [ REDIS, digest("e") ] ], product: "shop")
+    assert_equal [ web, redis ].sort_by(&:id), products(:shop).next_state.last.sort_by(&:id)
+    assert_equal [ worker.image, Image.find_by!(name: "docker.io/library/postgres") ], products(:shop).inactive_images.order(:id)
+
+    report("shop-prod", [ [ REDIS, digest("e") ] ], product: "shop")
+    travel 29.days
+    assert_equal [ web, redis ].sort_by(&:id), products(:shop).next_state.last.sort_by(&:id), "seen running within the period"
+    products(:shop).update!(inactive_after_days: 20)
+    assert_equal [ redis ], products(:shop).next_state.last
+  end
+
+  # ADR 0014: the difference between running and next state is what the next deploy brings and fixes.
+  test "the next deploy brings and fixes what differs between running and next state, per repo and image" do
+    upload(sha("a"))
+    upload_image(digest("a"), commit: sha("a"))
+    upload(sha("b"))
+    upload_image(digest("b"), commit: sha("b"))
+    Evaluation.find_each(&:evaluate!)
+    report("shop-prod", [ [ WEB, digest("a") ] ], product: "shop")
+    running = products(:shop).risk
+
+    assert running.counts.values.sum.positive?
+    assert_equal [ {}, {} ], running.changes_to(products(:shop).next_state_risk), "a new tip and image version with the same contents change nothing"
+
+    upload_image(digest("c"), commit: sha("b"), sbom: "sbom-alpine-updated.cdx.json").evaluation.evaluate!
+    following = products(:shop).next_state_risk
+    appeared, disappeared = running.changes_to(following)
+
+    assert disappeared.values.sum.positive?
+    Finding::SEVERITIES.each { assert_equal following.counts[it], running.counts[it] + appeared[it] - disappeared[it], it }
+  end
+end

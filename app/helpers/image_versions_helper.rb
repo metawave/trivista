@@ -1,8 +1,8 @@
 module ImageVersionsHelper
   # The last part of the image name and the start of the digest, as in "web@4f2a91c8e0b1"; the full name and digest
-  # in the title.
-  def image_version_label(version)
-    tag.span("#{version.image.name.split("/").last}@#{short_digest(version)}", class: "mono", title: "#{version.image.name}@#{version.digest}")
+  # in the title. A reported image version without an upload has only the name its report gives.
+  def image_version_label(version, name: version.image.name)
+    tag.span("#{name.split("/").last}@#{short_digest(version)}", class: "mono", title: "#{name}@#{version.digest}")
   end
 
   def short_digest(version)
@@ -30,14 +30,18 @@ module ImageVersionsHelper
 
   # The Image Version page's context (docs/design-system.md, Verdict): what was not compared, the base OS and package
   # change, the predecessor and whether the image version is in the next state.
-  def image_version_context(version)
+  # Without its history, only where it runs (ADR 0019).
+  def image_version_context(version, history: true)
     os = version.operating_system_change&.then { "Base OS #{base_os_change(*it)}" }
-    safe_join([ *comparison(version, "the previous Image Version of this Image", lead: os), image_version_place(version) ], " ")
+    place = history ? image_version_place(version) : "Runs in #{running_place([ version ])}."
+    safe_join([ *comparison(version, "the previous Image Version of this Image", lead: os), place ], " ")
   end
 
   def image_version_place(version)
-    if version.commit.nil? then "Third-party Image: it counts in the Risk once an Environment runs it."
+    if version.commit.nil? then "Third-party Image: it counts for the Product, or without one the System, of each Environment that runs it."
     elsif version.image.product.next_state.last.include?(version) then "In the Next State: the latest built from the Default Branch or a Git Tag."
+    elsif version.releasable? && version.image.product.inactive_images.include?(version.image)
+      "Not in the Next State: its Image is inactive, with no new Image Version and in no Environment for #{pluralize(version.image.product.inactive_after_days, "day")}."
     elsif version.releasable? then "Not in the Next State: a later Image Version of this Image was built from the Default Branch or a Git Tag."
     else "Not in the Next State: built from Branch #{version.branch_name}, not from the Default Branch or a Git Tag."
     end

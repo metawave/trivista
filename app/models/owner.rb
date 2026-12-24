@@ -1,8 +1,11 @@
-# The user or group that products and service accounts belong to (ADR 0019); it comes into being with the first thing
-# it owns.
+# The user or group that products, systems and service accounts belong to (ADR 0019); it comes into being with the
+# first thing it owns.
 class Owner < ApplicationRecord
   belongs_to :user, optional: true
   has_many :products
+  has_many :systems
+  # Third-party images that reporters upload without a product (ADR 0014); the images of a product belong to it.
+  has_many :images_without_product, class_name: "Image"
   has_many :service_accounts
   has_many :inventories
   has_many :scans
@@ -19,5 +22,16 @@ class Owner < ApplicationRecord
   # the unique index lets one create it and the others find it.
   def find_or_create_product!(name)
     products.find_by(name:) || products.create_or_find_by!(name:) { it.visibility = user ? "user" : "group" }
+  end
+
+  # A reporter uploads third-party images without a product; parallel first uploads race for the name like products
+  # do (ADR 0014, ADR 0020).
+  def find_or_create_image!(name)
+    images_without_product.find_by(name:) || images_without_product.create_or_find_by!(name:)
+  end
+
+  # Only environment reports create systems, the same way (ADR 0012).
+  def find_or_create_system!(name)
+    systems.find_by(name:) || systems.create_or_find_by!(name:) { it.visibility = user ? "user" : "group" }
   end
 end

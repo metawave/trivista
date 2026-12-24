@@ -49,7 +49,7 @@ An **Image** at one digest; can have an **Inventory** and a **Scan**. If built f
 _Avoid_: Tag, Build, Release
 
 **Third-party Image**:
-An **Image** that is not built from a **Repo** of the **Product**, such as Postgres or Redis.
+An **Image** that is not built from a **Repo** of the **Product**, such as Postgres or Redis. One that a **Reporter** uploads without a **Product** belongs to the **Owner** of its **Service Account**, and counts for every **Environment** of that **Owner** that runs it.
 _Avoid_: Foreign image, External image
 
 **System**:
@@ -169,7 +169,7 @@ A group a **User** belongs to according to the identity provider, if its name ca
 _Avoid_: Team, Role
 
 **Owner**:
-The **User** or **Group** that a **Product**, **System** or **Service Account** belongs to.
+The **User** or **Group** that a **Product**, **System** or **Service Account** belongs to, and the **Third-party Images** its **Reporters** upload without a **Product**.
 _Avoid_: Creator, Maintainer
 
 **Admin**:

@@ -12,7 +12,12 @@ class Commit < ApplicationRecord
   normalizes :sha, with: -> { it.strip.downcase }
   validates :sha, format: { with: /\A(\h{40}|\h{64})\z/, message: "must be a full SHA-1 or SHA-256 hash" }
 
-  scope :visible_to, ->(user) { where(repo: Repo.where(product: Product.visible_to(user))) }
+  # Whoever sees its product, or a running image version built from it (ADR 0019); its history, such as later tips,
+  # only through its product.
+  scope :visible_with_history_to, ->(user) { where(repo: Repo.where(product: Product.visible_to(user))) }
+  scope :visible_to, ->(user) {
+    visible_with_history_to(user).or(where(id: ImageVersion.running_in(Environment.visible_to(user)).select(:commit_id)))
+  }
   scope :tips, -> { where.not(branch: nil).select("DISTINCT ON (commits.branch_id) commits.*").order(:branch_id, uploaded_at: :desc, id: :desc) }
   scope :held, -> { where(id: ImageVersion.select(:commit_id)) }
 

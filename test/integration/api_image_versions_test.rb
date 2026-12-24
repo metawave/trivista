@@ -29,6 +29,24 @@ class ApiImageVersionsTest < ActionDispatch::IntegrationTest
     assert version.values_at(:scan_id, :evaluation_id).all?
   end
 
+  # ADR 0014: reporters upload third-party images without a product, at the owner of the token's service account.
+  test "a third-party image needs no product; an image built from a commit does" do
+    assert_no_difference "Product.count" do
+      post api_image_versions_path, params: fields(product: "", image: "docker.io/library/redis", sbom: file("sbom-alpine.cdx.json")), headers: token
+    end
+    assert_response :created
+    assert_equal owners(:team_a), ImageVersion.find_by!(digest: digest("a")).image.owner
+
+    post api_image_versions_path, params: fields(product: "", repo: "web", commit: sha("b"), branch: "main", digest: digest("b"), sbom: file("sbom-alpine.cdx.json")), headers: token
+    assert_response :bad_request
+    assert_match "param is missing", response.parsed_body["error"]
+
+    assert_no_difference "ImageVersion.count", "a product that is no name fails instead of making a third-party image of the owner" do
+      post api_image_versions_path, params: fields(product: [ "shop" ], image: "docker.io/library/redis", digest: digest("c"), sbom: file("sbom-alpine.cdx.json")), headers: token
+    end
+    assert_response :bad_request
+  end
+
   # ADR 0020: uploads only with a valid upload token.
   test "an upload without a valid token is refused, and nothing is stored" do
     [ {}, token("trv_unknown"), token("trv_shop_ci_expired"), token(upload_tokens(:shop_ci).token_digest) ].each do |headers|

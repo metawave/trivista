@@ -3,44 +3,61 @@
 class ImageVersion < ApplicationRecord
   include Uploadable
 
+  DIGEST = /\Asha256:\h{64}\z/
+
   belongs_to :image
   # Without one, a third-party image version (CONTEXT.md: Third-party Image).
   belongs_to :commit, optional: true
   belongs_to :predecessor, class_name: "ImageVersion", optional: true
 
   normalizes :digest, with: -> { it.strip.downcase }
-  validates :digest, format: { with: /\Asha256:\h{64}\z/, message: "must be a sha256 digest such as sha256:4f2a…" }
+  validates :digest, format: { with: DIGEST, message: "must be a sha256 digest such as sha256:4f2a…" }
 
-  scope :visible_to, ->(user) { where(image: Image.where(product: Product.visible_to(user))) }
+  # Whoever sees its product, manages the owner of a third-party image without a product, or sees an environment it
+  # runs in: what runs in a visible environment is visible with it, its history, such as later image versions, only
+  # through product or owner (ADR 0019).
+  scope :visible_with_history_to, ->(user) {
+    where(image: Image.where(product: Product.visible_to(user)).or(Image.where(owner: Owner.manageable_by(user))))
+  }
+  scope :visible_to, ->(user) { visible_with_history_to(user).or(running_in(Environment.visible_to(user))) }
+  # Those that the latest environment reports of these environments find running (ReportedImageVersion).
+  scope :running_in, ->(environments) {
+    where(id: ReportedImageVersion.where(environment: environments).select(ReportedImageVersion::IMAGE_VERSION))
+  }
   scope :latest_per_image, -> { select("DISTINCT ON (image_versions.image_id) image_versions.*").order(:image_id, uploaded_at: :desc, id: :desc) }
 
-  # An upload of CI (README: Upload API). Product, image and the repo of the commit are found or created in the
-  # namespace of the service account's owner (ADR 0012, ADR 0020). A commit not uploaded yet comes into being without
-  # a branch, under the repo's lock that commit uploads take too; its own upload lands it on its branch later, so the
-  # image version keeps the name of the branch or Git Tag it was built from itself. The first upload that names a
-  # commit says where the image was built from, also after a reporter's scan of it; a later tag of it retags a build.
-  # The image's lock serializes the uploads to an image, so that a digest is stored once and the predecessor is the
-  # image version from before.
-  def self.upload!(service_account:, product:, image:, digest:, repo: nil, commit: nil, branch: nil, tag: nil, sbom: nil, ignore: nil, scan: nil)
+  # An upload of CI or a reporter (README: Upload API). Product, image and the repo of the commit are found or created
+  # in the namespace of the service account's owner (ADR 0012, ADR 0020); a third-party image uploaded without a
+  # product belongs to that owner (ADR 0014). A commit not uploaded yet comes into being without a branch, under the
+  # repo's lock that commit uploads take too; its own upload lands it on its branch later, so the image version keeps
+  # the name of the branch or Git Tag it was built from itself. The first upload that names a commit says where the
+  # image was built from, also after a reporter's scan of it; a later tag of it retags a build.
+  #
+  # A digest is one image version among the images of a product, and one among the owner's images without a product,
+  # so that a reported digest finds one (ReportedImageVersion): an upload of a digest stored under another image name
+  # adds to that image version. The lock of the product, or of the owner, serializes the uploads there, so that a
+  # digest is stored once and the predecessor is the image version from before.
+  def self.upload!(service_account:, image:, digest:, product: nil, repo: nil, commit: nil, branch: nil, tag: nil, sbom: nil, ignore: nil, scan: nil)
     # Checked on every upload, also where the image version keeps the commit an upload named before.
     unless repo ? [ branch, tag ].compact.one? : branch.nil? && tag.nil?
       raise ArgumentError, "an image built from a commit names its branch or its Git Tag, one of them; a third-party image neither"
     end
+    raise ArgumentError, "an image built from a commit names its product" if repo && product.nil?
+
     files = read_files(sbom:, ignore:, scan:)
     owner = service_account.owner
 
     transaction do
-      product = owner.find_or_create_product!(product)
+      product = owner.find_or_create_product!(product) if product
       if repo
         named = Commit.new(repo: Repo.new(product:, name: repo), sha: commit)
         [ named.repo, named ].each(&:validate!)
       end
-      image = product.find_or_create_image!(image)
-      image.with_lock do
-        version = image.versions.find_or_initialize_by(digest:)
-        if version.new_record?
-          version.assign_attributes(predecessor: image.versions.order(:uploaded_at, :id).last, uploaded_at: Time.current)
-        end
+      Image.new(name: image).validate!
+      holder = product || owner
+      holder.with_lock do
+        version = find_by(image: product&.images || owner.images_without_product, digest:) ||
+          holder.find_or_create_image!(image).then { new(image: it, digest:, predecessor: it.versions.order(:uploaded_at, :id).last, uploaded_at: Time.current) }
         unless version.commit
           version.assign_attributes(commit: (product.find_or_create_repo!(repo).find_or_create_commit!(commit) if repo), branch_name: branch, git_tag: tag)
         end

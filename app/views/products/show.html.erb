@@ -1,16 +1,20 @@
 <% content_for :title, "#{@product.name} · Trivista" %>
+<% state = @environments.any? ? "Running State" : "Next State" %>
+<%# The diff to the Next State is only as complete as both states, so the gaps of both show. %>
+<% risk_gaps = @risk.gaps | @next_risk.gaps %>
+<% gaps = risk_gaps.size + @environments.sum { it.report_gaps.size } %>
 <main class="page" id="main">
   <div class="head">
     <div>
       <nav class="crumbs" aria-label="Breadcrumb"><%= link_to "Overview", root_path %><span aria-hidden="true">/</span><span aria-current="page"><%= @product.name %></span></nav>
       <h1><%= @product.name %></h1>
       <p class="sub"><span>Owner <%= owner_label(@product.owner) %></span><span>Visible to <%= visibility_label(@product) %></span></p>
-      <% if @repos.any? || @images.any? %><p class="verdict__sub"><%= risk_verdict(@risk) %></p><% end %>
+      <% if @repos.any? || @image_versions.any? || @environments.any? %><p class="verdict__sub"><%= risk_verdict(@risk, "in the #{state}") %></p><% end %>
     </div>
     <% if @manageable %><div class="actions"><%= link_to "Settings", edit_product_path(@product), class: "btn" %></div><% end %>
   </div>
 
-  <% if @repos.empty? && @images.empty? %>
+  <% if @repos.empty? && @image_versions.empty? && @environments.empty? %>
     <div class="panel empty">
       <strong>No uploads yet</strong>
       <span>Repos, Images and Environments appear here with the uploads of CI and Reporters.</span>
@@ -18,46 +22,59 @@
   <% else %>
     <section class="panel" aria-label="Risk summary">
       <div class="facts">
-        <div class="fact"><span class="fact__label">Risk · Next State</span><span class="fact__value"><%= severity_counts(@risk.counts, partial: @risk.partial?) %></span></div>
+        <div class="fact"><span class="fact__label">Risk · <%= state %></span><span class="fact__value"><%= severity_counts(@risk.counts, partial: @risk.partial?) %></span></div>
+        <% if @next_deploy %>
+          <div class="fact"><span class="fact__label">Next deploy changes</span><span class="fact__value"><%= findings_delta(*@next_deploy, none: @risk.partial? || @next_risk.partial? ? "No change known" : "No change") %><% if risk_gaps.any? %> <%= link_to gap("Part unknown"), "#gaps" %><% end %></span></div>
+        <% end %>
         <div class="fact"><span class="fact__label">Fixable CRITICAL and HIGH · Ignored</span><span class="fact__value"><span><b><%= @risk.fixable %></b><%= lower_bound if @risk.partial?("vulnerability") %> fixable</span><span><%= @risk.ignored %><%= lower_bound if @risk.partial? %> ignored</span></span></div>
         <div class="fact">
           <span class="fact__label">Data</span>
           <span class="fact__value">
-            <% if @risk.gaps.any? %><%= link_to gap(pluralize(@risk.gaps.size, "gap")), "#gaps" %><% end %>
+            <% if gaps.positive? %><%= link_to gap(pluralize(gaps, "gap")), "#gaps" %><% end %>
             <% if @risk.pending.any? %><%= pending %><% end %>
-            <% unless @risk.partial? %><span class="ok"><%= icon(:notice, size: 14) %>SBOM and Scan of every tip and Image Version</span><% end %>
+            <% unless @risk.partial? %><span class="ok"><%= icon(:notice, size: 14) %>SBOM and Scan of every <%= @environments.any? ? "running Image Version and its Commit" : "tip and Image Version" %></span><% end %>
+            <% if (oldest = @environments.min_by(&:reported_at)) && !oldest.stale? %><%= report_age(oldest) %><% end %>
           </span>
         </div>
       </div>
     </section>
-    <p class="note"><%= icon(:info) %><span>No Environment reports this Product yet, so its Risk is its Next State: the tips of the Default Branches of its Repos and, of each Image, the Image Version most recently built from a Default Branch or a Git Tag.</span></p>
+    <% if @environments.any? %>
+      <p class="note"><%= icon(:info) %><span>Its Risk is its Running State: the Image Versions in the latest Environment Reports of its Environments, each once, with the Commits CI built them from. The Next State, what the next deploy brings, shows beside it: the tips of the Default Branches, of each Image the Image Version most recently built from a Default Branch or a Git Tag, and the Third-party Images as they run.</span></p>
+    <% else %>
+      <p class="note"><%= icon(:info) %><span>No Environment reports this Product yet, so its Risk is its Next State: the tips of the Default Branches of its Repos and, of each Image, the Image Version most recently built from a Default Branch or a Git Tag.</span></p>
+    <% end %>
 
-    <div class="grid">
-      <section class="panel span-2" aria-labelledby="findings-h">
-        <header class="panel__head"><h2 id="findings-h">CRITICAL and HIGH in the Next State</h2><p>Ignored Findings last, with their Ignore Rule</p></header>
-        <% commits, versions = @risk.commits.index_by(&:id), @risk.image_versions.index_by(&:id) %>
-        <% if (findings = @risk.heavy_findings.to_a).any? %>
-          <%= stacked_table "Finding", "Type", "Package or path", "Location" do %>
-            <% findings.each do |finding| %>
-              <%= table_row class: ("is-ignored" if finding.ignored) do %>
-                <%= table_cell tag.div(severity_pill(finding.severity) + finding_identifier(finding), class: "line") %>
-                <%= table_cell finding.kind, class: "small" %>
-                <%= table_cell class: "wrap" do %>
-                  <%= finding_location(finding) %>
-                  <% if finding.ignored %><div class="small">Ignore Rule: <%= finding.ignore_statement || "no statement" %></div>
-                  <% elsif finding.fixed_version %><div class="small muted">fixed in <span class="mono"><%= finding.fixed_version %></span></div><% end %>
-                <% end %>
-                <%= table_cell label: "Location", class: "small" do %>
-                  <% if (commit = commits[finding.commit_id]) %>Commit <%= link_to short_sha(commit), commit, class: "mono" %> in <span class="mono"><%= commit.repo.name %></span>
-                  <% else %><% version = versions.fetch(finding.image_version_id) %>Image Version <%= link_to image_version_label(version), version %><% end %>
-                <% end %>
+    <% if @environments.any? %>
+      <section class="panel" aria-labelledby="environments-h">
+        <header class="panel__head"><h2 id="environments-h">Environments</h2><p>Where it runs: each with the age of its latest Environment Report and the Findings of its Image Versions</p></header>
+        <% severities = severities_shown(*@environment_risks.values.map(&:counts)) %>
+        <%= stacked_table "Environment", "System", "Latest report", *severity_columns(severities), "Data" do %>
+          <% @environments.each do |environment| %>
+            <% risk = @environment_risks.fetch(environment) %>
+            <%= table_row do %>
+              <%= row_header link_to(environment.name, environment, class: "name mono") %>
+              <%= table_cell label: "System" do %><%= link_to_if System.visible_to(Current.user).exists?(environment.system_id), environment.system.name, environment.system, class: "mono" %><% end %>
+              <%= table_cell report_age(environment), label: "Latest report", class: ("is-ok" unless environment.stale?) %>
+              <%= severity_cells(risk.counts, severities, partial: risk.partial?) %>
+              <% if risk.gaps.any? %>
+                <%= table_cell link_to(gap(pluralize(risk.gaps.size, "gap")), environment_path(environment, anchor: "gaps")) %>
+              <% elsif risk.pending.any? %>
+                <%= table_cell pending %>
+              <% else %>
+                <%= table_cell tag.span(icon(:notice, size: 14) + "Complete", class: "ok"), class: "is-ok" %>
               <% end %>
             <% end %>
           <% end %>
-        <% else %>
-          <p class="empty">No CRITICAL or HIGH Findings in the Next State<%= " known" if @risk.partial? %>.</p>
         <% end %>
-        <div class="panel__foot"><span class="muted">Counted per Location: a Finding in the tips of two Repos or in two Images counts twice, also where they share an Inventory; a Package in both a tip and an Image Version built from it counts once. Ignored Findings stay listed and do not count.</span></div>
+        <div class="panel__foot"><span class="muted">Each row counts its own Image Versions, so test and production running the same one both show it; the Product counts it once.</span></div>
+      </section>
+    <% end %>
+
+    <div class="grid">
+      <section class="panel span-2" aria-labelledby="findings-h">
+        <header class="panel__head"><h2 id="findings-h">CRITICAL and HIGH in the <%= state %></h2><p>Ignored Findings last, with their Ignore Rule</p></header>
+        <%= render "heavy_findings", risk: @risk, none: "No CRITICAL or HIGH Findings in the #{state}#{" known" if @risk.partial?}." %>
+        <div class="panel__foot"><span class="muted">Counted per Location: a Finding in <%= @environments.any? ? "two Images counts twice, also where they share an Inventory, and an Image Version in several Environments once" : "the tips of two Repos or in two Images counts twice, also where they share an Inventory" %>; a Package in both a Commit and an Image Version built from it counts once. Ignored Findings stay listed and do not count.</span></div>
       </section>
 
       <section class="panel" aria-labelledby="types-h">
@@ -74,19 +91,23 @@
       </section>
     </div>
 
-    <% if @images.any? %>
+    <% if @image_versions.any? %>
       <section class="panel" aria-labelledby="images-h">
         <header class="panel__head"><h2 id="images-h">Images</h2><p>The Image Version in the Next State, base OS from the SBOM</p></header>
-        <% severities = severities_shown(*@image_versions.values.map { it.findings.counted.group(:severity).count }) %>
+        <% severities = severities_shown(*@image_versions.map { it.findings.counted.group(:severity).count }) %>
         <%= stacked_table "Image", "Image Version", "Base OS", *severity_columns(severities) do %>
-          <% @images.each do |image| %>
-            <% version = @image_versions.fetch(image.id) %>
-            <% in_next_state = @risk.image_versions.include?(version) %>
+          <% @image_versions.each do |version| %>
+            <% image = version.image %>
+            <% in_next_state = @next_risk.image_versions.include?(version) %>
             <%= table_row do %>
               <%= row_header do %><span class="mono"><%= image.name %></span><% unless version.commit %> <span class="tag">Third-party</span><% end %><% end %>
               <%= table_cell label: "Image Version", class: "wrap" do %>
                 <%= link_to image_version_label(version), version %><% if version.commit %> from <%= link_to short_sha(version.commit), version.commit, class: "mono" %> <%= built_on(version) %><% end %>
-                <% unless in_next_state %><div class="small muted"><%= version.commit ? "Not in the Next State: built from Branch #{version.branch_name}" : "Counts once an Environment runs it" %></div><% end %>
+                <% unless in_next_state %><div class="small muted"><%=
+                  if @inactive_images.include?(image) then "Inactive: no new Image Version and in no Environment for #{pluralize(@product.inactive_after_days, "day")}"
+                  elsif version.commit then "Not in the Next State: built from Branch #{version.branch_name}"
+                  else "Counts once an Environment runs it"
+                  end %></div><% end %>
               <% end %>
               <%= table_cell base_os(version), label: "Base OS" %>
               <%= severity_cells(version.findings.counted.group(:severity).count, severities, partial: version.gaps.any? || version.evaluation_pending?) %>
@@ -124,25 +145,8 @@
       </section>
     <% end %>
 
-    <% if @risk.gaps.any? %>
-      <section class="panel" id="gaps" aria-labelledby="gaps-h">
-        <header class="panel__head"><h2 id="gaps-h">Gaps</h2><p>What is missing, and who can fix it</p></header>
-        <ul class="gaplist">
-          <% @risk.gaps.each do |record, missing| %>
-            <% repo = record.is_a?(Repo) ? record : (record.is_a?(Commit) ? record.repo : record.commit.repo) %>
-            <li>
-              <% if record.is_a?(Repo) %>
-                <span><%= gap("No Commit") %> Default Branch <span class="mono"><%= repo.default_branch_name %></span> in <span class="mono"><%= repo.name %></span> has no Commit.</span>
-              <% elsif record.is_a?(Commit) %>
-                <span><%= gap("No #{missing}") %> Commit <%= link_to short_sha(record), record, class: "mono" %>, tip of <span class="mono"><%= record.branch.name %></span> in <span class="mono"><%= repo.name %></span></span>
-              <% else %>
-                <span><%= gap("No #{missing}") %> Image Version <%= link_to image_version_label(record), record %>, built from <span class="mono"><%= short_sha(record.commit) %></span> in <span class="mono"><%= repo.name %></span></span>
-              <% end %>
-              <span class="fix"><%= { "SBOM" => "Its vulnerabilities and licenses are missing from the Risk.", "Scan" => "Its misconfigurations and secrets are missing from the Risk." }.fetch(missing, "Its source is missing from the Risk.") %> CI of Repo <%= repo.name %> uploads the <%= missing %>.</span>
-            </li>
-          <% end %>
-        </ul>
-      </section>
+    <% if gaps.positive? %>
+      <%= render "gaps", risk_gaps:, environments: @environments %>
     <% end %>
   <% end %>
 </main>

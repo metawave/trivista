@@ -85,12 +85,14 @@
   <section class="panel" aria-labelledby="gaps-h">
     <header class="panel__head"><h2 id="gaps-h">Gaps, not evaluated and freshness</h2><p>A gap is amber and says what is missing; not evaluated is neutral and no gap</p></header>
     <div class="panel__body stack">
-      <div class="line"><%= gap("No SBOM") %><%= gap("2 gaps") %><%= gap("3 days old · 20 Dec") %><%= pending %><span class="ok"><%= icon(:notice, size: 14) %>Reported 5 h ago</span></div>
+      <div class="line"><%= gap("No SBOM") %><%= gap("2 gaps") %><%= report_age(Environment.new(reported_at: 3.days.ago)) %><%= pending %><%= report_age(Environment.new(reported_at: 5.hours.ago)) %></div>
       <div class="line"><span class="fresh"><%= icon(:notice, size: 14) %>Evaluated 03:14<span class="fresh__long">&#160;· vulnerability DB and KEV of 23 Dec</span></span><span class="fresh"><%= gap("Not evaluated yet") %></span></div>
     </div>
     <ul class="gaplist">
       <li><span><%= gap("No SBOM") %> Image Version <span class="mono">docker.io/library/redis@9f3e1d20</span> in <span class="mono">moviedb</span></span><span class="fix">Its vulnerabilities and licenses are missing from the Risk. The Reporter of metawave-k3s uploads the SBOM.</span></li>
       <li><span><%= gap("No Scan") %> Commit <a class="mono" href="#">2d8b6e1</a>, tip of <span class="mono">main</span> in <span class="mono">trivista</span></span><span class="fix">Its misconfigurations and secrets are missing from the Risk. CI of Repo trivista uploads the Scan.</span></li>
+      <li><span><%= report_age(Environment.new(reported_at: 3.days.ago)) %> Environment <a class="mono" href="#">mail</a> in <span class="mono">metawave-k3s</span></span><span class="fix">What runs there may have changed since its latest Environment Report. Its Reporter reports it at least daily.</span></li>
+      <li><span><%= gap("No Product pocketid") %> Environment <a class="mono" href="#">pocketid</a> names a Product its Owner does not have</span><span class="fix">It counts for System <span class="mono">metawave-k3s</span> until its Reporter names an existing Product or a manager assigns it to one.</span></li>
     </ul>
   </section>
 

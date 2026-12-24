@@ -6,7 +6,7 @@
   <div class="head">
     <div>
       <nav class="crumbs" aria-label="Breadcrumb">
-        <%= link_to "Overview", root_path %><span aria-hidden="true">/</span><%= link_to product.name, product %><span aria-hidden="true">/</span><span>Image <span class="mono"><%= @version.image.name %></span></span>
+        <%= link_to "Overview", root_path %><span aria-hidden="true">/</span><% if product %><%= link_to_if Product.visible_to(Current.user).exists?(product.id), product.name, product %><% else %><span>Third-party Images of <%= owner_label(@version.image.owner) %></span><% end %><span aria-hidden="true">/</span><span>Image <span class="mono"><%= @version.image.name %></span></span>
       </nav>
       <p class="eyebrow">
         <b>Image Version <span class="mono" title="<%= @version.digest %>"><%= short_digest(@version) %></span></b>
@@ -21,7 +21,7 @@
       <% appeared, disappeared = @version.findings_diff if @view == "diffs" %>
       <% if @view == "diffs" %>
         <h1 class="verdict"><%= findings_diff_verdict(@version, appeared, disappeared) %></h1>
-        <p class="verdict__sub"><%= image_version_context(@version) %></p>
+        <p class="verdict__sub"><%= image_version_context(@version, history: @history) %></p>
       <% else %>
         <h1 class="verdict"><%= @view == "findings" ? "Findings" : "Inventory" %> of <%= image_version_label(@version) %></h1>
       <% end %>

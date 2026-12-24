@@ -7,23 +7,17 @@
     <h1>Settings</h1>
   </div>
 
-  <section class="panel" aria-labelledby="visibility-h">
-    <header class="panel__head"><h2 id="visibility-h">Visibility</h2><p>Who can see this Product besides its managers and Admins</p></header>
-    <%= form_with model: @product, class: "panel__body form" do |form| %>
-      <%= error_messages(@product) %>
-      <div class="form-row">
-        <div class="field">
-          <%= form.label :visibility, "Visible to" %>
-          <%= form.select :visibility, visibility_options(@product) %>
-        </div>
-        <% if (user = @product.owner.user) %>
-          <div class="field">
-            <%= form.label :visibility_group, "Group" %>
-            <%= form.select :visibility_group, user.groups | [ @product.visibility_group_in_database ].compact, { include_blank: true }, class: "mono" %>
-          </div>
-        <% end %>
-        <%= form.submit "Save", class: "btn btn--primary" %>
+  <%= render "visibility_form", record: @product %>
+
+  <section class="panel" aria-labelledby="inactive-h">
+    <header class="panel__head"><h2 id="inactive-h">Inactive Images</h2><p>An Image without a new Image Version that has run in no Environment for this many days drops out of the Next State</p></header>
+    <%= form_with model: @product, namespace: "inactive", class: "panel__body form-row" do |form| %>
+      <div class="field">
+        <%= form.label :inactive_after_days, "Inactive after days" %>
+        <%= form.number_field :inactive_after_days, min: 1, class: "mono" %>
+        <span class="field__hint">Only for a Product with Environments; 30 by default.</span>
       </div>
+      <%= form.submit "Save", class: "btn" %>
     <% end %>
   </section>
 
@@ -45,14 +39,5 @@
     </section>
   <% end %>
 
-  <section class="panel panel--danger" aria-labelledby="delete-h">
-    <header class="panel__head"><h2 id="delete-h" class="title-danger">Delete Product</h2><p>Deletes the Product with everything uploaded to it. The next upload naming it creates it anew.</p></header>
-    <%= form_with url: product_path(@product), method: :delete, class: "panel__body form-row" do %>
-      <div class="field">
-        <%= label_tag :confirmation, "Type #{@product.name} to confirm" %>
-        <%= text_field_tag :confirmation, nil, class: "mono", autocomplete: "off" %>
-      </div>
-      <%= submit_tag "Delete Product", class: "btn btn--danger" %>
-    <% end %>
-  </section>
+  <%= render "delete_form", record: @product, consequence: "Deletes the Product with everything uploaded to it; its Environments stay with their System. The next upload naming it creates it anew." %>
 </main>

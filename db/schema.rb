@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_23_190000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_24_100000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -39,6 +39,26 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_23_190000) do
     t.index ["repo_id", "sha"], name: "index_commits_on_repo_id_and_sha", unique: true
     t.index ["scan_id"], name: "index_commits_on_scan_id"
     t.index ["service_account_id"], name: "index_commits_on_service_account_id"
+  end
+
+  create_table "environments", force: :cascade do |t|
+    t.bigint "system_id", null: false
+    t.string "name", null: false
+    t.datetime "reported_at", null: false
+    t.bigint "service_account_id"
+    t.string "reported_product_name"
+    t.bigint "reported_product_id"
+    t.bigint "assigned_product_id"
+    t.boolean "assigned_to_system", default: false, null: false
+    t.virtual "product_id", type: :bigint, as: "\nCASE\n    WHEN assigned_to_system THEN NULL::bigint\n    ELSE COALESCE(assigned_product_id, reported_product_id)\nEND", stored: true
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["assigned_product_id"], name: "index_environments_on_assigned_product_id"
+    t.index ["product_id"], name: "index_environments_on_product_id"
+    t.index ["reported_product_id"], name: "index_environments_on_reported_product_id"
+    t.index ["service_account_id"], name: "index_environments_on_service_account_id"
+    t.index ["system_id", "name"], name: "index_environments_on_system_id_and_name", unique: true
+    t.check_constraint "NOT (assigned_to_system AND assigned_product_id IS NOT NULL)", name: "environments_assigned_to_product_or_system"
   end
 
   create_table "evaluations", force: :cascade do |t|
@@ -87,7 +107,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_23_190000) do
     t.datetime "updated_at", null: false
     t.string "branch_name"
     t.string "git_tag"
+    t.datetime "last_seen_running_at"
     t.index ["commit_id"], name: "index_image_versions_on_commit_id"
+    t.index ["digest"], name: "index_image_versions_on_digest"
     t.index ["evaluation_id"], name: "index_image_versions_on_evaluation_id"
     t.index ["image_id", "digest"], name: "index_image_versions_on_image_id_and_digest", unique: true
     t.index ["predecessor_id"], name: "index_image_versions_on_predecessor_id"
@@ -97,11 +119,14 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_23_190000) do
   end
 
   create_table "images", force: :cascade do |t|
-    t.bigint "product_id", null: false
+    t.bigint "product_id"
     t.string "name", null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.bigint "owner_id"
+    t.index ["owner_id", "name"], name: "index_images_on_owner_id_and_name", unique: true
     t.index ["product_id", "name"], name: "index_images_on_product_id_and_name", unique: true
+    t.check_constraint "(product_id IS NULL) <> (owner_id IS NULL)", name: "images_of_product_or_owner"
   end
 
   create_table "inventories", force: :cascade do |t|
@@ -130,9 +155,19 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_23_190000) do
     t.string "visibility_group"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.integer "inactive_after_days", default: 30, null: false
     t.index ["owner_id", "name"], name: "index_products_on_owner_id_and_name", unique: true
+    t.check_constraint "inactive_after_days > 0", name: "products_inactive_after_days_positive"
     t.check_constraint "visibility::text = 'group'::text OR visibility_group IS NULL", name: "products_visibility_group_only_for_group"
     t.check_constraint "visibility::text = ANY (ARRAY['user'::character varying, 'group'::character varying, 'public'::character varying]::text[])", name: "products_visibility_known"
+  end
+
+  create_table "reported_image_versions", force: :cascade do |t|
+    t.bigint "environment_id", null: false
+    t.string "image_name", null: false
+    t.string "digest", null: false
+    t.index ["digest"], name: "index_reported_image_versions_on_digest"
+    t.index ["environment_id", "digest"], name: "index_reported_image_versions_on_environment_id_and_digest", unique: true
   end
 
   create_table "repos", force: :cascade do |t|
@@ -331,6 +366,18 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_23_190000) do
     t.index ["key"], name: "index_solid_queue_semaphores_on_key", unique: true
   end
 
+  create_table "systems", force: :cascade do |t|
+    t.bigint "owner_id", null: false
+    t.string "name", null: false
+    t.string "visibility", null: false
+    t.string "visibility_group"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["owner_id", "name"], name: "index_systems_on_owner_id_and_name", unique: true
+    t.check_constraint "visibility::text = 'group'::text OR visibility_group IS NULL", name: "systems_visibility_group_only_for_group"
+    t.check_constraint "visibility::text = ANY (ARRAY['user'::character varying, 'group'::character varying, 'public'::character varying]::text[])", name: "systems_visibility_known"
+  end
+
   create_table "upload_tokens", force: :cascade do |t|
     t.bigint "service_account_id", null: false
     t.bigint "creator_id", null: false
@@ -362,6 +409,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_23_190000) do
   add_foreign_key "commits", "repos", on_delete: :cascade
   add_foreign_key "commits", "scans"
   add_foreign_key "commits", "service_accounts", on_delete: :nullify
+  add_foreign_key "environments", "products", column: "assigned_product_id", on_delete: :nullify
+  add_foreign_key "environments", "products", column: "reported_product_id", on_delete: :nullify
+  add_foreign_key "environments", "service_accounts", on_delete: :nullify
+  add_foreign_key "environments", "systems", on_delete: :cascade
   add_foreign_key "evaluations", "inventories", on_delete: :cascade
   add_foreign_key "findings", "evaluations", on_delete: :cascade
   add_foreign_key "findings", "scans", on_delete: :cascade
@@ -371,10 +422,12 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_23_190000) do
   add_foreign_key "image_versions", "images", on_delete: :cascade
   add_foreign_key "image_versions", "scans"
   add_foreign_key "image_versions", "service_accounts", on_delete: :nullify
+  add_foreign_key "images", "owners"
   add_foreign_key "images", "products", on_delete: :cascade
   add_foreign_key "inventories", "owners"
   add_foreign_key "owners", "users"
   add_foreign_key "products", "owners"
+  add_foreign_key "reported_image_versions", "environments", on_delete: :cascade
   add_foreign_key "repos", "branches", column: "default_branch_id", on_delete: :nullify
   add_foreign_key "repos", "products", on_delete: :cascade
   add_foreign_key "scans", "owners"
@@ -388,6 +441,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_23_190000) do
   add_foreign_key "solid_queue_ready_executions", "solid_queue_jobs", column: "job_id", on_delete: :cascade
   add_foreign_key "solid_queue_recurring_executions", "solid_queue_jobs", column: "job_id", on_delete: :cascade
   add_foreign_key "solid_queue_scheduled_executions", "solid_queue_jobs", column: "job_id", on_delete: :cascade
+  add_foreign_key "systems", "owners"
   add_foreign_key "upload_tokens", "service_accounts"
   add_foreign_key "upload_tokens", "users", column: "creator_id"
 end

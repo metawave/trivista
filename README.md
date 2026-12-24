@@ -31,7 +31,7 @@ The evaluation runs `trivy sbom` from the image, one evaluation at a time. Trivy
 
 ## Upload API
 
-CI uploads the SBOM and the scan of every commit it builds, together with the repo's `.trivyignore.yaml`, and those of every image it builds, with the image's digest, the commit it was built from and its branch or Git tag. Uploads need an upload token of a service account ([ADR 0020](docs/adr/0020-service-accounts-and-upload-tokens.md)): create a service account under *Service Accounts and Upload Tokens* in the account menu and a token on its page; the token is shown once.
+CI uploads the SBOM and the scan of every commit it builds, together with the repo's `.trivyignore.yaml`, and those of every image it builds, with the image's digest, the commit it was built from and its branch or Git tag. Reporters send an environment report for every environment at least daily and upload the SBOMs and scans that the answer asks for, mostly of third-party images. Uploads and reports need an upload token of a service account ([ADR 0020](docs/adr/0020-service-accounts-and-upload-tokens.md)): create a service account under *Service Accounts and Upload Tokens* in the account menu and a token on its page; the token is shown once.
 
 ### Commits
 
@@ -87,21 +87,73 @@ A build of a Git tag sends `--form-string tag="$TAG"` instead of `branch`.
 
 | Field | Required | Meaning |
 |---|---|---|
-| `product` | yes | Name; one not known yet is created as for commits |
-| `image` | yes | The image name with its registry, such as `ghcr.io/acme/shop-web`; a tag or digest in it is dropped. `redis` and `docker.io/library/redis` are two images ([ADR 0012](docs/adr/0012-rebuild-risk-per-product.md)). One not known yet is created in the product |
+| `product` | with `repo` and `commit` | Name; one not known yet is created as for commits. A third-party image without it belongs to the owner of the service account: so reporters upload them ([ADR 0014](docs/adr/0014-running-state-and-daily-counts.md)) |
+| `image` | yes | The image name with its registry, such as `ghcr.io/acme/shop-web`; a tag or digest in it is dropped. `redis` and `docker.io/library/redis` are two images ([ADR 0012](docs/adr/0012-rebuild-risk-per-product.md)). One not known yet is created in the product, or without one for the owner of the service account |
 | `digest` | yes | `sha256:` and 64 hex digits: the digest the registry knows the pushed image by, as `docker buildx build --metadata-file` writes it (`containerimage.digest`). For a multi-platform image that is the digest of its index, which Kubernetes also reports as the `imageID` of a container |
 | `repo`, `commit` | both or neither | The repo and the full commit hash the image was built from. Without them the image is a third-party image, such as Postgres or Redis |
 | `branch` or `tag` | one of them with `repo` and `commit`, else neither | The branch or the Git tag CI built the image from, as the name of the Git ref (`main`, `v1.4.0`) |
 | `sbom`, `scan`, `ignore` | as for commits | Written by `trivy image`; the `ignore` file is the one of the repo the image is built from |
 
-The answer is `201` for a new image version and `200` for one uploaded before, both with `{"url": "<image version page>"}`, and the errors are those of commits; `branch` and `tag` both or neither with a commit, or either without one, answer `400`, an invalid image name or digest `422`.
+The answer is `201` for a new image version and `200` for one uploaded before, both with `{"url": "<image version page>"}`, and the errors are those of commits; `branch` and `tag` both or neither with a commit, or either without one, answer `400`, as does a `product`, `branch` or `tag` that is a list or an object rather than a name; an invalid image name or digest answers `422`.
 
 What an image upload does:
 
 - The image version is the image at that digest. Its predecessor is the previous image version of the same image; uploading it again keeps its place, and adds the files the upload brings; the first upload that names a commit sets the commit and its branch or tag for good.
+- A digest is one image version among the images of a product, and one among the third-party images its owner uploaded without a product, so that an environment report finds one: an upload of a digest stored there under another image name, such as a mirror, adds to that image version.
 - A commit that CI has not uploaded yet is created without a branch; its own upload lands it on its branch.
 - SBOM, scan and evaluation work as for commits: image versions and commits of the same owner with the same contents share one inventory and one scan. In a scan, the scanned reference at the start of a target becomes the image name, so that its tag or digest does not tell apart scans with the same findings.
 - Of each image, the image version uploaded last of those built from a default branch or a Git tag belongs to the product's next state, also when the default branch has moved on without a new image. One built from another branch shows on its commit's page only. Third-party images count once an environment runs them.
+
+### Environment reports
+
+```sh
+kubectl get pods --namespace shop-prod --field-selector status.phase=Running --output json \
+  | jq '{system: "k3s", environment: "shop-prod", product: "shop",
+         images: [.items[].status | (.initContainerStatuses // []) + (.containerStatuses // []) | .[].imageID
+                  | select(contains("@sha256:")) | split("@") | {image: .[0], digest: .[1]}]}' > report.json
+
+curl --fail-with-body "$TRIVISTA_URL/api/environment_reports" \
+  -H "Authorization: Bearer $TRIVISTA_TOKEN" -H "Content-Type: application/json" \
+  --data @report.json --output answer.json
+
+jq -r '.images[] | select(.missing != []) | "\(.image)@\(.digest)"' answer.json | while read -r ref; do
+  trivy image --format cyclonedx --output sbom.cdx.json "$ref"
+  trivy image --format json --scanners misconfig,secret --image-config-scanners misconfig,secret --show-suppressed \
+    --list-all-pkgs=false --output scan.json "$ref"
+  curl --fail-with-body "$TRIVISTA_URL/api/image_versions" -H "Authorization: Bearer $TRIVISTA_TOKEN" \
+    --form-string image="${ref%@*}" --form-string digest="${ref#*@}" -F sbom=@sbom.cdx.json -F scan=@scan.json
+done
+```
+
+`POST /api/environment_reports` takes a JSON object with the token of uploads:
+
+| Field | Required | Meaning |
+|---|---|---|
+| `system` | yes | Name of the system, such as a cluster or a Docker host; one not known yet is created in the namespace of the service account's owner, at first visible to the owner user or group as a new product is ([ADR 0019](docs/adr/0019-owner-and-visibility.md)) |
+| `environment` | yes | Name of the environment within the system, such as a namespace or a Compose project; one not known yet is created in the system |
+| `product` | no | The product the environment belongs to; only an existing product of the service account's owner counts, and an assignment in Trivista, to a product or to the system alone, overrides it, also in all later reports ([ADR 0014](docs/adr/0014-running-state-and-daily-counts.md)) |
+| `images` | yes, can be empty | The image versions running in the environment, init and sidecar containers included, each as `{"image": …, "digest": …}`: the image name with its registry, a tag or digest in it dropped, and the `sha256:` digest Kubernetes reports as the `imageID` of a container, for a multi-platform image the digest of its index. The same digest twice counts once |
+
+The answer is `201` for a new environment and `200` for one reported before:
+
+```json
+{
+  "url": "https://trivista.example.com/environments/7",
+  "product": "shop",
+  "images": [
+    { "image": "ghcr.io/acme/shop-web", "digest": "sha256:4f2a…", "missing": [] },
+    { "image": "docker.io/library/redis", "digest": "sha256:9f3e…", "missing": ["sbom", "scan"] }
+  ]
+}
+```
+
+`product` is the product the environment belongs to after the report, `null` for none, also when the named one does not exist. `missing` lists per digest what the reporter uploads through `POST /api/image_versions` without `product`: SBOM and scan of a digest no upload has brought yet, and what a third-party image version uploaded without a product lacks. The image versions of the product are CI's to upload, so they ask for nothing; what they or the commits they were built from lack shows as a gap. Errors answer as for uploads: `400` for a missing field, including an entry of `images` without `image` or `digest`, for `images` that is not a list of objects and for a `product` that is a list or an object rather than a name, `422` for an invalid image name or digest, and `401` without a valid token.
+
+What a report does:
+
+- It replaces the environment's previous report as a whole: Trivista keeps only the latest one, with its time and service account ([ADR 0015](docs/adr/0015-data-lifetime.md)). Report every environment at least daily, also when nothing changed: a report older than two days is a gap, and the running state stays as the latest report left it.
+- Each digest finds its image version among the images of the environment's product first, then among the third-party images the service account's owner uploaded without a product, never among those of another owner. A digest without one leaves its findings unknown, a gap, until the reporter's upload brings them.
+- A product named that the owner does not have leaves the environment with its system, and is a gap until a later report finds it or a manager assigns the environment in Trivista.
 
 ### Recommendations
 

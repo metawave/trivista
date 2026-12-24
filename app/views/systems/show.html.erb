@@ -1,0 +1,58 @@
+<% content_for :title, "#{@system.name} · Trivista" %>
+<% report_gaps = @environments.sum { it.report_gaps.size } %>
+<main class="page" id="main">
+  <div class="head">
+    <div>
+      <nav class="crumbs" aria-label="Breadcrumb"><%= link_to "Systems", systems_path %><span aria-hidden="true">/</span><span aria-current="page" class="mono"><%= @system.name %></span></nav>
+      <h1 class="mono"><%= @system.name %></h1>
+      <p class="sub"><span>Owner <%= owner_label(@system.owner) %></span><span>Visible to <%= visibility_label(@system) %></span></p>
+      <p class="verdict__sub"><%= risk_verdict(@risk, "in the Environments without a Product") %></p>
+    </div>
+    <% if @manageable %><div class="actions"><%= link_to "Settings", edit_system_path(@system), class: "btn" %></div><% end %>
+  </div>
+
+  <section class="panel" aria-label="Risk summary">
+    <div class="facts">
+      <div class="fact"><span class="fact__label">Risk · Environments without a Product</span><span class="fact__value"><%= severity_counts(@risk.counts, partial: @risk.partial?) %></span></div>
+      <div class="fact"><span class="fact__label">Fixable CRITICAL and HIGH · Ignored</span><span class="fact__value"><span><b><%= @risk.fixable %></b><%= lower_bound if @risk.partial?("vulnerability") %> fixable</span><span><%= @risk.ignored %><%= lower_bound if @risk.partial? %> ignored</span></span></div>
+      <div class="fact">
+        <span class="fact__label">Data</span>
+        <span class="fact__value">
+          <% if @risk.gaps.size + report_gaps > 0 %><%= link_to gap(pluralize(@risk.gaps.size + report_gaps, "gap")), "#gaps" %><% end %>
+          <% if @risk.pending.any? %><%= pending %><% end %>
+          <% if (oldest = @environments.min_by(&:reported_at)) && !oldest.stale? %><%= report_age(oldest) %><% end %>
+        </span>
+      </div>
+    </div>
+  </section>
+  <p class="note"><%= icon(:info) %><span>An Environment of a Product counts for the Product; this System's Risk holds the Image Versions of its Environments without one, such as shared services, each once.</span></p>
+
+  <section class="panel" aria-labelledby="environments-h">
+    <header class="panel__head"><h2 id="environments-h">Environments</h2><p>Each with its Product, the age of its latest Environment Report and the Findings of its Image Versions</p></header>
+    <% severities = severities_shown(*@risks.values.map(&:counts)) %>
+    <%= stacked_table "Environment", "Product", "Latest report", *severity_columns(severities), "Data" do %>
+      <% @environments.each do |environment| %>
+        <% risk = @risks.fetch(environment) %>
+        <%= table_row do %>
+          <%= row_header link_to(environment.name, environment, class: "name mono") %>
+          <%= table_cell label: "Product" do %><%= product_link(environment.product) %><% if environment.assignment %> <span class="tag">Assigned</span><% end %><% end %>
+          <%= table_cell report_age(environment), label: "Latest report", class: ("is-ok" unless environment.stale?) %>
+          <%= severity_cells(risk.counts, severities, partial: risk.partial?) %>
+          <% gaps = risk.gaps.size + environment.report_gaps.count(:unknown_product) %>
+          <% if gaps.positive? %>
+            <%= table_cell link_to(gap(pluralize(gaps, "gap")), environment_path(environment, anchor: "gaps")) %>
+          <% elsif risk.pending.any? %>
+            <%= table_cell pending %>
+          <% else %>
+            <%= table_cell tag.span(icon(:notice, size: 14) + "SBOM and Scan of every Image Version", class: "ok"), class: "is-ok" %>
+          <% end %>
+        <% end %>
+      <% end %>
+    <% end %>
+    <div class="panel__foot"><span class="muted">Counted per Location in each Environment: an Image Version running in two of them counts in both rows, but once for the System and once for a Product.</span></div>
+  </section>
+
+  <% if @risk.gaps.any? || report_gaps.positive? %>
+    <%= render "gaps", risk_gaps: @risk.gaps, environments: @environments %>
+  <% end %>
+</main>

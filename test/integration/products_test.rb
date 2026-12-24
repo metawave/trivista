@@ -84,6 +84,19 @@ class ProductsTest < ActionDispatch::IntegrationTest
     assert_equal "trivista-team-a", products(:alice_tools).reload.visibility_group
   end
 
+  # ADR 0015: the period of inactive images is set per product.
+  test "managers set the period after which images become inactive" do
+    sign_in_as(users(:dave))
+
+    patch product_path(products(:shop)), params: { product: { inactive_after_days: 14 } }
+    assert_redirected_to edit_product_path(products(:shop))
+    assert_equal 14, products(:shop).reload.inactive_after_days
+
+    patch product_path(products(:shop)), params: { product: { inactive_after_days: 0 } }
+    assert_response :unprocessable_content
+    assert_equal 14, products(:shop).reload.inactive_after_days
+  end
+
   test "managers delete a product by typing its name" do
     sign_in_as(users(:dave))
 
@@ -241,5 +254,72 @@ class ProductsTest < ActionDispatch::IntegrationTest
     assert_redirected_to edit_product_path(products(:shop))
     assert_equal "main", repo.reload.default_branch.name
     assert_nil repo.default_branch_id
+  end
+end
+
+# ADR 0014: a product with environments has its running state as its risk, with the next state beside it.
+class ProductRunningStateTest < ActionDispatch::IntegrationTest
+  test "the product page shows the running state as risk, what the next deploy changes and its environments" do
+    upload(sha("a"))
+    running = upload_image(digest("a"), commit: sha("a"), scan: "scan-image.json")
+    upload(sha("b"))
+    upload_image(digest("b"), commit: sha("b"), sbom: "sbom-alpine-updated.cdx.json", scan: "scan-image.json")
+    Evaluation.find_each(&:evaluate!)
+    report("shop-prod", [ [ "registry.example.com/shop/web", digest("a") ], [ "docker.io/library/redis", digest("e") ] ], product: "shop")
+    travel_to(3.days.ago) { report("shop-test", [ [ "registry.example.com/shop/web", digest("a") ] ], product: "shop") }
+    sign_in_as users(:dave)
+
+    get product_path(products(:shop))
+
+    # The Scan of the commit, SBOM and Scan of redis; a stale report leaves nothing unknown, but is a gap too, and so is
+    # the Scan of the tip in the Next State.
+    assert_select ".verdict__sub", text: /in the Running State.*3 gaps leave part of it unknown/m
+    assert_select ".fact a[href='#gaps']", text: "5 gaps"
+    assert_select ".fact", text: /Risk · Running State/
+    assert_select ".fact", text: /Next deploy changes\s*.*−\d+/m
+    assert_select "#findings-h", text: "CRITICAL and HIGH in the Running State"
+    assert_select "td[data-label=Location]", text: /Image Version web@aaaaaaaaaaaa/
+    assert_select "section[aria-labelledby=environments-h] tbody tr", 2
+    assert_select "tr", text: /shop-test\s+k3s\s+Report 3 days old/
+    assert_select ".gaplist li", text: /redis@eeeeeeeeeeee in Environment shop-prod, not uploaded yet/, count: 2
+    assert_select ".gaplist li", text: /Report 3 days old.*Environment shop-test in k3s/m
+    assert_select "tr", text: %r{registry.example.com/shop/web.*web@bbbbbbbbbbbb}m
+
+    get root_path
+    assert_select "tr", text: /shop.*5 gaps/m, message: "the Overview counts the gaps of both states, as the product page"
+    assert running.reload.last_seen_running_at
+  end
+
+  test "the images of the product page list every running image version, one row each" do
+    versions = %w[e f].map { upload_image(digest(it), image: "docker.io/library/redis", product: nil) }
+    report("shop-prod", [ [ "docker.io/library/redis", digest("e") ] ], product: "shop")
+    report("shop-test", [ [ "docker.io/library/redis", digest("f") ] ], product: "shop")
+    sign_in_as users(:dave)
+
+    get product_path(products(:shop))
+
+    versions.each { assert_select "section[aria-labelledby=images-h] tr a[href=?]", image_version_path(it) }
+  end
+
+  # The diff to the next state is only as complete as both states, so the gaps of the next state show too.
+  test "the gaps of the next state show beside those of the running state, and mark the next deploy part unknown" do
+    upload(sha("a"), scan: "scan.json")
+    upload_image(digest("a"), commit: sha("a"), scan: "scan-image.json")
+    report("shop-prod", [ [ "registry.example.com/shop/web", digest("a") ] ], product: "shop")
+    Evaluation.find_each(&:evaluate!)
+    sign_in_as users(:dave)
+
+    get product_path(products(:shop))
+    assert_select ".fact", text: /Next deploy changes.*No change/m
+    assert_select ".fact", text: /Part unknown/, count: 0
+
+    upload(sha("b"))
+    Evaluation.find_each { it.evaluate! unless it.evaluated? }
+    get product_path(products(:shop))
+
+    assert_select ".fact", text: /Next deploy changes.*Part unknown/m
+    assert_select ".gaplist li", text: /No Scan\s+Commit bbbbbbbbbbbb,\s+tip of\s+main/
+    assert_select ".fact a[href='#gaps']", text: "1 gap"
+    assert_select ".verdict__sub", text: /gap/, count: 0, message: "the running state itself is complete"
   end
 end
