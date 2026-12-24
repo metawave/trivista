@@ -3,7 +3,7 @@
   <% groups.each do |group| %>
     <% finding = group.first %>
     <%= table_row class: ("is-ignored" if finding.ignored) do %>
-      <%= table_cell tag.div(severity_pill(finding.severity) + finding_identifier(finding), class: "line") %>
+      <%= table_cell tag.div(severity_pill(finding.severity) + finding_identifier(finding, kev: group.any?(&:kev)), class: "line") %>
       <%= table_cell finding.kind, class: "small" %>
       <%= table_cell class: "wrap" do %>
         <% if finding.kind == "license" %>

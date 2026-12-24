@@ -1,8 +1,9 @@
 module CommitsHelper
   # The projection keeps only http(s) URLs (ADR 0021).
-  def finding_identifier(finding)
+  # kev: a group of findings is known exploited when any of them is (Risk#heavy_findings).
+  def finding_identifier(finding, kev: finding.kev)
     identifier = finding.url ? link_to(finding.identifier, finding.url, rel: "noopener noreferrer nofollow", target: "_blank", class: "mono") : tag.span(finding.identifier, class: "mono")
-    finding.kev ? identifier + kev_mark : identifier
+    kev ? identifier + kev_mark : identifier
   end
 
   # A package for vulnerabilities and licenses, a path and line for misconfigurations and secrets (CONTEXT.md: Location).

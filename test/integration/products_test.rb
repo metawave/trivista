@@ -282,6 +282,25 @@ class ProductsTest < ActionDispatch::IntegrationTest
     assert_select "section[aria-labelledby=findings-h] > details.disclosure tr.is-ignored"
   end
 
+  # The KEV catalog can list a CVE between the evaluations of two locations; the row is known exploited as it sorts.
+  test "a grouped vulnerability is marked known exploited when any of its locations is" do
+    commit = upload(sha("a"))
+    version = upload_image(digest("a"), commit: sha("b"), sbom: "sbom.cdx.json", ignore: "trivyignore.yaml")
+    Evaluation.find_each(&:evaluate!)
+    sign_in_as users(:dave)
+
+    [ commit, version ].each do |marked|
+      Finding.update_all(kev: false)
+      marked.evaluation.findings.where(identifier: "CVE-2021-44228").update_all(kev: true)
+
+      get product_path(products(:shop))
+
+      assert_select "section[aria-labelledby=findings-h] > .scroll tr", text: /CVE-2021-44228/, count: 1 do
+        assert_select ".kev", text: "KEV"
+      end
+    end
+  end
+
   test "the product page lists its images with the image version in the next state and its base OS" do
     upload(sha("a"), scan: "scan.json")
     upload_image(digest("a"), commit: sha("a"), scan: "scan-image.json")
