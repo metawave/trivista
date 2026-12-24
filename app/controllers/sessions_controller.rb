@@ -18,8 +18,11 @@ class SessionsController < ApplicationController
     render plain: "Sign-in failed", status: :unauthorized
   end
 
+  # The browser drops the pages it keeps of the signed-in user, so that Back shows none of them; Rails has no helper
+  # for the header.
   def destroy
     terminate_session
+    response.headers["Clear-Site-Data"] = '"cache"'
     redirect_to new_session_path, status: :see_other
   end
 end

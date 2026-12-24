@@ -52,6 +52,13 @@ class SignInTest < ActionDispatch::IntegrationTest
     assert_redirected_to new_session_path
   end
 
+  test "signing out makes the browser drop the pages it keeps, so that Back shows none of them" do
+    sign_in_with_oidc
+    delete session_path
+
+    assert_equal '"cache"', response.headers["Clear-Site-Data"]
+  end
+
   # Taken out of the login group in the identity provider, a user loses access at the latest when the session ends.
   test "a session ends after an hour without a request" do
     sign_in_as users(:dave)
