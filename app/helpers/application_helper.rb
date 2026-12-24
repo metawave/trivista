@@ -104,6 +104,10 @@ module ApplicationHelper
     tag.span(safe_join([ sign, vh(" #{title.downcase}") ]), class: "ch ch--#{change}", title:)
   end
 
+  def kev_mark(count = nil)
+    tag.span([ "KEV", count ].compact.join(" "), class: "kev", title: "Known exploited: in CISA's KEV catalog")
+  end
+
   # What is missing: amber, says what. Never an empty cell or a zero.
   def gap(text)
     tag.span(icon(:warning, size: 14) + text, class: "gap")
@@ -114,15 +118,17 @@ module ApplicationHelper
     tag.span(icon(:clock, size: 14) + text, class: "pending")
   end
 
-  # How current the numbers are, in the header: when the latest nightly run finished evaluating and the date of the
-  # vulnerability database then; a gap before the first run and once the latest is late.
+  # How current the numbers are, in the header: when the latest nightly run finished evaluating and the dates of the
+  # vulnerability database and the KEV catalog then; a gap before the first run, once the latest is late and when its
+  # KEV catalog is older than the run before.
   def freshness(run = NightlyRun.evaluated.last)
     return tag.span(gap("No nightly run yet"), class: "fresh") unless run
 
     evaluated = l(run.evaluated_at, format: :short)
-    database = (tag.span("\u00A0· vulnerability DB of #{l(run.vulnerability_db_updated_at, format: "%-d %b")}", class: "fresh__long") if run.vulnerability_db_updated_at)
+    kev = ("KEV of #{l(run.kev_updated_at, format: "%-d %b")}" if run.kev_updated_at)
+    dates = [ ("vulnerability DB of #{l(run.vulnerability_db_updated_at, format: "%-d %b")}" if run.vulnerability_db_updated_at), (kev if run.kev_current?) ].compact
     lead = run.late? ? gap("No nightly run since #{evaluated}") : safe_join([ icon(:notice, size: 14), "Evaluated #{evaluated}" ])
-    tag.span(safe_join([ lead, database ].compact), class: "fresh")
+    tag.span(safe_join([ lead, (tag.span("\u00A0· #{dates.join(" · ")}", class: "fresh__long") if dates.any?), (gap(kev || "No KEV catalog") unless run.kev_current?) ].compact), class: "fresh")
   end
 
   def error_messages(record)

@@ -17,10 +17,15 @@ class NightlyRunTest < ActiveSupport::TestCase
     assert_equal [ *Evaluation.order(:id).map { [ "EvaluationJob", [ it, { nightly: true } ] ] }, [ "NightlyJob", [ run ] ] ],
       enqueued_jobs.map { [ it["job_class"], ActiveJob::Arguments.deserialize(it["arguments"]) ] }
 
+    assert_equal [ "CVE-2021-44228" ], KnownExploitedVulnerability.pluck(:cve_id), "downloaded before the evaluations"
+
     perform_enqueued_jobs
     assert Evaluation.all.all?(&:evaluated?)
     assert run.reload.evaluated_at
     assert_operator run.vulnerability_db_updated_at, :<, run.evaluated_at, "the date of Trivy's database"
+    assert_equal KnownExploitedVulnerability.downloaded_at, run.kev_updated_at
+    assert Finding.where(identifier: "CVE-2021-44228").all?(&:kev)
+    assert_not Finding.where.not(identifier: "CVE-2021-44228").exists?(kev: true)
   end
 
   test "a deletion that fails leaves the steps after it and the evaluations to run, then fails the job" do

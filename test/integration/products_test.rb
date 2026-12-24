@@ -67,6 +67,26 @@ class ProductsTest < ActionDispatch::IntegrationTest
     assert_select "svg.spark[aria-label^=?]", "docs:", 1
   end
 
+  test "a vulnerability in the KEV catalog is marked and counted" do
+    KnownExploitedVulnerability.create!(cve_id: "CVE-2021-44228")
+    upload(sha("a")).evaluation.evaluate!
+    sign_in_as users(:dave)
+
+    get product_path(products(:shop))
+
+    assert_select ".fact", text: /Known exploited/ do
+      assert_select ".kev", text: "KEV 1"
+    end
+    assert_select "section[aria-labelledby=findings-h] tr", text: /CVE-2021-44228/ do
+      assert_select ".kev", text: "KEV"
+    end
+    assert_select "section[aria-labelledby=findings-h] .kev", 1
+    get root_path
+    assert_select "tr", text: /shop/ do
+      assert_select "td[data-label=?] .kev", "Known exploited", text: "KEV 1"
+    end
+  end
+
   test "a hidden product answers not found" do
     sign_in_as(users(:bob))
 

@@ -14,13 +14,15 @@
     </header>
     <% if @products.any? %>
       <% severities = severities_shown(*@risks.values.map(&:counts)) %>
-      <%= stacked_table "Product", *severity_columns(severities), [ tag.abbr("Fixable", title: "CRITICAL and HIGH Findings with a fixed version"), { class: "num" } ], "#{DailyCount::DAYS} days, C+H", "Data" do %>
+      <%= stacked_table "Product", *severity_columns(severities), [ "KEV", { class: "num" } ], [ tag.abbr("Fixable", title: "CRITICAL and HIGH Findings with a fixed version"), { class: "num" } ], "#{DailyCount::DAYS} days, C+H", "Data" do %>
         <% @products.each do |product| %>
           <% risk = @risks.fetch(product) %>
           <% gaps = (risk.gaps | @next_risks.fetch(product).gaps).size + product.environments.sum { it.report_gaps.size } %>
           <%= table_row do %>
             <%= row_header tag.div(link_to(product.name, product, class: "name") + owner_label(product.owner), class: "line") %>
             <%= severity_cells(risk.counts, severities, partial: risk.partial?) %>
+            <% kev_zero = risk.kev.zero? && !risk.partial?("vulnerability") %>
+            <%= table_cell (kev_zero ? tag.span("0", class: "zero") : safe_join([ kev_mark(risk.kev), (lower_bound if risk.partial?("vulnerability")) ])), label: "Known exploited", class: [ "num", ("is-zero" if kev_zero) ] %>
             <% fixable_zero = risk.fixable.zero? && !risk.partial?("vulnerability") %>
             <%= table_cell (fixable_zero ? tag.span("0", class: "zero") : safe_join([ risk.fixable, (lower_bound if risk.partial?("vulnerability")) ])), label: "Fixable", class: [ "num", ("is-zero" if fixable_zero) ] %>
             <% trend = @trends.fetch(product.id, {}) %>

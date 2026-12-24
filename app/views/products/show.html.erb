@@ -26,7 +26,7 @@
         <% if @next_deploy %>
           <div class="fact"><span class="fact__label">Next deploy changes</span><span class="fact__value"><%= findings_delta(*@next_deploy, none: @risk.partial? || @next_risk.partial? ? "No change known" : "No change") %><% if risk_gaps.any? %> <%= link_to gap("Part unknown"), "#gaps" %><% end %></span></div>
         <% end %>
-        <div class="fact"><span class="fact__label">Fixable CRITICAL and HIGH · Ignored</span><span class="fact__value"><span><b><%= @risk.fixable %></b><%= lower_bound if @risk.partial?("vulnerability") %> fixable</span><span><%= @risk.ignored %><%= lower_bound if @risk.partial? %> ignored</span></span></div>
+        <div class="fact"><span class="fact__label">Known exploited · Fixable CRITICAL and HIGH · Ignored</span><span class="fact__value"><span><%= @risk.kev.zero? ? tag.span("0 KEV", class: "zero") : kev_mark(@risk.kev) %><%= lower_bound if @risk.partial?("vulnerability") %></span><span><b><%= @risk.fixable %></b><%= lower_bound if @risk.partial?("vulnerability") %> fixable</span><span><%= @risk.ignored %><%= lower_bound if @risk.partial? %> ignored</span></span></div>
         <div class="fact">
           <span class="fact__label">Data</span>
           <span class="fact__value">

@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_24_150000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_24_160000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -52,7 +52,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_24_150000) do
     t.boolean "partial", null: false
     t.index ["product_id", "system_id", "environment_id", "state", "day"], name: "index_daily_counts_per_day", unique: true, nulls_not_distinct: true
     t.check_constraint "num_nonnulls(product_id, system_id, environment_id) = 1", name: "daily_counts_of_one"
-    t.check_constraint "product_id IS NULL AND state IS NULL OR product_id IS NOT NULL AND (state::text = ANY (ARRAY['running'::character varying, 'next'::character varying]::text[]))", name: "daily_counts_state_of_products"
+    t.check_constraint "product_id IS NULL AND state IS NULL OR product_id IS NOT NULL AND (state::text = ANY (ARRAY['running'::character varying::text, 'next'::character varying::text]))", name: "daily_counts_state_of_products"
   end
 
   create_table "environments", force: :cascade do |t|
@@ -104,6 +104,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_24_150000) do
     t.integer "end_line"
     t.boolean "ignored", default: false, null: false
     t.string "ignore_statement"
+    t.boolean "kev", default: false, null: false
     t.index ["evaluation_id"], name: "index_findings_on_evaluation_id"
     t.index ["scan_id"], name: "index_findings_on_scan_id"
     t.check_constraint "evaluation_id IS NOT NULL AND scan_id IS NULL AND (kind::text = ANY (ARRAY['vulnerability'::character varying::text, 'license'::character varying::text])) OR scan_id IS NOT NULL AND evaluation_id IS NULL AND (kind::text = ANY (ARRAY['misconfiguration'::character varying::text, 'secret'::character varying::text]))", name: "findings_kind_fits_source"
@@ -154,11 +155,18 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_24_150000) do
     t.index ["owner_id", "digest"], name: "index_inventories_on_owner_id_and_digest", unique: true
   end
 
+  create_table "known_exploited_vulnerabilities", force: :cascade do |t|
+    t.string "cve_id", null: false
+    t.datetime "created_at", null: false
+    t.index ["cve_id"], name: "index_known_exploited_vulnerabilities_on_cve_id", unique: true
+  end
+
   create_table "nightly_runs", force: :cascade do |t|
     t.datetime "evaluated_at"
     t.datetime "vulnerability_db_updated_at"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.datetime "kev_updated_at"
   end
 
   create_table "owners", force: :cascade do |t|

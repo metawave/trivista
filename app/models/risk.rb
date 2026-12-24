@@ -36,6 +36,11 @@ class Risk
     @fixable ||= located.counted.where(severity: %w[CRITICAL HIGH]).where.not(fixed_version: nil).count
   end
 
+  # Those the KEV catalog lists.
+  def kev
+    @kev ||= located.counted.where(kev: true).count
+  end
+
   # Ignored findings stay visible and do not count (CONTEXT.md: Ignore Rule).
   def ignored
     @ignored ||= located.where(ignored: true).count

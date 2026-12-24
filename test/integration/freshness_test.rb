@@ -8,11 +8,12 @@ class FreshnessTest < ActionDispatch::IntegrationTest
     get root_path
     assert_select ".top .fresh .gap", text: "No nightly run yet"
 
-    NightlyRun.create!(evaluated_at: Time.utc(2026, 12, 24, 2, 14), vulnerability_db_updated_at: Time.utc(2026, 12, 23, 7, 5))
+    NightlyRun.create!(evaluated_at: Time.utc(2026, 12, 24, 2, 14), vulnerability_db_updated_at: Time.utc(2026, 12, 23, 7, 5),
+      kev_updated_at: Time.utc(2026, 12, 24, 2, 0))
     NightlyRun.create!
     travel_to Time.utc(2026, 12, 25, 3, 14) do
       get root_path
-      assert_select ".top .fresh", text: /\AEvaluated 24 Dec 02:14\u00A0· vulnerability DB of 23 Dec\z/
+      assert_select ".top .fresh", text: /\AEvaluated 24 Dec 02:14\u00A0· vulnerability DB of 23 Dec · KEV of 24 Dec\z/
       assert_select ".top .fresh .gap", count: 0
     end
 
@@ -20,6 +21,26 @@ class FreshnessTest < ActionDispatch::IntegrationTest
       get root_path
       assert_select ".top .fresh .gap", text: "No nightly run since 24 Dec 02:14"
       assert_select ".top .fresh .fresh__long", text: /vulnerability DB of 23 Dec/
+    end
+  end
+
+  # A failed KEV download keeps the last catalog (ADR 0013); one older than the run before is a gap.
+  test "a KEV catalog that the run and the one before did not download is a gap" do
+    sign_in_as users(:dave)
+    run = NightlyRun.create!(evaluated_at: Time.utc(2026, 12, 24, 2, 14), kev_updated_at: Time.utc(2026, 12, 23, 1, 14))
+
+    travel_to Time.utc(2026, 12, 24, 3, 0) do
+      get root_path
+      assert_select ".top .fresh .gap", count: 0
+      assert_select ".top .fresh .fresh__long", text: /KEV of 23 Dec/
+
+      run.update!(kev_updated_at: Time.utc(2026, 12, 23, 1, 13))
+      get root_path
+      assert_select ".top .fresh .gap", text: "KEV of 23 Dec"
+
+      run.update!(kev_updated_at: nil)
+      get root_path
+      assert_select ".top .fresh .gap", text: "No KEV catalog"
     end
   end
 
