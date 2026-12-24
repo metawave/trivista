@@ -45,7 +45,7 @@
             <%= table_cell sparkline(trend, product.name), class: (trend.size < 2 ? "is-none" : "lead") %>
             <% if row.next_deploy %>
               <% changes = row.next_deploy.any?(&:any?) %>
-              <%= table_cell findings_delta(*row.next_deploy, none: row.next_partial ? "No change known" : "No change"), label: "Next deploy", class: ("is-none" unless changes || row.next_partial) %>
+              <%= table_cell label: "Next deploy", class: [ "wrap", ("is-none" unless changes || row.next_partial) ] do %><%= findings_delta(*row.next_deploy, none: row.next_partial ? "No change known" : "No change") %><% if row.next_partial %> <%= link_to gap("Part unknown"), product_path(product, anchor: "gaps") %><% end %><% end %>
             <% else %>
               <%= table_cell tag.span("Its Risk is the Next State", class: "muted"), label: "Next deploy", class: "is-none" %>
             <% end %>

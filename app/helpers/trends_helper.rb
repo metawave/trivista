@@ -77,12 +77,11 @@ module TrendsHelper
 
     def daily_count_table(daily_counts)
       severities = severities_shown(*daily_counts.map(&:severities))
-      tag.table(class: "t") do
-        tag.thead(tag.tr(tag.th("Daily Count", scope: "col") + safe_join(severities.map { tag.th(it, scope: "col", class: "num") }))) +
-          tag.tbody(safe_join(daily_counts.map do |daily_count|
-            day = daily_count.day == Date.current ? "Today" : l(daily_count.day, format: "%-d %b")
-            tag.tr(tag.th(day, scope: "row") + severity_cells(daily_count.severities, severities, partial: daily_count.partial))
-          end))
+      stacked_table "Daily Count", *severity_columns(severities) do
+        safe_join(daily_counts.map do |daily_count|
+          day = daily_count.day == Date.current ? "Today" : l(daily_count.day, format: "%-d %b")
+          table_row { row_header(day) + severity_cells(daily_count.severities, severities, partial: daily_count.partial) }
+        end)
       end
     end
 end
