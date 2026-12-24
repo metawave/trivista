@@ -38,6 +38,22 @@ class DataLifetimeTest < ActiveSupport::TestCase
     assert_equal %w[active fresh main], Branch.order(:name).pluck(:name)
   end
 
+  # Bugbot on PR #89: a branch is active by its uploads, not by the commits still on it.
+  test "a branch that CI uploads the same commit to again stays, so does one whose recent commit moved on" do
+    travel_to(20.days.ago) do
+      upload(sha("a"))
+      upload(sha("b"), branch: "rebuilt")
+      upload(sha("c"), branch: "left")
+    end
+    travel_to(5.days.ago) { upload(sha("d"), branch: "left") }
+    upload(sha("b"), branch: "rebuilt")
+    upload(sha("d"), branch: "onward")
+
+    Branch.delete_inactive
+
+    assert_equal %w[left main onward rebuilt], Branch.order(:name).pluck(:name)
+  end
+
   test "a deleted branch's commits go, except those an image version holds or another branch's tip compares with" do
     travel_to(15.days.ago) do
       upload(sha("a"))

@@ -2,6 +2,9 @@ class Branch < ApplicationRecord
   belongs_to :repo
   has_many :commits
 
+  # Set by every commit upload that names it (Commit.upload!); a new branch comes with one.
+  attribute :last_uploaded_at, default: -> { Time.current }
+
   validates :name, presence: true
 
   # Deleting a branch deletes its commits (the foreign key cascades), except those that stay without it: held by an

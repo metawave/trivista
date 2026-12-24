@@ -33,12 +33,9 @@ class Repo < ApplicationRecord
     %w[main master].find { names.include?(it) } || branches.min_by { [ it.created_at, it.id ] }&.name
   end
 
-  # Branches other than the default branch on which no commit landed for the product's period since they came
-  # (ADR 0015).
+  # Branches other than the default branch without a commit upload for the product's period (ADR 0015).
   def inactive_branches
-    since = product.inactive_after_days.days.ago
-    branches.where(created_at: ...since).where.not(id: default_branch)
-      .where.not(id: commits.where(uploaded_at: since..).where.not(branch_id: nil).select(:branch_id))
+    branches.where(last_uploaded_at: ...product.inactive_after_days.days.ago).where.not(id: default_branch)
   end
 
   # CI names the branch with every upload; parallel first uploads race for the name like products do (ADR 0020).

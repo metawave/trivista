@@ -45,8 +45,9 @@ class Commit < ApplicationRecord
     transaction do
       repo = owner.find_or_create_product!(product).find_or_create_repo!(repo)
       repo.with_lock do
-        # Under the lock, so that a branch the nightly run deletes meanwhile comes anew (ADR 0015).
-        branch = repo.find_or_create_branch!(branch)
+        # Under the lock, so that a branch the nightly run deletes meanwhile comes anew; every upload keeps it active,
+        # also one of a commit it already has (ADR 0015).
+        branch = repo.find_or_create_branch!(branch).tap { it.touch(:last_uploaded_at) }
         commit = repo.commits.find_or_initialize_by(sha:)
         commit.land_on(branch) unless commit.branch == branch
         commit.store_files!(owner, service_account:, **files)
