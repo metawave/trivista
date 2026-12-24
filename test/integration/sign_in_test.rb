@@ -52,6 +52,35 @@ class SignInTest < ActionDispatch::IntegrationTest
     assert_redirected_to new_session_path
   end
 
+  # A stolen session cookie must not outlive the user signing in again in that browser.
+  test "signing in again ends the session the browser had, so that its cookie signs in no more" do
+    sign_in_with_oidc
+    old_cookie = cookies["session_id"]
+    old_session = users(:alice).sessions.sole
+
+    sign_in_with_oidc
+    assert_not Session.exists?(old_session.id)
+    assert_equal 1, users(:alice).sessions.count
+
+    cookies["session_id"] = old_cookie
+    get root_path
+    assert_redirected_to new_session_path
+  end
+
+  # Taken out of the login group in the identity provider, a user loses access at the latest when the session ends.
+  # The cookie of sign_in_as has no expiry, like that of a browser that keeps it past the session's end.
+  test "a session ends 48 hours after the sign-in, also while in use" do
+    sign_in_as users(:dave)
+
+    travel 48.hours - 1.minute
+    get root_path
+    assert_response :success
+
+    travel 2.minutes
+    get root_path
+    assert_redirected_to new_session_path
+  end
+
   test "the sign-in request requires a CSRF token" do
     ActionController::Base.allow_forgery_protection = true
     post "/auth/openid_connect"

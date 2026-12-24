@@ -28,6 +28,7 @@ class NightlyRun < ApplicationRecord
   # raced for, is logged and returned, and the steps after it run.
   def self.delete_expired
     steps = [
+      -> { Session.delete_expired },
       -> { Environment.delete_expired },
       -> { Branch.delete_inactive },
       -> { ImageVersion.delete_expired },

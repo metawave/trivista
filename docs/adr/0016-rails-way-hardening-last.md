@@ -11,4 +11,4 @@ What holds without a security target stays as a domain decision: sign-in only vi
 ## Consequences
 
 - Supersedes ADR 0004 and 0010. ADR 0005, 0006 and 0007 are cut down to their domain core in the rebuild (ADR 0020, 0017 and 0019).
-- Hardening can bring back rules dropped now, such as a rate limit; then with the reason from the review.
+- Hardening can bring back rules dropped now, such as a rate limit; then with the reason from the review. The review (`docs/security.md`) set the target to ASVS 5.0 Level 1 with the Level 2 requirements that protect the public upload API and the browser and that make sessions end. It brought back a rate limit on uploads per token, a request body limit in Puma and an absolute session lifetime, added a Content Security Policy and `no-store` on every page, and made sign-in end the session the browser had; it kept out the rate limit on sign-in and the special cases of ADR 0006 (ADR 0017).

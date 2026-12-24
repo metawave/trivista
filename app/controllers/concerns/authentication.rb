@@ -25,8 +25,9 @@ module Authentication
       Current.session ||= find_session_by_cookie
     end
 
+    # Also for a browser that keeps the cookie past its expiry: an ended session stays until the nightly run.
     def find_session_by_cookie
-      Session.find_by(id: cookies.signed[:session_id]) if cookies.signed[:session_id]
+      Session.active.find_by(id: cookies.signed[:session_id]) if cookies.signed[:session_id]
     end
 
     def request_authentication
@@ -38,10 +39,13 @@ module Authentication
       session.delete(:return_to_after_authenticating) || root_url
     end
 
+    # Ends the session the browser had, which the generator leaves, so that a stolen session cookie does not outlive
+    # signing in again (V7.2.4).
     def start_new_session_for(user)
+      resume_session&.destroy
       user.sessions.create!(user_agent: request.user_agent, ip_address: request.remote_ip).tap do |session|
         Current.session = session
-        cookies.signed.permanent[:session_id] = { value: session.id, httponly: true, same_site: :lax }
+        cookies.signed[:session_id] = { value: session.id, httponly: true, same_site: :lax, expires: Session::LIFETIME }
       end
     end
 

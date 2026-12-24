@@ -20,5 +20,5 @@ A product outside a user's visibility answers `404`, not `403`, so its existence
 
 - Supersedes ADR 0007.
 - Owners are records of their own, a user or a group name, created with the first thing they own; products, systems and upload tokens point to their owner.
-- Group membership counts as of the last sign-in (ADR 0017): whoever leaves a group keeps seeing and managing its products until their next sign-in, or until an admin ends their sessions.
+- Group membership counts as of the last sign-in (ADR 0017): whoever leaves a group keeps seeing and managing its products until their next sign-in, which the end of a session forces within 48 hours, or until an admin ends their sessions.
 - A group that disappears from the identity provider keeps its products, systems and upload tokens; only admins manage them then.
