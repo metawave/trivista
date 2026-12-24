@@ -52,6 +52,21 @@ class SignInTest < ActionDispatch::IntegrationTest
     assert_redirected_to new_session_path
   end
 
+  # A stolen session cookie must not outlive the user signing in again in that browser.
+  test "signing in again ends the session the browser had, so that its cookie signs in no more" do
+    sign_in_with_oidc
+    old_cookie = cookies["session_id"]
+    old_session = users(:alice).sessions.sole
+
+    sign_in_with_oidc
+    assert_not Session.exists?(old_session.id)
+    assert_equal 1, users(:alice).sessions.count
+
+    cookies["session_id"] = old_cookie
+    get root_path
+    assert_redirected_to new_session_path
+  end
+
   test "signing out makes the browser drop the pages it keeps, so that Back shows none of them" do
     sign_in_with_oidc
     delete session_path

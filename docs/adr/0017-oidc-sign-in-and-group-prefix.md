@@ -17,6 +17,6 @@ The login group (`OIDC_LOGIN_GROUP`) is required and carries the prefix. Whoever
 ## Consequences
 
 - Supersedes ADR 0006.
-- Groups and the admin role change at sign-in. A session ends at sign-out, when an admin ends it, after an hour without a request, and twelve hours after the sign-in at the latest (`docs/security.md`); until then a user keeps the groups and role of their last sign-in, so whoever the identity provider takes out of the login group loses access within twelve hours. The nightly run deletes ended sessions.
+- Groups and the admin role change at sign-in. A session ends at sign-out, at the next sign-in in the same browser, when an admin ends it, after an hour without a request, and twelve hours after the sign-in at the latest (`docs/security.md`); until then a user keeps the groups and role of their last sign-in, so whoever the identity provider takes out of the login group loses access within twelve hours. The nightly run deletes ended sessions.
 - Renaming a group or the prefix in the identity provider drops the group from each user at their next sign-in.
 - Without a correctly configured identity provider Trivista cannot be used. CI and reporters upload with upload tokens (ADR 0020).

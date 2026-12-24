@@ -39,7 +39,10 @@ module Authentication
       session.delete(:return_to_after_authenticating) || root_url
     end
 
+    # Ends the session the browser had, which the generator leaves, so that a stolen session cookie does not outlive
+    # signing in again (V7.2.4).
     def start_new_session_for(user)
+      resume_session&.destroy
       user.sessions.create!(user_agent: request.user_agent, ip_address: request.remote_ip).tap do |session|
         Current.session = session
         cookies.signed[:session_id] = { value: session.id, httponly: true, same_site: :lax, expires: Session::LIFETIME }
