@@ -17,6 +17,20 @@ class RiskTest < ActiveSupport::TestCase
     assert risk.partial?("license")
     assert_not risk.partial?("misconfiguration")
   end
+
+  # Rebuild plan, slice 5: one that failed once stays "Not evaluated"; one that keeps failing is a gap.
+  test "an evaluation that keeps failing leaves vulnerabilities and licenses unknown as a gap" do
+    commit = upload(sha("a"), scan: "scan.json")
+    commit.evaluation.update!(failed_at: Time.current, nightly_failures: 1)
+    risk = Risk.new([ commit ])
+    assert_equal [ [ commit ], [] ], [ risk.pending, risk.gaps ]
+
+    commit.evaluation.update!(nightly_failures: 2)
+    risk = Risk.new([ commit ])
+    assert_equal [ [], [ [ commit, "Evaluation" ] ] ], [ risk.pending, risk.gaps ]
+    assert risk.partial?("vulnerability")
+    assert_not risk.partial?("secret")
+  end
 end
 
 class NextStateRiskTest < ActiveSupport::TestCase

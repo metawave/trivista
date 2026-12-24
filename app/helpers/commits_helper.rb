@@ -15,7 +15,18 @@ module CommitsHelper
 
   # What a commit or an image version is missing, and an evaluation that has not run yet (ADR 0013).
   def upload_gaps(record)
-    safe_join([ *record.gaps.map { gap("No #{it}") }, (pending if record.evaluation_pending?) ].compact, " ")
+    safe_join([ *record.gaps.map { gap(gap_label(it)) }, (pending if record.evaluation_pending?) ].compact, " ")
+  end
+
+  # A gap of a commit or an image version: "No SBOM", "No Scan" or "Evaluation failing".
+  def gap_label(missing)
+    missing == "Evaluation" ? "Evaluation failing" : "No #{missing}"
+  end
+
+  # Why an evaluation that keeps failing is a gap, and where its cause is.
+  def evaluation_failure(record)
+    "Its vulnerabilities and licenses may be outdated or missing: its evaluation failed in the last " \
+      "#{Evaluation::FAILING_AFTER_NIGHTLY_RUNS} nightly runs, last on #{l(record.evaluation.failed_at, format: :short)}. Trivista's log names the cause."
   end
 
   def short_sha(commit)
@@ -104,7 +115,7 @@ module CommitsHelper
 
     unknown = []
     unless commit.evaluations_compared?
-      unknown << ([ commit, commit.predecessor ].any? { it.gaps.include?("SBOM") } ? gap("SBOM not compared") : pending)
+      unknown << ([ commit, commit.predecessor ].any? { it.gaps.intersect?(%w[SBOM Evaluation]) } ? gap("SBOM not compared") : pending)
     end
     unknown << gap("Scan not compared") unless commit.scans_compared?
     return safe_join(unknown, " ") if unknown.size == 2
@@ -144,7 +155,8 @@ module CommitsHelper
 
     # "this Commit has no Scan and is not evaluated"; nil when it has everything evaluated.
     def missing(subject, commit)
-      phrases = [ ("has #{commit.gaps.map { "no #{it}" }.to_sentence}" if commit.gaps.any?), ("is not evaluated" if commit.evaluation_pending?) ].compact
+      gaps = commit.gaps.map { it == "Evaluation" ? "a failing Evaluation" : "no #{it}" }
+      phrases = [ ("has #{gaps.to_sentence}" if gaps.any?), ("is not evaluated" if commit.evaluation_pending?) ].compact
       "#{subject} #{phrases.to_sentence}" if phrases.any?
     end
 

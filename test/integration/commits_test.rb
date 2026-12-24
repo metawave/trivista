@@ -38,6 +38,17 @@ class CommitsTest < ActionDispatch::IntegrationTest
     assert_select "section[aria-labelledby=inventory-diff-h] .empty", text: "No Predecessor is stored: nothing to compare with."
   end
 
+  test "an evaluation that keeps failing is a gap, not Not evaluated" do
+    commit = upload(sha("a"), scan: "scan.json")
+    commit.evaluation.update!(failed_at: Time.current, nightly_failures: 2)
+    sign_in_as users(:dave)
+
+    get commit_path(commit)
+
+    assert_select ".gap", text: "Evaluation failing"
+    assert_select ".pending", count: 0
+  end
+
   test "the diffs compare findings and packages with the predecessor" do
     upload(sha("a"), scan: "scan.json").evaluation.evaluate!
     commit = upload(sha("b"), sbom: "sbom-updated.cdx.json", scan: "scan.json")

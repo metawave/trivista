@@ -165,6 +165,17 @@ class ProductsTest < ActionDispatch::IntegrationTest
     assert_select ".verdict__sub", text: /1 gap leaves part of it unknown\. 1 Branch tip and 1 Image Version are not evaluated\./
   end
 
+  # Rebuild plan, slice 5: an evaluation that failed in the last two nightly runs is a gap; the log has the cause.
+  test "an evaluation that keeps failing is a gap" do
+    upload(sha("a"), scan: "scan.json").evaluation.update!(failed_at: Time.utc(2026, 12, 24, 2, 14), nightly_failures: 2)
+    sign_in_as users(:dave)
+
+    get product_path(products(:shop))
+
+    assert_select ".gaplist li", text: /Evaluation failing\s+Commit aaaaaaaaaaaa, tip of main in web.*may be outdated or missing: its evaluation failed in the last 2 nightly runs, last on 24 Dec 02:14\. Trivista's log names the cause\./m
+    assert_select ".verdict__sub", text: /1 gap leaves part of it unknown\./
+  end
+
   # The source part of the next state misses a default branch without a commit while other branches have one, as
   # after an image built from main before main's commit upload, or once main's commit moved to another branch.
   test "a default branch without a commit is a gap while other branches have one" do

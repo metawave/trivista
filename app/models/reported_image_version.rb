@@ -27,10 +27,10 @@ class ReportedImageVersion < ApplicationRecord
 
   # What the reporter uploads for the digest through POST /api/image_versions, without a product (ADR 0014): SBOM and
   # scan of a digest no upload has brought yet, and what a third-party image version without a product lacks. The
-  # image versions of the product are CI's to upload.
+  # image versions of the product are CI's to upload, and an evaluation that keeps failing is no upload.
   def missing_uploads
     if image_version.nil? then %w[sbom scan]
-    elsif image_version.image.owner_id then image_version.gaps.map(&:downcase)
+    elsif image_version.image.owner_id then (image_version.gaps & %w[SBOM Scan]).map(&:downcase)
     else []
     end
   end

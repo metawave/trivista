@@ -56,12 +56,13 @@ class Risk
   end
 
   # A gap or a pending evaluation leaves part of the Risk unknown, so those counts are a lower bound: without an
-  # evaluated SBOM the vulnerabilities and licenses, without a scan the misconfigurations and secrets, without the
-  # default branch's commit all of them.
+  # evaluated SBOM, or with an evaluation that keeps failing, the vulnerabilities and licenses, without a scan the
+  # misconfigurations and secrets, without the default branch's commit all of them.
   def partial?(kind = nil)
     unknown = gaps.map(&:last).push(*("SBOM" if pending.any?)).uniq
     unknown_kinds = unknown.flat_map do
-      { "SBOM" => %w[vulnerability license], "Scan" => %w[misconfiguration secret] }.fetch(it, %w[vulnerability license misconfiguration secret])
+      { "SBOM" => %w[vulnerability license], "Evaluation" => %w[vulnerability license], "Scan" => %w[misconfiguration secret] }
+        .fetch(it, %w[vulnerability license misconfiguration secret])
     end
     kind ? unknown_kinds.include?(kind) : unknown_kinds.any?
   end

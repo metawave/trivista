@@ -50,6 +50,30 @@ class EvaluationTest < ActiveSupport::TestCase
     assert evaluation.findings.exists?
   end
 
+  # Rebuild plan, slice 5: a failed evaluation is stored. One failure, as when a database download fails once, stays
+  # "Not evaluated"; one in the last nightly run and the one before keeps failing.
+  test "a failed evaluation is stored and keeps failing after two nightly runs in a row" do
+    evaluation = upload(sha("a")).evaluation
+    evaluation.inventory.update_column(:sbom, { "bomFormat" => "CycloneDX", "specVersion" => "x" })
+
+    assert_raises(Evaluation::TrivyFailed) { evaluation.evaluate! }
+    assert_raises(Evaluation::TrivyFailed) { evaluation.evaluate!(nightly: true) }
+    assert evaluation.reload.failed_at
+    assert_not evaluation.failing?, "an upload's evaluation and one nightly run"
+
+    assert_raises(Evaluation::TrivyFailed) { evaluation.evaluate!(nightly: true) }
+    assert evaluation.reload.failing?
+  end
+
+  test "an evaluation that succeeds no longer fails" do
+    evaluation = upload(sha("a")).evaluation
+    evaluation.update!(failed_at: 1.day.ago, nightly_failures: 2)
+
+    evaluation.evaluate!
+
+    assert_equal [ nil, 0, false ], [ evaluation.failed_at, evaluation.nightly_failures, evaluation.failing? ]
+  end
+
   test "one evaluation runs at a time" do
     assert_equal [ "EvaluationJob/trivy", 1 ], [ EvaluationJob.new(Evaluation.new).concurrency_key, EvaluationJob.concurrency_limit ]
   end

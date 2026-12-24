@@ -6,6 +6,9 @@ require "open3"
 class Evaluation < ApplicationRecord
   class TrivyFailed < StandardError; end
 
+  # A failure in one nightly run, as when a database download fails once, resolves itself in the next.
+  FAILING_AFTER_NIGHTLY_RUNS = 2
+
   belongs_to :inventory
   has_many :findings
   has_many :commits
@@ -22,13 +25,22 @@ class Evaluation < ApplicationRecord
     evaluated_at.present?
   end
 
-  def evaluate!
+  # Failed in the last nightly runs in a row without a success in between: a gap instead of "Not evaluated".
+  def failing?
+    nightly_failures >= FAILING_AFTER_NIGHTLY_RUNS
+  end
+
+  # A failed run is stored and raised; the findings of the last run that succeeded stay.
+  def evaluate!(nightly: false)
     found = Trivy::Report.new(trivy_sbom).findings
     transaction do
       findings.delete_all(:delete_all)
       findings.insert_all!(found) if found.any?
-      update!(evaluated_at: Time.current)
+      update!(evaluated_at: Time.current, failed_at: nil, nightly_failures: 0)
     end
+  rescue TrivyFailed
+    update!(failed_at: Time.current, nightly_failures: nightly ? nightly_failures + 1 : nightly_failures)
+    raise
   end
 
   # Production lets Trivy update its vulnerability database in its cache directory (TRIVY_CACHE_DIR) once it is due;
