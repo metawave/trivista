@@ -29,7 +29,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_24_190000) do
     t.index ["entered_on"], name: "index_alarmed_findings_on_entered_on"
     t.index ["product_id", "system_id", "place_type", "place_id", "kind", "identifier", "target", "package_name", "reason"], name: "index_alarmed_findings_once", unique: true, nulls_not_distinct: true
     t.check_constraint "num_nonnulls(product_id, system_id) = 1", name: "alarmed_findings_of_product_or_system"
-    t.check_constraint "reason::text = ANY (ARRAY['critical'::character varying::text, 'kev'::character varying::text])", name: "alarmed_findings_reason_known"
+    t.check_constraint "reason::text = ANY (ARRAY['critical'::character varying, 'kev'::character varying]::text[])", name: "alarmed_findings_reason_known"
   end
 
   create_table "branches", force: :cascade do |t|
