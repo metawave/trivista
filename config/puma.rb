@@ -46,6 +46,7 @@ end
 # In other environments, only set the PID file if requested.
 pidfile ENV["PIDFILE"] if ENV["PIDFILE"]
 
-# Refuses request bodies over 50 MB with 413 before reading them, also unauthenticated ones: Puma buffers a body
-# before Rails sees the request, so a check in Rails comes too late (docs/security.md).
-http_content_length_limit 50 * 1024 * 1024
+# Refuses request bodies over 20 MB with 413 before reading them, also unauthenticated ones: Puma buffers a body
+# before Rails sees the request, so a check in Rails comes too late. The largest real SBOM measured has 5.5 MB
+# (docs/security.md).
+http_content_length_limit 20 * 1024 * 1024

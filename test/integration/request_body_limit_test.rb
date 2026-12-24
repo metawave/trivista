@@ -4,9 +4,9 @@ require "puma/configuration"
 
 # Puma buffers a request body before Rails sees the request, so the body limit is Puma's (docs/security.md).
 class RequestBodyLimitTest < ActiveSupport::TestCase
-  LIMIT = 50 * 1024 * 1024
+  LIMIT = 20 * 1024 * 1024
 
-  test "puma refuses a body over 50 MB before reading it, also without an upload token" do
+  test "puma refuses a body over 20 MB before reading it, also without an upload token" do
     assert_equal "413", status_line(content_length: LIMIT + 1)[/\AHTTP\/1\.1 (\d+)/, 1]
     assert_equal "200", status_line(content_length: 0)[/\AHTTP\/1\.1 (\d+)/, 1]
   end
