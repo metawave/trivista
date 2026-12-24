@@ -3,6 +3,10 @@
 class Scan < ApplicationRecord
   belongs_to :owner
   has_many :findings
+  has_many :commits
+  has_many :image_versions
+
+  scope :unused, -> { where.missing(:commits, :image_versions) }
 
   # Vulnerabilities and licenses come only from the evaluation; from a scan they would count twice (ADR 0013).
   def self.store!(owner, report)

@@ -148,15 +148,16 @@ class CommitTest < ActiveSupport::TestCase
     assert_equal 0, Commit.where(repo_id: commit.repo_id).count
   end
 
-  test "deleting a branch deletes its commits, and successors lose their predecessor" do
-    main_tip = upload(sha("a"))
+  # ADR 0015: a commit stays as the predecessor of a tip, also without its branch.
+  test "deleting a branch deletes its commits, except the predecessor of another branch's tip" do
+    first = upload(sha("a"))
     feature = upload(sha("b"), branch: "feature")
-    upload(sha("c"))
+    main_tip = upload(sha("c"))
 
-    main_tip.branch.destroy!
+    first.branch.destroy!
 
     assert_not Commit.exists?(main_tip.id)
-    assert_nil feature.reload.predecessor
+    assert_equal [ first, nil ], [ feature.reload.predecessor, first.reload.branch ]
     assert_equal feature, feature.repo.reload.default_branch.tip
   end
 

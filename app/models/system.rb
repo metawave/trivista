@@ -6,6 +6,9 @@ class System < ApplicationRecord
 
   has_many :environments
 
+  # The period after which an environment without a product and without a report goes (ADR 0015).
+  validates :inactive_after_days, numericality: { only_integer: true, greater_than: 0 }
+
   # The image versions of its environments without a product; those of a product count for the product (CONTEXT.md:
   # Risk).
   def risk

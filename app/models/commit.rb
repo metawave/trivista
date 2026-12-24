@@ -20,6 +20,18 @@ class Commit < ApplicationRecord
   }
   scope :tips, -> { where.not(branch: nil).select("DISTINCT ON (commits.branch_id) commits.*").order(:branch_id, uploaded_at: :desc, id: :desc) }
   scope :held, -> { where(id: ImageVersion.select(:commit_id)) }
+  # A commit stays as the tip of a branch, the predecessor of a tip, or while an image version holds it (ADR 0015).
+  scope :needed, -> {
+    tips = Commit.from(Commit.tips, :commits)
+    where(id: tips.select(:id)).or(where(id: tips.select(:predecessor_id))).or(held)
+  }
+
+  # Under the repo's lock, which commit and image uploads take: a commit an upload lands or names meanwhile stays.
+  def self.delete_unneeded
+    Repo.find_each do |repo|
+      repo.commits.where.not(id: needed).in_batches(of: 1000) { |batch| repo.with_lock { batch.delete_all } }
+    end
+  end
 
   # An upload of CI (README: Upload API). Product, repo and branch are found or created in the namespace of the
   # service account's owner (ADR 0012, ADR 0020). The repo's lock serializes the uploads to a repo, so that the
@@ -30,8 +42,9 @@ class Commit < ApplicationRecord
 
     transaction do
       repo = owner.find_or_create_product!(product).find_or_create_repo!(repo)
-      branch = repo.find_or_create_branch!(branch)
       repo.with_lock do
+        # Under the lock, so that a branch the nightly run deletes meanwhile comes anew (ADR 0015).
+        branch = repo.find_or_create_branch!(branch)
         commit = repo.commits.find_or_initialize_by(sha:)
         commit.land_on(branch) unless commit.branch == branch
         commit.store_files!(owner, service_account:, **files)

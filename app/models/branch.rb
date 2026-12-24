@@ -4,9 +4,20 @@ class Branch < ApplicationRecord
 
   validates :name, presence: true
 
-  # Deleting a branch deletes its commits (the foreign key cascades), except those an image version holds: they stay
-  # without a branch (CONTEXT.md: Commit).
-  before_destroy { commits.held.update_all(branch_id: nil) }
+  # Deleting a branch deletes its commits (the foreign key cascades), except those that stay without it: held by an
+  # image version, or the predecessor of another branch's tip (CONTEXT.md: Commit, ADR 0015).
+  before_destroy do
+    other_tips = Commit.from(Commit.tips.where.not(branch_id: id), :commits)
+    commits.held.or(commits.where(id: other_tips.select(:predecessor_id))).update_all(branch_id: nil)
+  end
+
+  # Inactive branches (CONTEXT.md: Inactive Branch). Under the repo's lock, which commit uploads take: an upload
+  # arriving meanwhile lands on its branch anew.
+  def self.delete_inactive
+    Repo.find_each do |repo|
+      repo.with_lock { repo.inactive_branches.each(&:destroy!) }
+    end
+  end
 
   # The latest uploaded commit of the branch.
   def tip

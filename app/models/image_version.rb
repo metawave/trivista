@@ -67,6 +67,23 @@ class ImageVersion < ApplicationRecord
     end
   end
 
+  # Those nothing keeps anymore (ADR 0015), and the images left without one, which no page could show. Under the
+  # lock of the product or the owner, which image uploads take.
+  def self.delete_expired
+    Product.find_each do |product|
+      product.with_lock do
+        where(id: product.expired_image_versions).delete_all
+        product.images.where.missing(:versions).delete_all
+      end
+    end
+    Owner.find_each do |owner|
+      owner.with_lock do
+        owner.expired_image_versions.delete_all
+        owner.images_without_product.where.missing(:versions).delete_all
+      end
+    end
+  end
+
   # Built from the default branch of the commit's repo or from a Git Tag: of these, the latest of each image is in the
   # next state (CONTEXT.md: Next State).
   def releasable?

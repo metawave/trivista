@@ -159,6 +159,22 @@ class SystemsTest < ActionDispatch::IntegrationTest
     assert_not Environment.exists?(system.id)
   end
 
+  # ADR 0015: environments without a product use the period of their system.
+  test "managers set the period after which environments without a report go" do
+    system = report("shared").system
+    sign_in_as users(:dave)
+
+    get edit_system_path(system)
+    assert_select "input[name='system[inactive_after_days]'][value='30']"
+    patch system_path(system), params: { system: { inactive_after_days: 14 } }
+    assert_redirected_to edit_system_path(system)
+    assert_equal 14, system.reload.inactive_after_days
+
+    patch system_path(system), params: { system: { inactive_after_days: 0 } }
+    assert_response :unprocessable_content
+    assert_equal 14, system.reload.inactive_after_days
+  end
+
   # ADR 0014: managers assign an environment to a product of the system's owner; the assignment overrides reports.
   test "managers assign an environment to a product of the owner, others get not found" do
     environment = report("shop-prod", product: "shop")

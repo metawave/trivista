@@ -14,6 +14,8 @@ class Evaluation < ApplicationRecord
   has_many :commits
   has_many :image_versions
 
+  scope :unused, -> { where.missing(:commits, :image_versions) }
+
   def self.store!(inventory, ignore_file)
     rules = ignore_file&.rules || {}
     digest = Trivy::IgnoreFile.digest(rules)
