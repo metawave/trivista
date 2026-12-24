@@ -1,0 +1,10 @@
+New CRITICAL or known exploited Findings in the Risk of <%= @subject.model_name.human %> <%= @subject.name %>:
+
+<% width = @findings.map { it.first.length }.max -%>
+<% @findings.each do |identifier, severity, kev, package_name, place| -%>
+<%= [ identifier.ljust(width), severity.ljust(8), (kev ? "KEV" : "   "), package_name, "in #{place.model_name.human} #{place.name}" ].compact.join("  ") %>
+<% end -%>
+
+KEV: in CISA's catalog of Known Exploited Vulnerabilities; it alarms even where an Ignore Rule covers it.
+
+<%= polymorphic_url(@subject) %>

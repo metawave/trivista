@@ -1,5 +1,5 @@
 class Product < ApplicationRecord
-  include Visible
+  include Visible, Alarmed
 
   has_many :repos
   has_many :images

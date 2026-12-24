@@ -37,7 +37,7 @@ class ProductsController < ApplicationController
 
   def update
     @product = manageable_product
-    if @product.update(params.expect(product: %i[ visibility visibility_group inactive_after_days ]))
+    if @product.update(params.expect(product: %i[ visibility visibility_group inactive_after_days alarm_address ]))
       redirect_to edit_product_path(@product), notice: "Settings saved."
     else
       render :edit, status: :unprocessable_content

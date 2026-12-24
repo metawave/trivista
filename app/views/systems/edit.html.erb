@@ -9,6 +9,8 @@
 
   <%= render "visibility_form", record: @system %>
 
+  <%= render "alarm_form", record: @system %>
+
   <section class="panel" aria-labelledby="period-h">
     <header class="panel__head"><h2 id="period-h">Period</h2><p>How long Trivista keeps an Environment without a Product that sends no Environment Report</p></header>
     <%= form_with model: @system, namespace: "period", class: "panel__body form-row" do |form| %>

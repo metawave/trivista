@@ -10,9 +10,27 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_24_160000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_24_170000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
+
+  create_table "alarmed_findings", force: :cascade do |t|
+    t.bigint "product_id"
+    t.bigint "system_id"
+    t.string "place_type", null: false
+    t.bigint "place_id", null: false
+    t.string "kind", null: false
+    t.string "identifier", null: false
+    t.string "target", null: false
+    t.string "package_name"
+    t.string "severity", null: false
+    t.string "reason", null: false
+    t.date "entered_on", null: false
+    t.index ["entered_on"], name: "index_alarmed_findings_on_entered_on"
+    t.index ["product_id", "system_id", "place_type", "place_id", "kind", "identifier", "target", "package_name", "reason"], name: "index_alarmed_findings_once", unique: true, nulls_not_distinct: true
+    t.check_constraint "num_nonnulls(product_id, system_id) = 1", name: "alarmed_findings_of_product_or_system"
+    t.check_constraint "reason::text = ANY (ARRAY['critical'::character varying, 'kev'::character varying]::text[])", name: "alarmed_findings_reason_known"
+  end
 
   create_table "branches", force: :cascade do |t|
     t.bigint "repo_id", null: false
@@ -187,6 +205,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_24_160000) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.integer "inactive_after_days", default: 30, null: false
+    t.string "alarm_address"
     t.index ["owner_id", "name"], name: "index_products_on_owner_id_and_name", unique: true
     t.check_constraint "inactive_after_days > 0", name: "products_inactive_after_days_positive"
     t.check_constraint "visibility::text = 'group'::text OR visibility_group IS NULL", name: "products_visibility_group_only_for_group"
@@ -405,6 +424,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_24_160000) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.integer "inactive_after_days", default: 30, null: false
+    t.string "alarm_address"
     t.index ["owner_id", "name"], name: "index_systems_on_owner_id_and_name", unique: true
     t.check_constraint "inactive_after_days > 0", name: "systems_inactive_after_days_positive"
     t.check_constraint "visibility::text = 'group'::text OR visibility_group IS NULL", name: "systems_visibility_group_only_for_group"
@@ -435,6 +455,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_24_160000) do
     t.index ["iss", "sub"], name: "index_users_on_iss_and_sub", unique: true
   end
 
+  add_foreign_key "alarmed_findings", "products", on_delete: :cascade
+  add_foreign_key "alarmed_findings", "systems", on_delete: :cascade
   add_foreign_key "branches", "repos", on_delete: :cascade
   add_foreign_key "commits", "branches", on_delete: :cascade
   add_foreign_key "commits", "commits", column: "predecessor_id", on_delete: :nullify

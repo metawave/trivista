@@ -2,7 +2,7 @@
 # into being with the first environment report that names it, in the namespace of the token's service account owner,
 # and has owner and visibility under the rules of products (ADR 0019).
 class System < ApplicationRecord
-  include Visible
+  include Visible, Alarmed
 
   has_many :environments
   has_many :daily_counts

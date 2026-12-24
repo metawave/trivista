@@ -9,6 +9,8 @@
 
   <%= render "visibility_form", record: @product %>
 
+  <%= render "alarm_form", record: @product %>
+
   <section class="panel" aria-labelledby="period-h">
     <header class="panel__head"><h2 id="period-h">Period</h2><p>How long Trivista keeps what is no longer in use; the nightly run deletes it after that</p></header>
     <%= form_with model: @product, namespace: "period", class: "panel__body form-row" do |form| %>

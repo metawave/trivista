@@ -147,6 +147,25 @@ class ProductsTest < ActionDispatch::IntegrationTest
     assert_equal 14, products(:shop).reload.inactive_after_days
   end
 
+  # A rule that guards data: only managers say where the Alarms of a product go.
+  test "managers set the alarm address, others get not found" do
+    sign_in_as(users(:dave))
+    get edit_product_path(products(:shop))
+    assert_select "input[type=email][name=?]", "product[alarm_address]"
+
+    patch product_path(products(:shop)), params: { product: { alarm_address: "shop@example.com" } }
+    assert_redirected_to edit_product_path(products(:shop))
+    assert_equal "shop@example.com", products(:shop).reload.alarm_address
+
+    patch product_path(products(:shop)), params: { product: { alarm_address: "no address" } }
+    assert_response :unprocessable_content
+
+    sign_in_as(users(:bob))
+    patch product_path(products(:shop)), params: { product: { alarm_address: "bob@example.com" } }
+    assert_response :not_found
+    assert_equal "shop@example.com", products(:shop).reload.alarm_address
+  end
+
   test "managers delete a product by typing its name" do
     sign_in_as(users(:dave))
 

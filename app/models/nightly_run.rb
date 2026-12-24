@@ -2,8 +2,8 @@ require "open3"
 
 # A run of the nightly job (config/recurring.yml): it deletes what nothing needs anymore (ADR 0015), downloads the KEV
 # catalog, then evaluates every evaluation that stays (ADR 0013). Once they are through, it records when, and the dates
-# of Trivy's vulnerability database and the KEV catalog, for the freshness in the header, and the daily counts
-# (ADR 0014).
+# of Trivy's vulnerability database and the KEV catalog, for the freshness in the header, and the daily counts; and
+# every product and system alarms (ADR 0014).
 class NightlyRun < ApplicationRecord
   class DeletionFailed < StandardError; end
 
@@ -66,6 +66,7 @@ class NightlyRun < ApplicationRecord
       update!(evaluated_at: Time.current, vulnerability_db_updated_at: trivy_db_updated_at, kev_updated_at: KnownExploitedVulnerability.downloaded_at)
       NightlyRun.where(id: ...id).delete_all
       DailyCount.record!(evaluated_at.to_date)
+      [ *Product.all, *System.all ].each(&:alarm!)
     end
   end
 

@@ -160,6 +160,20 @@ class SystemsTest < ActionDispatch::IntegrationTest
   end
 
   # ADR 0015: environments without a product use the period of their system.
+  test "managers set the alarm address of a system, others get not found" do
+    system = report("shared").system
+    sign_in_as users(:dave)
+
+    patch system_path(system), params: { system: { alarm_address: "k3s@example.com" } }
+    assert_redirected_to edit_system_path(system)
+    assert_equal "k3s@example.com", system.reload.alarm_address
+
+    sign_in_as users(:bob)
+    patch system_path(system), params: { system: { alarm_address: "bob@example.com" } }
+    assert_response :not_found
+    assert_equal "k3s@example.com", system.reload.alarm_address
+  end
+
   test "managers set the period after which environments without a report go" do
     system = report("shared").system
     sign_in_as users(:dave)

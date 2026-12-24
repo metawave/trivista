@@ -41,6 +41,18 @@ class Risk
     @kev ||= located.counted.where(kev: true).count
   end
 
+  # What alarms (CONTEXT.md: Alarm): the CRITICAL findings that count and the KEV findings, ignored ones too, each
+  # with where it occurs, the repo of its commit or the image of its image version, and why.
+  def alarming
+    places = commits.to_h { [ [ it.id, nil ], [ "Repo", it.repo_id ] ] }.merge(image_versions.to_h { [ [ nil, it.id ], [ "Image", it.image_id ] ] })
+    located.where("findings.severity = 'CRITICAL' AND NOT findings.ignored OR findings.kev").flat_map do |finding|
+      place_type, place_id = places.fetch([ finding.commit_id, finding.image_version_id ])
+      [ ("critical" if finding.severity == "CRITICAL" && !finding.ignored), ("kev" if finding.kev) ].compact.map do |reason|
+        { place_type:, place_id:, reason:, **finding.slice(:kind, :identifier, :target, :package_name, :severity).symbolize_keys }
+      end
+    end.uniq
+  end
+
   # Ignored findings stay visible and do not count (CONTEXT.md: Ignore Rule).
   def ignored
     @ignored ||= located.where(ignored: true).count
