@@ -13,6 +13,7 @@ class RequestBodyLimitTest < ActiveSupport::TestCase
 
   private
     def status_line(content_length:)
+      rack_env = ENV["RACK_ENV"]
       options = Puma::Configuration.new { it.load Rails.root.join("config/puma.rb").to_s }.tap(&:clamp).options
       options[:log_writer] = Puma::LogWriter.null
       server = Puma::Server.new(->(_env) { [ 200, {}, [ "" ] ] }, nil, options)
@@ -24,5 +25,8 @@ class RequestBodyLimitTest < ActiveSupport::TestCase
       end
     ensure
       server&.stop(true)
+      # Puma::Server sets RACK_ENV to development for the whole test process, where OmniAuth then raises its failures
+      # instead of redirecting.
+      ENV["RACK_ENV"] = rack_env
     end
 end
