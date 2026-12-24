@@ -44,6 +44,11 @@
       <p class="note"><%= icon(:info) %><span>No Environment reports this Product yet, so its Risk is its Next State: the tips of the Default Branches of its Repos and, of each Image, the Image Version most recently built from a Default Branch or a Git Tag.</span></p>
     <% end %>
 
+    <section class="panel" aria-labelledby="trend-h">
+      <header class="panel__head"><h2 id="trend-h">Trend</h2><p>CRITICAL and HIGH of the <%= state %> over <%= DailyCount::DAYS %> days from the Daily Counts<%= ", the Next State dashed" if @next_trend.any? %></p></header>
+      <div class="panel__body"><%= trend_chart(@trend, @product.name, next_by_day: @next_trend) %></div>
+    </section>
+
     <% if @environments.any? %>
       <section class="panel" aria-labelledby="environments-h">
         <header class="panel__head"><h2 id="environments-h">Environments</h2><p>Where it runs: each with the age of its latest Environment Report and the Findings of its Image Versions</p></header>

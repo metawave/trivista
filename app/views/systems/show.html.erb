@@ -30,7 +30,7 @@
   <section class="panel" aria-labelledby="environments-h">
     <header class="panel__head"><h2 id="environments-h">Environments</h2><p>Each with its Product, the age of its latest Environment Report and the Findings of its Image Versions</p></header>
     <% severities = severities_shown(*@risks.values.map(&:counts)) %>
-    <%= stacked_table "Environment", "Product", "Latest report", *severity_columns(severities), "Data" do %>
+    <%= stacked_table "Environment", "Product", "Latest report", *severity_columns(severities), "#{DailyCount::DAYS} days, C+H", "Data" do %>
       <% @environments.each do |environment| %>
         <% risk = @risks.fetch(environment) %>
         <%= table_row do %>
@@ -38,6 +38,12 @@
           <%= table_cell label: "Product" do %><%= product_link(environment.product) %><% if environment.assignment %> <span class="tag">Assigned</span><% end %><% end %>
           <%= table_cell report_age(environment), label: "Latest report", class: ("is-ok" unless environment.stale?) %>
           <%= severity_cells(risk.counts, severities, partial: risk.partial?) %>
+          <% if environment.product_id %>
+            <%= table_cell tag.span("With its Product", class: "muted"), class: "is-none" %>
+          <% else %>
+            <% trend = @environment_trends.fetch(environment.id, {}) %>
+            <%= table_cell sparkline(trend, environment.name), class: (trend.size < 2 ? "is-none" : "lead") %>
+          <% end %>
           <% gaps = risk.gaps.size + environment.report_gaps.count(:unknown_product) %>
           <% if gaps.positive? %>
             <%= table_cell link_to(gap(pluralize(gaps, "gap")), environment_path(environment, anchor: "gaps")) %>
@@ -50,6 +56,11 @@
       <% end %>
     <% end %>
     <div class="panel__foot"><span class="muted">Counted per Location in each Environment: an Image Version running in two of them counts in both rows, but once for the System and once for a Product.</span></div>
+  </section>
+
+  <section class="panel" aria-labelledby="trend-h">
+    <header class="panel__head"><h2 id="trend-h">Trend</h2><p>CRITICAL and HIGH of the Environments without a Product over <%= DailyCount::DAYS %> days from the Daily Counts; each of them in its row above</p></header>
+    <div class="panel__body"><%= trend_chart(@trend, @system.name) %></div>
   </section>
 
   <% if @risk.gaps.any? || report_gaps.positive? %>

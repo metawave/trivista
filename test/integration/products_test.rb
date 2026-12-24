@@ -37,6 +37,36 @@ class ProductsTest < ActionDispatch::IntegrationTest
     assert_select "a[href=?]", edit_product_path(products(:alice_shared)), count: 0
   end
 
+  # ADR 0014: with environments the trend shows the running state and, dashed, the next state; without, the next
+  # state. Like the product, it shows only within the visibility.
+  test "the product page shows the trend of its risk and of its next state, the overview its sparkline" do
+    upload(sha("a"))
+    Evaluation.find_each(&:evaluate!)
+    travel_to(2.days.ago) { DailyCount.record!(Date.current) }
+    report("shop-prod", product: "shop")
+    DailyCount.record!(Date.current)
+    sign_in_as users(:dave)
+
+    get product_path(products(:shop))
+
+    assert_select "#trend-h + p", text: /CRITICAL and HIGH of the Running State.*the Next State dashed/
+    assert_select "svg.chart__svg[aria-label^=?]", "shop, CRITICAL and HIGH over 90 days: " do
+      assert_select "polyline.chart__next", 0, "the next state shows from its second day beside a running state"
+    end
+    assert_select ".legend", text: /Next State/
+    get root_path
+    assert_select "tr", text: /shop/ do
+      assert_select "svg.spark[aria-label^=?]", "shop: CRITICAL plus HIGH over 90 days"
+    end
+
+    sign_in_as users(:bob)
+    get product_path(products(:shop))
+    assert_response :not_found
+    get root_path
+    assert_select "svg.spark[aria-label^=?]", "shop:", 0
+    assert_select "svg.spark[aria-label^=?]", "docs:", 1
+  end
+
   test "a hidden product answers not found" do
     sign_in_as(users(:bob))
 

@@ -7,6 +7,7 @@ class ProductsController < ApplicationController
     @risks = @products.to_h { [ it, it.risk ] }
     # With environments, the gaps of the next state count too, as on the product page.
     @next_risks = @products.to_h { [ it, it.environments.any? ? it.next_state_risk : @risks.fetch(it) ] }
+    @trends = DailyCount.where(product: @products).recent.group_by(&:product_id).transform_values { DailyCount.split(it).first }
   end
 
   # With Environments, the Risk is the running state and the next state shows beside it (ADR 0014).
@@ -18,6 +19,7 @@ class ProductsController < ApplicationController
     @risk = @environments.any? ? Risk.running_in(@environments) : @next_risk
     @next_deploy = @risk.changes_to(@next_risk) if @environments.any?
     @environment_risks = @environments.to_h { [ it, it.risk ] }
+    @trend, @next_trend = DailyCount.split(@product.daily_counts.recent)
     @repos = @product.repos.includes(:branches).order(:name)
     @tips = Commit.tips.where(repo: @repos).includes(:evaluation, :scan, predecessor: [ :evaluation, :scan ]).index_by(&:branch_id)
     # The image versions of the next state, each running third-party one in a row of its own, and of each image without
