@@ -41,8 +41,8 @@ module Uploadable
     [ ("SBOM" unless evaluation_id), ("Evaluation" if evaluation&.failing?), ("Scan" unless scan_id) ].compact
   end
 
-  # Transient: the evaluation of a fresh upload runs within minutes and needs nobody, so it is no gap; nor is one that
-  # failed in fewer nightly runs than make it fail.
+  # Transient: the evaluation of a fresh upload runs within minutes and needs nobody, so it is no gap; nor is a failed
+  # one until it keeps failing (Evaluation#failing?).
   def evaluation_pending?
     evaluation.present? && !evaluation.evaluated? && !evaluation.failing?
   end

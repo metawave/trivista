@@ -70,7 +70,7 @@ Helpers render the recurring pieces; reach for them before writing markup: `icon
 
 ## Charts
 
-Charts arrive with the Trend (slice 5); `/design` shows their markup. They are server-rendered inline SVG, with positions in SVG attributes, never in `style` attributes, so a strict Content Security Policy needs nothing extra: a sparkline (`.spark`, C+H over 90 days) and the trend (`.chart`: CRITICAL at the bottom, HIGH above at 80 %, the Next State as a dashed line). Axis labels are text, tooltips native `<title>`, and the numbers that matter also stand in a table (Daily Count, first day against today), so the chart is never the only carrier.
+Charts arrive with the Trend (slice 5b); `/design` shows their markup. They are server-rendered inline SVG, with positions in SVG attributes, never in `style` attributes, so a strict Content Security Policy needs nothing extra: a sparkline (`.spark`, C+H over 90 days) and the trend (`.chart`: CRITICAL at the bottom, HIGH above at 80 %, the Next State as a dashed line). Axis labels are text, tooltips native `<title>`, and the numbers that matter also stand in a table (Daily Count, first day against today), so the chart is never the only carrier.
 
 ## Changing the system
 
