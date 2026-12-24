@@ -2,7 +2,13 @@
 class Api::BaseController < ActionController::API
   include ActionController::HttpAuthentication::Token::ControllerMethods
 
+  # Uploads and reports of one token, all endpoints together: every SBOM costs an evaluation, and evaluations run one
+  # at a time for every owner (docs/security.md).
+  UPLOADS_PER_HOUR = 600
+
   before_action { authenticate_or_request_with_http_token("Trivista") { |token| @upload_token = UploadToken.authenticate(token) } }
+  rate_limit to: UPLOADS_PER_HOUR, within: 1.hour, by: -> { @upload_token.id }, scope: "api",
+    with: -> { render json: { error: "more than #{UPLOADS_PER_HOUR} uploads and reports in an hour with this token" }, status: :too_many_requests }
 
   rescue_from(ActionController::BadRequest, ActionController::ParameterMissing, Trivy::InvalidFile) { render_error :bad_request, it }
   rescue_from(ActiveRecord::RecordInvalid, Trivy::UnsupportedFile) { render_error :unprocessable_content, it }
