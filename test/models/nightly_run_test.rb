@@ -46,6 +46,17 @@ class NightlyRunTest < ActiveSupport::TestCase
 
   # Solid Queue releases the jobs blocked on one concurrency key by priority, then in the order they came: an upload's
   # evaluation goes before those of the nightly run, which finishes behind them.
+  # An ended session keeps the user's IP address and browser (docs/security.md).
+  test "deletes the sessions that ended" do
+    idle = travel_to((Session::IDLE_TIMEOUT + 1.minute).ago) { users(:alice).sessions.create! }
+    in_use_too_long = travel_to((Session::LIFETIME + 1.minute).ago) { users(:alice).sessions.create! }.tap(&:touch)
+    active = users(:alice).sessions.create!
+
+    NightlyRun.delete_expired
+
+    assert_equal [ active ], Session.where(id: [ idle, in_use_too_long, active ])
+  end
+
   test "the run finishes behind its evaluations in the queue that runs one at a time, uploads go first" do
     upload(sha("a"))
     upload(sha("b"), branch: "feature", sbom: "sbom-updated.cdx.json")

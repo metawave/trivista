@@ -52,6 +52,35 @@ class SignInTest < ActionDispatch::IntegrationTest
     assert_redirected_to new_session_path
   end
 
+  # Taken out of the login group in the identity provider, a user loses access at the latest when the session ends.
+  test "a session ends after an hour without a request" do
+    sign_in_as users(:dave)
+
+    2.times do
+      travel Session::IDLE_TIMEOUT - 1.minute
+      get root_path
+      assert_response :success
+    end
+
+    travel Session::IDLE_TIMEOUT + 1.minute
+    get root_path
+    assert_redirected_to new_session_path
+  end
+
+  test "a session ends twelve hours after the sign-in, also while in use" do
+    sign_in_as users(:dave)
+
+    (Session::LIFETIME / (Session::IDLE_TIMEOUT - 1.minute)).floor.times do
+      travel Session::IDLE_TIMEOUT - 1.minute
+      get root_path
+      assert_response :success
+    end
+
+    travel Session::IDLE_TIMEOUT - 1.minute
+    get root_path
+    assert_redirected_to new_session_path
+  end
+
   test "the sign-in request requires a CSRF token" do
     ActionController::Base.allow_forgery_protection = true
     post "/auth/openid_connect"
