@@ -4,7 +4,7 @@ Trivista shows for each product (an app, service or library) which risks sit in 
 
 ## Screenshots
 
-From demo data under invented names, uploaded through the upload API from old public images (`node:16`, `python:3.8`, `nginx:1.21`, `httpd:2.4.49`, `redis:6.0`, `postgres:13.4`); `bin/screenshots` renders them again.
+From demo data under invented names, uploaded through the upload API: the commits with the Trivy fixtures of the tests (`test/fixtures/files/trivy`), the images with scans of old public images (`node:16`, `python:3.8`, `nginx:1.21`, `httpd:2.4.49`, `redis:6.0`, `postgres:13.4`); `bin/screenshots` renders them again.
 
 **Overview**: the risk of every product you see, what entered a risk since yesterday, the trend over 90 days, what the next deploy would bring and fix, and gaps in the data.
 
