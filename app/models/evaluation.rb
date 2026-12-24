@@ -6,6 +6,8 @@ require "open3"
 class Evaluation < ApplicationRecord
   class TrivyFailed < StandardError; end
 
+  # A trivy run that fails, or whose report Trivista cannot read although trivy exited 0.
+  FAILURES = [ TrivyFailed, Trivy::InvalidFile, Trivy::UnsupportedFile ].freeze
   # A failure in one nightly run, as when a database download fails once, resolves itself in the next.
   FAILING_AFTER_NIGHTLY_RUNS = 2
 
@@ -41,7 +43,7 @@ class Evaluation < ApplicationRecord
       findings.insert_all!(found) if found.any?
       update!(evaluated_at: Time.current, failed_at: nil, nightly_failures: 0)
     end
-  rescue TrivyFailed
+  rescue *FAILURES
     update!(failed_at: Time.current, nightly_failures: nightly ? nightly_failures + 1 : nightly_failures)
     raise
   end

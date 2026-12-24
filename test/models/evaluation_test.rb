@@ -76,6 +76,20 @@ class EvaluationTest < ActiveSupport::TestCase
     assert_equal [ false, true ], [ commit.evaluation.evaluated?, commit.evaluation_pending? ]
   end
 
+  # Bugbot on PR #89: trivy may exit 0 with output Trivista cannot read.
+  test "a trivy report that cannot be read fails the evaluation like a trivy error, and its job is discarded" do
+    evaluation = upload(sha("a")).evaluation
+    command = Evaluation.method(:trivy_command)
+
+    [ "not JSON", '{"SchemaVersion": 1}' ].each.with_index(1) do |output, failures|
+      Evaluation.define_singleton_method(:trivy_command) { [ "echo", output ] }
+      assert_nothing_raised { EvaluationJob.perform_now(evaluation, nightly: true) }
+      assert_equal failures, evaluation.reload.nightly_failures, output
+    end
+  ensure
+    Evaluation.define_singleton_method(:trivy_command, command) if command
+  end
+
   test "an evaluation that succeeds no longer fails" do
     evaluation = upload(sha("a")).evaluation
     evaluation.update!(failed_at: 1.day.ago, nightly_failures: 2)
