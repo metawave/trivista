@@ -6,9 +6,9 @@ An environment is visible to whoever sees its system, and an environment of a pr
 
 The visibility of a product is `user` (only the owner user), `group` (the members of a group) or `public` (every signed-in user, never anyone anonymous). A user's product starts with `user`, a group's product with `group`. For a group's product `group` always means its own group, and `user` does not exist. A user's product can be made visible to one of the owner's groups; if the owner later loses that group, the product stays visible to it, and a change of the group can only pick one of the owner's current groups.
 
-The owner user, the members of the owner group and admins manage a product: they set its visibility and delete it, confirmed by typing its name, and they manage the owner's service accounts (ADR 0020). They also set the alarm address of a product or system (ADR 0014). Deleting is needed because products come into being with CI uploads (ADR 0012): a typo in a pipeline would otherwise stay for good. Who manages a product always sees it; admins see every product.
+The owner user, the members of the owner group and admins manage a product: they set its visibility and delete it, confirmed by typing its name, and they create and revoke the owner's upload tokens (ADR 0020). They also set the alarm address of a product or system (ADR 0014). Deleting is needed because products come into being with CI uploads (ADR 0012): a typo in a pipeline would otherwise stay for good. Who manages a product always sees it; admins see every product.
 
-A product outside a user's visibility answers `404`, not `403`, so its existence stays hidden; so do systems and environments outside it, the settings of a product or system the user does not manage, the assignment of an environment of a system the user does not manage, and service accounts the user does not manage.
+A product outside a user's visibility answers `404`, not `403`, so its existence stays hidden; so do systems and environments outside it, the settings of a product or system the user does not manage, the assignment of an environment of a system the user does not manage, and upload tokens of owners the user does not manage.
 
 ## Considered Options
 
@@ -19,6 +19,6 @@ A product outside a user's visibility answers `404`, not `403`, so its existence
 ## Consequences
 
 - Supersedes ADR 0007.
-- Owners are records of their own, a user or a group name, created with the first thing they own; products, service accounts and later systems point to their owner.
+- Owners are records of their own, a user or a group name, created with the first thing they own; products, systems and upload tokens point to their owner.
 - Group membership counts as of the last sign-in (ADR 0017): whoever leaves a group keeps seeing and managing its products until their next sign-in, or until an admin ends their sessions.
-- A group that disappears from the identity provider keeps its products and service accounts; only admins manage them then.
+- A group that disappears from the identity provider keeps its products, systems and upload tokens; only admins manage them then.

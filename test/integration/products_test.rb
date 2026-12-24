@@ -22,7 +22,9 @@ class ProductsTest < ActionDispatch::IntegrationTest
 
     get root_path
 
-    assert_select ".empty", text: /No Products yet/
+    assert_select ".empty", text: /No Products yet/ do
+      assert_select "a[href=?]", upload_tokens_path, text: "Create an Upload Token"
+    end
   end
 
   test "a visible product shows its page, settings only to its managers" do
@@ -98,7 +100,7 @@ class ProductsTest < ActionDispatch::IntegrationTest
     upload(sha("a")).evaluation.evaluate!
     products(:shop).alarm!
     travel_to(2.days.ago) { products(:alice_shared).alarmed_findings.create!(place: products(:shop).repos.first, kind: "vulnerability", identifier: "CVE-2014-0160", target: "Gemfile.lock", severity: "CRITICAL", reason: "critical", entered_on: Date.current) }
-    report("shared", system: "alice-host", service_account: service_accounts(:alice_ci)).system
+    report("shared", system: "alice-host", upload_token: upload_tokens(:alice_ci)).system
       .alarmed_findings.create!(place: products(:shop).repos.first, kind: "vulnerability", identifier: "CVE-2023-4863", target: "alpine", severity: "HIGH", reason: "kev", entered_on: Date.current)
     sign_in_as users(:dave)
 

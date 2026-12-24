@@ -2,7 +2,7 @@
 
 So far security was the base architecture: ASVS 5.0 Level 2 as the target from the first draft (ADR 0010), and security rules in almost every ADR. That distorted the design: custom upload limits, structure budgets, locks, quota and rate limit (ADR 0004), special cases in login and sessions (ADR 0006), and domain questions decided as security questions. Rails is secure by default. The rebuild therefore follows the Rails way: generators, defaults and built-ins as Rails ships them. Hardening is a separate, final step: a review, for example against ASVS, shows where Trivista needs something beyond Rails, and `docs/security.md` records it in one place.
 
-What holds without a security target stays as a domain decision: sign-in only via OIDC with groups from the claims (ADR 0017), uploads only with upload tokens of service accounts (ADR 0020), owner and visibility (ADR 0019), now for products and systems, and no raw reports, SBOMs or ignore files in the database (ADR 0013, ADR 0021).
+What holds without a security target stays as a domain decision: sign-in only via OIDC with groups from the claims (ADR 0017), uploads only with upload tokens of owners (ADR 0020), owner and visibility (ADR 0019), now for products and systems, and no raw reports, SBOMs or ignore files in the database (ADR 0013, ADR 0021).
 
 ## Considered Options
 

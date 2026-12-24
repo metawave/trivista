@@ -13,7 +13,7 @@ class Api::ImageVersionsController < Api::BaseController
         "a third-party image neither"
     end
 
-    version = ImageVersion.upload!(service_account: @upload_token.service_account, product:, image:, digest:, repo:, commit:, branch:, tag:,
+    version = ImageVersion.upload!(upload_token: @upload_token, product:, image:, digest:, repo:, commit:, branch:, tag:,
       **upload_files)
     render json: { url: image_version_url(version) }, status: version.previously_new_record? ? :created : :ok
   end

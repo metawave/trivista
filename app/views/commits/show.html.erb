@@ -14,7 +14,7 @@
         <% else %>
           <span>On no Branch</span>
         <% end %>
-        <% if @commit.uploaded_at %><span>Uploaded <time datetime="<%= @commit.uploaded_at.iso8601 %>"><%= l(@commit.uploaded_at, format: :short) %></time><% if @commit.service_account %> by <span class="mono"><%= @commit.service_account.name %></span><% end %></span><% end %>
+        <% if @commit.uploaded_at %><span>Uploaded <time datetime="<%= @commit.uploaded_at.iso8601 %>"><%= l(@commit.uploaded_at, format: :short) %></time><% if @commit.uploaded_by %> by <%= @commit.uploaded_by %><% end %></span><% end %>
         <% if @commit.evaluation&.evaluated? %><span>Evaluated <time datetime="<%= @commit.evaluation.evaluated_at.iso8601 %>"><%= l(@commit.evaluation.evaluated_at, format: :short) %></time></span><% end %>
       </p>
       <% appeared, disappeared = @commit.findings_diff if @view == "diffs" %>

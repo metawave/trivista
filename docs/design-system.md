@@ -12,7 +12,7 @@ Ledger: dense, read-only developer UI, table-first; severity owns the warm colou
 - **Counts, not scores.** Risk shows as Findings per Severity, plus known exploited (KEV) and fixable. No weighted score, no grade.
 - **Appeared and disappeared stay apart.** `+1 M −1 C −3 H`, never a net `−3`.
 - **Never a zero that isn't one.** Where an SBOM or a Scan is missing, the place shows a gap and every count that includes it is a lower bound, `C 1+?` ("1 or more CRITICAL"); an unknown count is `?`. An SBOM that is not evaluated makes counts a lower bound too, fixable and ignored included. A Findings Diff over only one source shows it and marks the other ("Scan not compared"), with "No change known" instead of "No change".
-- **Glossary words in the UI**, capitalised as in `CONTEXT.md`: Product, Repo, Branch, Default Branch, Commit, Image, Image Version, Third-party Image, System, Environment, Environment Report, Reporter, Running State, Next State, Findings Diff, Inventory Diff, Ignore Rule, Service Account, Upload Token, Owner.
+- **Glossary words in the UI**, capitalised as in `CONTEXT.md`: Product, Repo, Branch, Default Branch, Commit, Image, Image Version, Third-party Image, System, Environment, Environment Report, Reporter, Running State, Next State, Findings Diff, Inventory Diff, Ignore Rule, Upload Token, Owner.
 - **Owner beside every name** (ADR 0019): two Owners can have a Product of the same name.
 - **Links are filters.** Filters, sorting and views of one record are links with one query param each, preserving the others, the current one `aria-current="page"`; no `<select>` with an Apply button.
 
@@ -29,10 +29,10 @@ Ledger: dense, read-only developer UI, table-first; severity owns the warm colou
 
 ## Type and layout
 
-- IBM Plex Sans for UI, IBM Plex Mono for anything a developer copies: SHAs, IDs, versions, paths, image refs, names of repos, branches, groups and service accounts. Self-hosted in `app/assets/fonts` (OFL). Body 14 px, `h1` 24, a verdict 22, panel headings 15.
+- IBM Plex Sans for UI, IBM Plex Mono for anything a developer copies: SHAs, IDs, versions, paths, image refs, names of repos, branches and groups. Self-hosted in `app/assets/fonts` (OFL). Body 14 px, `h1` 24, a verdict 22, panel headings 15.
 - Controls are 36 px (`--control-height`), small ones and filter links 32 px.
 - Pages use `.page` (1360 px): lists and overviews full width, settings, detail and admin pages `.page--narrow`, single forms `.page--form`.
-- The header (`.top`) holds the brand, the places (Overview, Systems; an Environment page counts as Systems), the freshness, the appearance toggle and the account menu: Service Accounts and Upload Tokens, Users (Admins), follow the system, Sign out. The menu is a `<details class="menu">`; the `menu` Stimulus controller closes it on Escape (focus back on it) and on a click outside. A skip link leads to `<main id="main">`, which every page has.
+- The header (`.top`) holds the brand, the places (Overview, Systems; an Environment page counts as Systems), the freshness, the appearance toggle and the account menu: Upload Tokens, Users (Admins), follow the system, Sign out. The menu is a `<details class="menu">`; the `menu` Stimulus controller closes it on Escape (focus back on it) and on a click outside. A skip link leads to `<main id="main">`, which every page has.
 - A page starts with `.crumbs` when it sits below another page, then an `.eyebrow` (what the page is about) or the `h1`, a `.sub` line (Owner, Visibility), and `.actions` or view links (`.filters`) beside it in a `.head`.
 
 ## Verdict
@@ -67,7 +67,7 @@ Helpers render the recurring pieces; reach for them before writing markup: `icon
 - The age of an Environment Report (`report_age`) is a confirmation ("Reported 5 hours ago") or, after two days, a gap with its date; a Product with Environments shows "Next deploy changes" beside its Risk, a `findings_delta` of the Running State against the Next State, marked "Part unknown" while either state has a gap; its gap list, and the gap count of its Overview row, then hold the gaps of both states. The Overview's "Next deploy" column shows the same delta, marked the same way, and for a Product without Environments that its Risk is the Next State; its rows are cached until an upload, a report, an evaluation, a setting or a deletion changes what a Risk is computed from (`Risk.sources`).
 - `.chip` for groups (`group_chip`), `.tag` for labels such as Default Branch, Admin and Third-party, `.kev` for KEV (`kev_mark`): beside the identifier of a Finding in the KEV catalog, and as "KEV 1" in the Overview's KEV column and the "Known exploited" fact of the Product, System and Environment page.
 - An Image Version reads as the last part of its Image's name and the first 12 hex digits of its digest, `web@4f2a91c8e0b1` (`image_version_label`), with the full reference as its title; a Commit as the first 12 of its hash. The base OS (`base_os`) shows its change against the Predecessor like a version change, `~ alpine 3.18.0 → 3.19.0`.
-- Forms that change data keep regular fields with a visible label: a `.form` of `.field`s (label, control, optional `.field__hint`) and a `.form-row` for fields beside their button. Deleting what has a name (a Product, a System) sits in its own `.panel--danger` with a `.title-danger` heading and asks to type the name; smaller deletions (revoking an Upload Token, deleting a Service Account) ask through `turbo_confirm`. A secret shown once sits in a `.token-secret` under a `.flash--warning`.
+- Forms that change data keep regular fields with a visible label: a `.form` of `.field`s (label, control, optional `.field__hint`) and a `.form-row` for fields beside their button. Deleting what has a name (a Product, a System) sits in its own `.panel--danger` with a `.title-danger` heading and asks to type the name; smaller deletions (revoking an Upload Token) ask through `turbo_confirm`. A secret shown once sits in a `.token-secret` under a `.flash--warning`.
 
 ## Charts
 

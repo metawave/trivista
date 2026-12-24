@@ -1,0 +1,60 @@
+<% content_for :title, "Upload Tokens · Trivista" %>
+<main class="page page--narrow" id="main">
+  <div class="head">
+    <div>
+      <h1>Upload Tokens</h1>
+      <p class="sub"><span>CI and Reporters upload with them into the Products and Systems of the token's Owner, until it expires.</span></p>
+    </div>
+  </div>
+
+  <section class="panel" aria-label="Upload Tokens">
+    <% upload_tokens = UploadToken.manageable_by(Current.user).includes(:creator, owner: :user).order(:description, created_at: :desc) %>
+    <% if upload_tokens.any? %>
+      <%= stacked_table "Description", "Owner", "Created by", "Expires", "Last used", [ vh("Actions") ] do %>
+        <% upload_tokens.each do |upload_token| %>
+          <%= table_row do %>
+            <%= row_header upload_token.description %>
+            <%= table_cell owner_label(upload_token.owner), label: "Owner" %>
+            <%= table_cell upload_token.creator.name || upload_token.creator.sub, label: "Created by" %>
+            <%= table_cell label: "Expires" do %>
+              <span class="mono"><%= upload_token.expires_on %></span>
+              <% if upload_token.expired? %><span class="muted">expired</span>
+              <% elsif upload_token.expires_on <= 14.days.from_now.to_date %><%= gap(upload_token.expires_on == Date.current ? "Expires today" : "Expires in #{pluralize((upload_token.expires_on - Date.current).to_i, "day")}") %><% end %>
+            <% end %>
+            <%= table_cell (upload_token.last_used_at&.to_fs(:db)&.first(16) || tag.span("never", class: "muted")), label: "Last used", class: "mono" %>
+            <%= table_cell class: "num" do %>
+              <%= button_to "Revoke", upload_token, method: :delete, class: "btn btn--small btn--danger",
+                form: { data: { turbo_confirm: "Revoke #{upload_token.description}? Uploads with it stop working." } } %>
+            <% end %>
+          <% end %>
+        <% end %>
+      <% end %>
+    <% else %>
+      <p class="empty">No Upload Tokens yet.</p>
+    <% end %>
+  </section>
+
+  <section class="panel" aria-labelledby="new-token-h">
+    <header class="panel__head"><h2 id="new-token-h">New Upload Token</h2><p>Allows uploads only. Shown once after creation; expires after at most <%= pluralize(Rails.configuration.x.upload_token_max_lifetime_days, "day") %>.</p></header>
+    <%= form_with model: @upload_token, class: "panel__body form", data: { turbo: false } do |form| %>
+      <%= error_messages(@upload_token) %>
+      <div class="field">
+        <%= form.label :description %>
+        <%= form.text_field :description, required: true, maxlength: 80 %>
+        <span class="field__hint">Name the pipeline or the Reporter that uses it. The pages of what it uploads show it to everyone who sees them.</span>
+      </div>
+      <div class="field">
+        <%= form.label :owner_group, "Owner" %>
+        <%= form.select :owner_group, Current.user.groups, { include_blank: "Me (#{Current.user.name || Current.user.sub})", selected: params.dig(:upload_token, :owner_group) }, class: "mono" %>
+        <span class="field__hint">Its uploads go into the Products and Systems of this Owner. With a Group, every member manages the token.</span>
+      </div>
+      <div class="form-row">
+        <div class="field">
+          <%= form.label :expires_on, "Expires on" %>
+          <%= form.date_field :expires_on, required: true, min: Date.current, max: Date.current + Rails.configuration.x.upload_token_max_lifetime_days, class: "mono" %>
+        </div>
+        <%= form.submit "Create Upload Token", class: "btn btn--primary" %>
+      </div>
+    <% end %>
+  </section>
+</main>

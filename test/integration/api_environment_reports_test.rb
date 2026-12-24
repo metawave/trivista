@@ -28,7 +28,7 @@ class ApiEnvironmentReportsTest < ActionDispatch::IntegrationTest
       { "image" => "docker.io/library/redis", "digest" => digest("d"), "missing" => [ "sbom", "scan" ] }
     ] }, response.parsed_body)
     assert_equal [ "k3s", owners(:team_a), "group" ], [ environment.system.name, environment.system.owner, environment.system.visibility ]
-    assert_equal [ products(:shop), service_accounts(:shop_ci) ], [ environment.product, environment.service_account ]
+    assert_equal [ products(:shop), "shop-ci" ], [ environment.product, environment.reported_by ]
 
     post api_environment_reports_path, as: :json, headers: token, params: { system: "k3s", environment: "shop-prod", images: [] }
     assert_response :ok

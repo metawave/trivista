@@ -44,7 +44,7 @@
             <details class="menu" data-controller="menu" data-action="keydown.esc@window->menu#escape click@window->menu#outside">
               <summary aria-label="Account menu for <%= Current.user.name || Current.user.sub %>"><%= Current.user.name || Current.user.sub %> <%= icon(:chevron, size: 12) %></summary>
               <ul>
-                <li><%= link_to "Service Accounts and Upload Tokens", service_accounts_path %></li>
+                <li><%= link_to "Upload Tokens", upload_tokens_path %></li>
                 <% if Current.user.admin? %><li><%= link_to "Users", admin_users_path %></li><% end %>
                 <% if theme %><li><%= button_to "Follow the system's appearance", theme_path, method: :patch, form: { data: { turbo: false } } %></li><% end %>
                 <li><hr></li>

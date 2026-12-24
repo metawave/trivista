@@ -3,7 +3,7 @@
 # environment report (ADR 0014); for anyone else the assignment answers 404.
 class EnvironmentsController < ApplicationController
   def show
-    @environment = Environment.visible_to(Current.user).includes(:service_account, :assigned_product, :reported_product, system: { owner: :user }).find(params[:id])
+    @environment = Environment.visible_to(Current.user).includes(:assigned_product, :reported_product, system: { owner: :user }).find(params[:id])
     @manageable = System.manageable_by(Current.user).exists?(@environment.system_id)
     @risk = @environment.risk
     @reported = @environment.reported_image_versions.with_image_version

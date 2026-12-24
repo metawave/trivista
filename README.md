@@ -20,7 +20,7 @@ Trivista ships as one Docker image (`Dockerfile`, pushed by CI as `ghcr.io/metaw
 | `OIDC_GROUP_PREFIX` | required | Only groups starting with it count; the app does not boot without it ([ADR 0017](docs/adr/0017-oidc-sign-in-and-group-prefix.md)) |
 | `OIDC_LOGIN_GROUP` | required | Only members may sign in; must start with the prefix |
 | `OIDC_ADMIN_GROUP` | none | Members are admins; must start with the prefix |
-| `UPLOAD_TOKEN_MAX_LIFETIME_DAYS` | `365` | Latest expiry of an upload token, in days after its creation ([ADR 0020](docs/adr/0020-service-accounts-and-upload-tokens.md)) |
+| `UPLOAD_TOKEN_MAX_LIFETIME_DAYS` | `365` | Latest expiry of an upload token, in days after its creation ([ADR 0020](docs/adr/0020-upload-tokens.md)) |
 | `RAILS_MAX_THREADS` | `3` | Puma threads; the database pool holds ten more for Solid Queue |
 | `SOLID_QUEUE_IN_PUMA` | `1` in the image | Runs the background jobs inside Puma; unset, no job runs |
 | `RAILS_LOG_LEVEL` | `info` | |
@@ -37,7 +37,7 @@ Products and Systems alarm by mail: whoever manages one sets its Alarm Address i
 
 ## Upload API
 
-CI uploads the SBOM and the scan of every commit it builds, together with the repo's `.trivyignore.yaml`, and those of every image it builds, with the image's digest, the commit it was built from and its branch or Git tag. Reporters send an environment report for every environment at least daily and upload the SBOMs and scans that the answer asks for, mostly of third-party images. Uploads and reports need an upload token of a service account ([ADR 0020](docs/adr/0020-service-accounts-and-upload-tokens.md)): create a service account under *Service Accounts and Upload Tokens* in the account menu and a token on its page; the token is shown once.
+CI uploads the SBOM and the scan of every commit it builds, together with the repo's `.trivyignore.yaml`, and those of every image it builds, with the image's digest, the commit it was built from and its branch or Git tag. Reporters send an environment report for every environment at least daily and upload the SBOMs and scans that the answer asks for, mostly of third-party images. Uploads and reports need an upload token ([ADR 0020](docs/adr/0020-upload-tokens.md)): create one under *Upload Tokens* in the account menu, for yourself or one of your groups as its owner; the token is shown once. What it uploads goes into the owner's namespace, and the pages name the token's description as who uploaded it.
 
 ### Commits
 
@@ -57,7 +57,7 @@ curl --fail-with-body "$TRIVISTA_URL/api/commits" \
 
 | Field | Required | Meaning |
 |---|---|---|
-| `product`, `repo`, `branch` | yes | Names; one not known yet creates the product, repo or branch in the namespace of the service account's owner ([ADR 0012](docs/adr/0012-rebuild-risk-per-product.md)) |
+| `product`, `repo`, `branch` | yes | Names; one not known yet creates the product, repo or branch in the namespace of the token's owner ([ADR 0012](docs/adr/0012-rebuild-risk-per-product.md)) |
 | `commit` | yes | The full commit hash: 40 or 64 hex digits |
 | `sbom` | `sbom`, `scan` or both | CycloneDX JSON written by Trivy (`--format cyclonedx`); SBOMs of other tools are refused |
 | `scan` | `sbom`, `scan` or both | Trivy JSON report (`SchemaVersion` 2) with misconfigurations and secrets only (`--scanners misconfig,secret`) |
@@ -93,8 +93,8 @@ A build of a Git tag sends `--form-string tag="$TAG"` instead of `branch`.
 
 | Field | Required | Meaning |
 |---|---|---|
-| `product` | with `repo` and `commit` | Name; one not known yet is created as for commits. A third-party image without it belongs to the owner of the service account: so reporters upload them ([ADR 0014](docs/adr/0014-running-state-and-daily-counts.md)) |
-| `image` | yes | The image name with its registry, such as `ghcr.io/acme/shop-web`; a tag or digest in it is dropped. `redis` and `docker.io/library/redis` are two images ([ADR 0012](docs/adr/0012-rebuild-risk-per-product.md)). One not known yet is created in the product, or without one for the owner of the service account |
+| `product` | with `repo` and `commit` | Name; one not known yet is created as for commits. A third-party image without it belongs to the owner of the token: so reporters upload them ([ADR 0014](docs/adr/0014-running-state-and-daily-counts.md)) |
+| `image` | yes | The image name with its registry, such as `ghcr.io/acme/shop-web`; a tag or digest in it is dropped. `redis` and `docker.io/library/redis` are two images ([ADR 0012](docs/adr/0012-rebuild-risk-per-product.md)). One not known yet is created in the product, or without one for the owner of the token |
 | `digest` | yes | `sha256:` and 64 hex digits: the digest the registry knows the pushed image by, as `docker buildx build --metadata-file` writes it (`containerimage.digest`). For a multi-platform image that is the digest of its index, which Kubernetes also reports as the `imageID` of a container |
 | `repo`, `commit` | both or neither | The repo and the full commit hash the image was built from. Without them the image is a third-party image, such as Postgres or Redis |
 | `branch` or `tag` | one of them with `repo` and `commit`, else neither | The branch or the Git tag CI built the image from, as the name of the Git ref (`main`, `v1.4.0`) |
@@ -135,9 +135,9 @@ done
 
 | Field | Required | Meaning |
 |---|---|---|
-| `system` | yes | Name of the system, such as a cluster or a Docker host; one not known yet is created in the namespace of the service account's owner, at first visible to the owner user or group as a new product is ([ADR 0019](docs/adr/0019-owner-and-visibility.md)) |
+| `system` | yes | Name of the system, such as a cluster or a Docker host; one not known yet is created in the namespace of the token's owner, at first visible to the owner user or group as a new product is ([ADR 0019](docs/adr/0019-owner-and-visibility.md)) |
 | `environment` | yes | Name of the environment within the system, such as a namespace or a Compose project; one not known yet is created in the system |
-| `product` | no | The product the environment belongs to; only an existing product of the service account's owner counts, and an assignment in Trivista, to a product or to the system alone, overrides it, also in all later reports ([ADR 0014](docs/adr/0014-running-state-and-daily-counts.md)) |
+| `product` | no | The product the environment belongs to; only an existing product of the token's owner counts, and an assignment in Trivista, to a product or to the system alone, overrides it, also in all later reports ([ADR 0014](docs/adr/0014-running-state-and-daily-counts.md)) |
 | `images` | yes, can be empty | The image versions running in the environment, init and sidecar containers included, each as `{"image": …, "digest": …}`: the image name with its registry, a tag or digest in it dropped, and the `sha256:` digest Kubernetes reports as the `imageID` of a container, for a multi-platform image the digest of its index. The same digest twice counts once |
 
 The answer is `201` for a new environment and `200` for one reported before:
@@ -157,8 +157,8 @@ The answer is `201` for a new environment and `200` for one reported before:
 
 What a report does:
 
-- It replaces the environment's previous report as a whole: Trivista keeps only the latest one, with its time and service account ([ADR 0015](docs/adr/0015-data-lifetime.md)). Report every environment at least daily, also when nothing changed: a report older than two days is a gap, and the running state stays as the latest report left it.
-- Each digest finds its image version among the images of the environment's product first, then among the third-party images the service account's owner uploaded without a product, never among those of another owner. A digest without one leaves its findings unknown, a gap, until the reporter's upload brings them.
+- It replaces the environment's previous report as a whole: Trivista keeps only the latest one, with its time and the description of its token ([ADR 0015](docs/adr/0015-data-lifetime.md)). Report every environment at least daily, also when nothing changed: a report older than two days is a gap, and the running state stays as the latest report left it.
+- Each digest finds its image version among the images of the environment's product first, then among the third-party images the token's owner uploaded without a product, never among those of another owner. A digest without one leaves its findings unknown, a gap, until the reporter's upload brings them.
 - A product named that the owner does not have leaves the environment with its system, and is a gap until a later report finds it or a manager assigns the environment in Trivista.
 
 ### Recommendations

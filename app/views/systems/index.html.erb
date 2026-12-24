@@ -37,9 +37,9 @@
     <% else %>
       <div class="empty">
         <strong>No Systems yet</strong>
-        <span>A Reporter creates a System with its first Environment Report, owned by the Owner of its Service Account:</span>
+        <span>A Reporter creates a System with its first Environment Report, owned by the Owner of its Upload Token:</span>
         <ol>
-          <li><%= link_to "Create a Service Account", new_service_account_path %> for the Owner of the System, and an Upload Token on its page.</li>
+          <li><%= link_to "Create an Upload Token", upload_tokens_path %> for the Owner of the System.</li>
           <li>Let the Reporter send <code>POST /api/environment_reports</code> for every Environment at least daily, and upload the SBOMs and Scans its answer asks for (README, Environment reports).</li>
         </ol>
       </div>
