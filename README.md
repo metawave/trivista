@@ -4,7 +4,7 @@ Trivista shows for each product (an app, service or library) which risks sit in 
 
 **Status:** being rebuilt from scratch ([ADR 0012](docs/adr/0012-rebuild-risk-per-product.md)), slice by slice along [`docs/rebuild-plan.md`](docs/rebuild-plan.md). The previous version lives in the history up to commit `ab41534`.
 
-The vocabulary is in [`CONTEXT.md`](CONTEXT.md), the decisions in [`docs/adr/`](docs/adr).
+The vocabulary is in [`CONTEXT.md`](CONTEXT.md), the decisions in [`docs/adr/`](docs/adr), the security target and what meets it in [`docs/security.md`](docs/security.md).
 
 ## Configuration
 
