@@ -270,6 +270,18 @@ class ProductsTest < ActionDispatch::IntegrationTest
     assert_select "#{panel} > details.disclosure tr.is-ignored", text: /GPL-3.0-only/
   end
 
+  # Ignored Findings do not count (CONTEXT.md: Ignore Rule), so a panel of only ignored ones has none that count.
+  test "the CRITICAL and HIGH panel says when every one is ignored, and lists them collapsed" do
+    upload(sha("a"), scan: "scan.json").evaluation.evaluate!
+    Finding.update_all(ignored: true, ignore_statement: "accepted")
+    sign_in_as users(:dave)
+
+    get product_path(products(:shop))
+
+    assert_select "section[aria-labelledby=findings-h] > .empty", text: "Every CRITICAL and HIGH Finding in the Next State is ignored, so none counts."
+    assert_select "section[aria-labelledby=findings-h] > details.disclosure tr.is-ignored"
+  end
+
   test "the product page lists its images with the image version in the next state and its base OS" do
     upload(sha("a"), scan: "scan.json")
     upload_image(digest("a"), commit: sha("a"), scan: "scan-image.json")

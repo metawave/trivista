@@ -64,7 +64,7 @@
 
   <section class="panel" aria-labelledby="findings-h">
     <header class="panel__head"><h2 id="findings-h">CRITICAL and HIGH in this Environment</h2><p>One row per CVE, license or path with its Locations: known exploited first, then CRITICAL, then fixable; ignored ones collapsed at the end</p></header>
-    <%= render "heavy_findings", risk: @risk, none: "No CRITICAL or HIGH Findings in this Environment#{" known" if @risk.partial?}." %>
+    <%= render "heavy_findings", risk: @risk, place: "in this Environment" %>
   </section>
 
   <% if @risk.gaps.any? || @environment.report_gaps.any? %>

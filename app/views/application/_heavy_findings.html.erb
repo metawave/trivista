@@ -1,10 +1,11 @@
-<%# The CRITICAL and HIGH Findings of a Risk in groups (Risk#heavy_findings), each with its Locations; ignored ones collapsed at the end. %>
+<%# The CRITICAL and HIGH Findings of a Risk in groups (Risk#heavy_findings), each with its Locations; ignored ones collapsed at the end. place: "in the Running State". %>
 <% places = { commits: risk.commits.index_by(&:id), image_versions: risk.image_versions.index_by(&:id) } %>
 <% ignored, counted = risk.heavy_findings.partition { it.first.ignored } %>
 <% if counted.any? %>
   <%= render "heavy_finding_rows", groups: counted, places: %>
 <% else %>
-  <p class="empty"><%= none %></p>
+  <% known = " known" if risk.partial? %>
+  <p class="empty"><%= ignored.any? ? "Every CRITICAL and HIGH Finding#{known} #{place} is ignored, so none counts." : "No CRITICAL or HIGH Findings#{known} #{place}." %></p>
 <% end %>
 <% if ignored.any? %>
   <details class="disclosure">

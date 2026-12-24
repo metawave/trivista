@@ -78,7 +78,7 @@
     <div class="grid">
       <section class="panel span-2" aria-labelledby="findings-h">
         <header class="panel__head"><h2 id="findings-h">CRITICAL and HIGH in the <%= state %></h2><p>One row per CVE, license or path with its Locations: known exploited first, then CRITICAL, then fixable; ignored ones collapsed at the end</p></header>
-        <%= render "heavy_findings", risk: @risk, none: "No CRITICAL or HIGH Findings in the #{state}#{" known" if @risk.partial?}." %>
+        <%= render "heavy_findings", risk: @risk, place: "in the #{state}" %>
         <div class="panel__foot"><span class="muted">Counted per Location: a Finding in <%= @environments.any? ? "two Images counts twice, also where they share an Inventory, and an Image Version in several Environments once" : "the tips of two Repos or in two Images counts twice, also where they share an Inventory" %>; a Package in both a Commit and an Image Version built from it counts once. A row groups the Locations of a Finding, so the rows are fewer than the count. Ignored Findings stay listed and do not count.</span></div>
       </section>
 
