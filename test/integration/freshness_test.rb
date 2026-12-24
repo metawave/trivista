@@ -12,7 +12,6 @@ class FreshnessTest < ActionDispatch::IntegrationTest
       kev_updated_at: Time.utc(2026, 12, 24, 2, 0))
     NightlyRun.create!
     travel_to Time.utc(2026, 12, 25, 3, 14) do
-      sign_in_as users(:dave) # the first session has ended by then
       get root_path
       assert_select ".top .fresh", text: /\AEvaluated 24 Dec 02:14\u00A0· vulnerability DB of 23 Dec · KEV of 24 Dec\z/
       assert_select ".top .fresh .gap", count: 0

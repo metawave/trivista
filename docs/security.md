@@ -11,13 +11,13 @@ ASVS 5.0 Level 1, plus the Level 2 requirements below. Trivista is a small inter
 | V2.4.1 | The upload API is public, and every SBOM costs an evaluation that holds the queue of every owner |
 | V3.4.3–V3.4.6 | Content Security Policy, `nosniff`, referrer policy, `frame-ancestors`: Rails ships them or needs a few lines |
 | V5.1.1 | Uploaders need to know the limits of the upload API |
-| V7.1.1, V7.3.1, V7.3.2, V7.4.5 | Removal from the login group reaches Trivista only at the next sign-in, so sessions have to end |
+| V7.1.1, V7.3.2, V7.4.5 | Removal from the login group reaches Trivista only at the next sign-in, so sessions have to end |
 | V6.8.2, V9.2.2, V9.2.3, V10.1.2, V10.2.1, V10.5.1–V10.5.4 | Sign-in is OIDC only; `omniauth_openid_connect` covers them |
 | V13.2.4, V15.3.2 | Trivista calls NVD and the identity provider; the deployment allows nothing else |
 | V15.1.3, V15.2.2 | The evaluation runs `trivy`, which takes seconds and hundreds of MB |
 | V16.5.1 | Errors must not leak internals; Rails' production defaults do it |
 
-The rest of Level 2 and Level 3 is out of the target, among them security event logging (V16.1–V16.4), `no-store` on every page (V14.3.2), `__Host-` cookies (V3.3.3), a key management policy (V11.1) and TLS inside the cluster (V12.3): they cost more than the risk they take away in a single-node, single-operator deployment. A later review can raise the target; then the areas below show where to start.
+The rest of Level 2 and Level 3 is out of the target, among them an inactivity timeout (V7.3.1), security event logging (V16.1–V16.4), `no-store` on every page (V14.3.2), `__Host-` cookies (V3.3.3), a key management policy (V11.1) and TLS inside the cluster (V12.3): they cost more than the risk they take away in a single-node, single-operator deployment. A later review can raise the target; then the areas below show where to start.
 
 ## Areas
 
@@ -26,7 +26,7 @@ Status: **Rails** (a default or generator output, unchanged), **App** (code of T
 | Area | ASVS | Status | How |
 |---|---|---|---|
 | Sessions | V7.2.1–V7.2.4, V7.4.1, V7.4.4, V7.4.5 | Rails, App, Slice 8 | The session part of `bin/rails generate authentication`: a session row per sign-in, its id in a signed, `HttpOnly`, `SameSite=Lax` cookie; signing out deletes the row, and signing in deletes the row the browser had (V7.2.4, Slice 8). The menu on every signed-in page has *Sign out*; admins end all sessions of a user (ADR 0017) |
-| Session lifetime | V7.1.1, V7.3.1, V7.3.2, V7.4.2 | Slice 8 | A session ends after an hour without a request and twelve hours after the sign-in at the latest, checked on the server (`Session.active`); the cookie expires with it. The nightly run deletes ended sessions. See [Sessions](#sessions) |
+| Session lifetime | V7.1.1, V7.3.1, V7.3.2, V7.4.2 | Slice 8, Accepted | A session ends 48 hours after the sign-in, as the identity provider's session does, checked on the server (`Session.active`); the cookie expires with it. No inactivity timeout: accepted. The nightly run deletes ended sessions. See [Sessions](#sessions) |
 | Sign-in | V6.1.1, V6.3.1, V6.3.2, V6.8.2, V9.1.1–V9.2.3, V10.1.2, V10.2.1, V10.5.1–V10.5.4 | Rails, App | OIDC code flow with PKCE, `state` and `nonce` (`omniauth_openid_connect`); ID tokens only signed with RS256 by a key from the issuer's JWKS, with issuer, audience, expiry and nonce checked; the user is identified by `iss` and `sub`. No passwords, no default accounts; signing in takes a click on *Sign in*, a `POST` with a CSRF token (`omniauth-rails_csrf_protection`) |
 | CSRF | V3.5.1, V3.5.3 | Rails | `protect_from_forgery` with the origin check; every change is a `POST`, `PATCH` or `DELETE`. The upload API takes no cookies |
 | Cookies | V3.3.1, V3.3.2, V3.3.4 | Rails, Accepted | `force_ssl` marks every cookie `Secure`; session cookies are `HttpOnly` and `SameSite=Lax`, which the identity provider's redirect back needs. No `__Host-` prefix: accepted |
@@ -54,11 +54,12 @@ A session ends:
 
 - at sign-out, which deletes it on the server and makes the browser drop its cached pages;
 - when the user signs in again in the same browser, so that a stolen session cookie does not outlive the sign-in;
-- after an hour without a request (`Session::IDLE_TIMEOUT`);
-- twelve hours after the sign-in at the latest, also while in use (`Session::LIFETIME`);
+- 48 hours after the sign-in, also while in use (`Session::LIFETIME`);
 - when an admin ends all sessions of the user.
 
-Trivista learns about group membership only from the claims at sign-in (ADR 0017). Whoever the identity provider takes out of the login group or a group therefore keeps the access of their last sign-in until the session ends, at most twelve hours; an admin who ends their sessions cuts it at once. NIST SP 800-63B-4 asks for reauthentication after at most 24 hours at AAL2 and an inactivity timeout of an hour; Trivista's limits lie within both. Signing in again after a session ended is usually one click: the identity provider keeps its own session and asks for a passkey only once that has ended. Its lifetime is set in Pocket ID, not in Trivista (V7.6.1, see [Proposals](#proposals-for-the-deployment)). A user may have one session per browser, without limit (V7.1.2).
+Trivista learns about group membership only from the claims at sign-in (ADR 0017). Whoever the identity provider takes out of the login group or a group therefore keeps the access of their last sign-in until the session ends, at most 48 hours; an admin who ends their sessions cuts it at once. The lifetime bounds that time, and it is the identity provider's (Pocket ID's `SESSION_DURATION` of 2880 minutes in `metawave/server`), so Trivista keeps no number of its own and a user signs in at most once every two days. Trivista sends no `max_age`: signing in while the identity provider's session lasts takes one click, and a passkey once it has ended. That lifetime is set in Pocket ID, not in Trivista (V7.6.1, see [Proposals](#proposals-for-the-deployment)).
+
+There is no inactivity timeout (V7.3.1, accepted). It would not shorten how long a removal keeps working, which the lifetime bounds, and signing in again after every idle hour cost more than it protected. NIST SP 800-63B-4 asks at AAL2 for reauthentication after at most 24 hours and after an hour of inactivity; Trivista departs from both for these reasons (V7.1.1). A user may have one session per browser, without limit (V7.1.2).
 
 ## Upload size
 
@@ -82,7 +83,8 @@ An SBOM takes about 1.3 to 2 KB per component, so 20 MB holds some 10,000 compon
 |---|---|---|
 | V3.3.1, V3.3.3 | Cookies carry no `__Host-` or `__Secure-` prefix, so another host under the same domain could set a cookie of Trivista's name | Rails names them without a prefix, and development runs over plain http without the `Secure` attribute the prefix requires. The session cookies are signed or encrypted with `SECRET_KEY_BASE`, so such a host can only set a cookie Trivista issued itself, which at most signs the browser in as the attacker; and all hosts of the domain are run by the same operator |
 | V11.4.1 | Signed cookies, the session id among them, use HMAC-SHA1 | Rails' default; ASVS rates HMAC-SHA1 legacy rather than disallowed, and no attack on HMAC-SHA1 is known. Switching to SHA-256 would sign everyone out once; follow when Rails changes its default |
-| V7.4.2 | Removal from the login group in the identity provider reaches Trivista at the latest twelve hours later | The identity provider does not tell Trivista; an admin ends the sessions at once (ADR 0017) |
+| V7.3.1 | No inactivity timeout: a session left open in a browser works until 48 hours after the sign-in | Trivista is used by few people from their own devices, whose screen lock covers an unattended browser; an inactivity timeout would not shorten how long a removal from the login group keeps working, and signing in again after every idle hour cost more than it protected |
+| V7.4.2 | Removal from the login group in the identity provider reaches Trivista at the latest 48 hours later | The identity provider does not tell Trivista; an admin ends the sessions at once (ADR 0017) |
 | V2.4.1 | Sign-in, pages and failed token checks have no rate limit in the app | Nothing at Trivista's sign-in can be guessed: passkeys are checked by the identity provider, and OmniAuth redeems the code before any controller runs. Pages need a session; tokens have about 140 bit |
 | V2.4.1 | The upload rate limit lets uploads through when Solid Cache fails | Solid Cache lives in the application database, so a failure that lets uploads through stops them as well |
 | V5.2.1 | Puma buffers a body up to 20 MB before the token is checked, also for anonymous requests, in `/tmp`, which the pod keeps in memory | Rails has no hook before Puma reads the body; the per-IP limits in front of Trivista belong to the ingress (proposal) |
@@ -135,6 +137,6 @@ Changes for `metawave/server` (`apps/trivista`) that this review proposes; none 
 | Proposal | Why |
 |---|---|
 | A Traefik middleware chain on the ingress: `buffering` with `maxRequestBodyBytes` 20 MB, and `inFlightReq` and `rateLimit` per client IP | Puma buffers bodies before the token check (accepted V5.2.1); the edge stops floods of anonymous requests before they reach the pod's memory |
-| Check that Pocket ID's session duration does not exceed 24 hours, and that sign-in stays passkey-only | The identity provider's session decides how often a passkey is asked for (V7.6.1, NIST AAL2) |
+| Keep Pocket ID's session duration (`SESSION_DURATION`) at Trivista's session lifetime, 48 hours, change the two together, and keep sign-in passkey-only | The identity provider's session decides how often a passkey is asked for (V7.6.1); Trivista's lifetime follows it, see [Sessions](#sessions) |
 | Keep Pocket ID's Trivista client to the exact callback `https://trivista.metawave.ch/auth/openid_connect/callback`, PKCE, RS256 ID tokens and the Trivista groups, and never reuse a group name | V10.4.1, ADR 0017 |
 | `PGSSLMODE=verify-full` once CloudNativePG's CA is distributed to the namespace | The connection is encrypted but does not verify the server (V12.3.2) |

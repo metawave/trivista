@@ -25,9 +25,9 @@ module Authentication
       Current.session ||= find_session_by_cookie
     end
 
-    # Each request keeps the session from ending idle (Session::IDLE_TIMEOUT).
+    # Also for a browser that keeps the cookie past its expiry: an ended session stays until the nightly run.
     def find_session_by_cookie
-      Session.active.find_by(id: cookies.signed[:session_id])&.tap(&:touch) if cookies.signed[:session_id]
+      Session.active.find_by(id: cookies.signed[:session_id]) if cookies.signed[:session_id]
     end
 
     def request_authentication

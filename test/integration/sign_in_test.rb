@@ -75,30 +75,15 @@ class SignInTest < ActionDispatch::IntegrationTest
   end
 
   # Taken out of the login group in the identity provider, a user loses access at the latest when the session ends.
-  test "a session ends after an hour without a request" do
+  # The cookie of sign_in_as has no expiry, like that of a browser that keeps it past the session's end.
+  test "a session ends 48 hours after the sign-in, also while in use" do
     sign_in_as users(:dave)
 
-    2.times do
-      travel Session::IDLE_TIMEOUT - 1.minute
-      get root_path
-      assert_response :success
-    end
-
-    travel Session::IDLE_TIMEOUT + 1.minute
+    travel 48.hours - 1.minute
     get root_path
-    assert_redirected_to new_session_path
-  end
+    assert_response :success
 
-  test "a session ends twelve hours after the sign-in, also while in use" do
-    sign_in_as users(:dave)
-
-    (Session::LIFETIME / (Session::IDLE_TIMEOUT - 1.minute)).floor.times do
-      travel Session::IDLE_TIMEOUT - 1.minute
-      get root_path
-      assert_response :success
-    end
-
-    travel Session::IDLE_TIMEOUT - 1.minute
+    travel 2.minutes
     get root_path
     assert_redirected_to new_session_path
   end
