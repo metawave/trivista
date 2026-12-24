@@ -36,9 +36,10 @@ class Evaluation < ApplicationRecord
   end
 
   # A failed run is stored and raised; the findings of the last run that succeeded stay. A vulnerability the KEV
-  # catalog lists is marked.
+  # catalog lists is marked. Only the licenses of language packages are findings: those of OS packages, which Trivy
+  # reports together under the target "OS Packages", come with the base image and nobody can act on them.
   def evaluate!(nightly: false)
-    found = Trivy::Report.new(trivy_sbom).findings
+    found = Trivy::Report.new(trivy_sbom).findings.reject { it[:kind] == "license" && it[:target] == "OS Packages" }
     known = KnownExploitedVulnerability.where(cve_id: found.map { it[:identifier] }).pluck(:cve_id)
     found.each { it[:kev] = known.include?(it[:identifier]) }
     transaction do

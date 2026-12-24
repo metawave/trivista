@@ -1,0 +1,28 @@
+<%# One row per group of CRITICAL and HIGH Findings: the Packages of a vulnerability, those of a license in a disclosure, the path of a misconfiguration or secret. %>
+<%= stacked_table "Finding", "Type", "Package or path", "Location" do %>
+  <% groups.each do |group| %>
+    <% finding = group.first %>
+    <%= table_row class: ("is-ignored" if finding.ignored) do %>
+      <%= table_cell tag.div(severity_pill(finding.severity) + finding_identifier(finding, kev: group.any?(&:kev)), class: "line") %>
+      <%= table_cell finding.kind, class: "small" %>
+      <%= table_cell class: "wrap" do %>
+        <% if finding.kind == "license" %>
+          <% packages = group.group_by { [ it.package_name, it.target ] } %>
+          <details class="disclosure">
+            <summary><%= finding.title %> · <%= pluralize(packages.size, "Package") %></summary>
+            <ul>
+              <% packages.each do |(name, target), findings| %>
+                <li><span class="mono"><%= name %></span> <span class="small muted"><%= target %></span><div class="small"><%= finding_places(findings, **places) %></div></li>
+              <% end %>
+            </ul>
+          </details>
+        <% else %>
+          <% group.uniq { [ it.package_name, it.package_version, it.target ] }.each do |package| %><div><%= finding_location(package) %></div><% end %>
+        <% end %>
+        <% if finding.ignored %><div class="small">Ignore Rule: <%= finding.ignore_statement || "no statement" %></div>
+        <% elsif (fixed = group.filter_map(&:fixed_version).uniq).any? %><div class="small muted">fixed in <span class="mono"><%= fixed.join(", ") %></span></div><% end %>
+      <% end %>
+      <%= table_cell finding_places(group, **places), label: "Location", class: "small wrap" %>
+    <% end %>
+  <% end %>
+<% end %>

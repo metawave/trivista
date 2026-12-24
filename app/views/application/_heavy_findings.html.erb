@@ -1,23 +1,15 @@
-<%# The CRITICAL and HIGH Findings of a Risk, ignored ones last, each with its Location. %>
-<% commits, versions = risk.commits.index_by(&:id), risk.image_versions.index_by(&:id) %>
-<% if (findings = risk.heavy_findings.to_a).any? %>
-  <%= stacked_table "Finding", "Type", "Package or path", "Location" do %>
-    <% findings.each do |finding| %>
-      <%= table_row class: ("is-ignored" if finding.ignored) do %>
-        <%= table_cell tag.div(severity_pill(finding.severity) + finding_identifier(finding), class: "line") %>
-        <%= table_cell finding.kind, class: "small" %>
-        <%= table_cell class: "wrap" do %>
-          <%= finding_location(finding) %>
-          <% if finding.ignored %><div class="small">Ignore Rule: <%= finding.ignore_statement || "no statement" %></div>
-          <% elsif finding.fixed_version %><div class="small muted">fixed in <span class="mono"><%= finding.fixed_version %></span></div><% end %>
-        <% end %>
-        <%= table_cell label: "Location", class: "small" do %>
-          <% if (commit = commits[finding.commit_id]) %>Commit <%= link_to short_sha(commit), commit, class: "mono" %> in <span class="mono"><%= commit.repo.name %></span>
-          <% else %><% version = versions.fetch(finding.image_version_id) %>Image Version <%= link_to image_version_label(version), version %><% end %>
-        <% end %>
-      <% end %>
-    <% end %>
-  <% end %>
+<%# The CRITICAL and HIGH Findings of a Risk in groups (Risk#heavy_findings), each with its Locations; ignored ones collapsed at the end. place: "in the Running State". %>
+<% places = { commits: risk.commits.index_by(&:id), image_versions: risk.image_versions.index_by(&:id) } %>
+<% ignored, counted = risk.heavy_findings.partition { it.first.ignored } %>
+<% if counted.any? %>
+  <%= render "heavy_finding_rows", groups: counted, places: %>
 <% else %>
-  <p class="empty"><%= none %></p>
+  <% known = " known" if risk.partial? %>
+  <p class="empty"><%= ignored.any? ? "Every CRITICAL and HIGH Finding#{known} #{place} is ignored, so none counts." : "No CRITICAL or HIGH Findings#{known} #{place}." %></p>
+<% end %>
+<% if ignored.any? %>
+  <details class="disclosure">
+    <summary><%= pluralize(ignored.size, "ignored Finding") %> with <%= ignored.one? ? "its" : "their" %> Ignore Rule</summary>
+    <%= render "heavy_finding_rows", groups: ignored, places: %>
+  </details>
 <% end %>

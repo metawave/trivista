@@ -214,6 +214,13 @@ a .gap { text-decoration: underline; text-decoration-color: transparent; }
 .flash--alert { border-color: var(--danger-line); background: var(--danger-tint); color: var(--danger-text); }
 .flash--warning { border-color: var(--warn-line); background: var(--warn-tint); color: var(--warn-ink); font-weight: 500; }
 
+/* Disclosure: more of a row or a panel, opened without script; its summary says what opens */
+.disclosure > summary { cursor: pointer; width: fit-content; color: var(--accent); }
+.disclosure > summary:hover { color: var(--accent-hover); text-decoration: underline; }
+.disclosure > ul { margin: 6px 0 0; padding-left: 18px; display: grid; gap: 4px; }
+.panel > .disclosure { border-top: 1px solid var(--line); }
+.panel > .disclosure > summary { padding: 10px 16px; font-size: 13px; }
+
 /* Summary strip */
 .facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); }
 .fact { padding: 12px 16px; border-right: 1px solid var(--line); display: flex; flex-direction: column; gap: 6px; min-width: 0; }
@@ -282,6 +289,7 @@ input.mono, select.mono { font-family: var(--mono); }
   .verdict__sub { font-size: 14px; }
   .panel__head, .panel__foot { padding: 10px 12px; }
   .panel__body { padding: 12px; }
+  .panel > .disclosure > summary { padding: 10px 12px; }
   .t th, .t td { padding: 8px 10px; }
   .fact { border-right: 0; border-bottom: 1px solid var(--line); }
   .facts { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }

@@ -105,7 +105,7 @@ _Avoid_: Dependency diff, Changeset
 ### Findings
 
 **Finding**:
-A risk of type vulnerability, misconfiguration, secret or license.
+A risk of type vulnerability, misconfiguration, secret or license. A license is a **Finding** only for a language **Package**, such as a gem, an npm package or a Maven artifact, never for an OS **Package**.
 _Avoid_: Issue, Alert, Vuln
 
 **Location**:
@@ -113,7 +113,7 @@ Where a **Finding** occurs: a **Package** in the **Inventory** of a **Commit** o
 _Avoid_: Occurrence, Target
 
 **Evaluation**:
-Checking an **Inventory** against the current vulnerability database, the **KEV** catalog and Trivy's classification of licenses; yields its vulnerability and license **Findings**.
+Checking an **Inventory** against the current vulnerability database, the **KEV** catalog and Trivy's classification of the licenses of its language **Packages**; yields its vulnerability and license **Findings**.
 _Avoid_: Rescan, Assessment, Scan
 
 **Scan**:
