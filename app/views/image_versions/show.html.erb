@@ -15,7 +15,7 @@
         <% else %>
           <span class="tag">Third-party</span>
         <% end %>
-        <span>Uploaded <time datetime="<%= @version.uploaded_at.iso8601 %>"><%= l(@version.uploaded_at, format: :short) %></time><% if @version.service_account %> by <span class="mono"><%= @version.service_account.name %></span><% end %></span>
+        <span>Uploaded <time datetime="<%= @version.uploaded_at.iso8601 %>"><%= l(@version.uploaded_at, format: :short) %></time><% if @version.uploaded_by %> by <%= @version.uploaded_by %><% end %></span>
         <% if @version.evaluation&.evaluated? %><span>Evaluated <time datetime="<%= @version.evaluation.evaluated_at.iso8601 %>"><%= l(@version.evaluation.evaluated_at, format: :short) %></time></span><% end %>
       </p>
       <% appeared, disappeared = @version.findings_diff if @view == "diffs" %>

@@ -157,7 +157,7 @@ The answer is `201` for a new environment and `200` for one reported before:
 
 What a report does:
 
-- It replaces the environment's previous report as a whole: Trivista keeps only the latest one, with its time and service account ([ADR 0015](docs/adr/0015-data-lifetime.md)). Report every environment at least daily, also when nothing changed: a report older than two days is a gap, and the running state stays as the latest report left it.
+- It replaces the environment's previous report as a whole: Trivista keeps only the latest one, with its time and who sent it ([ADR 0015](docs/adr/0015-data-lifetime.md)). Report every environment at least daily, also when nothing changed: a report older than two days is a gap, and the running state stays as the latest report left it.
 - Each digest finds its image version among the images of the environment's product first, then among the third-party images the service account's owner uploaded without a product, never among those of another owner. A digest without one leaves its findings unknown, a gap, until the reporter's upload brings them.
 - A product named that the owner does not have leaves the environment with its system, and is a gap until a later report finds it or a manager assigns the environment in Trivista.
 

@@ -19,4 +19,4 @@ CI names the product (and the repo) with every upload. The name is looked up in 
 
 - Supersedes ADR 0005.
 - A token does not end with its creator's access: whoever leaves still knows the plain text of the tokens they created, also in a group's service accounts, until the tokens expire or a manager revokes them. The token list shows the creator for that.
-- A revoked token leaves no trace in Trivista; from slice 2 on, every upload keeps the service account it came with.
+- A revoked token leaves no trace in Trivista. Every upload and environment report keeps the name of the service account it came with as text, so that the pages still say who sent it once the service account is gone.

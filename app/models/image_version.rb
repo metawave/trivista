@@ -65,7 +65,7 @@ class ImageVersion < ApplicationRecord
         unless version.commit
           version.assign_attributes(commit: (product.find_or_create_repo!(repo).find_or_create_commit!(commit) if repo), branch_name: branch, git_tag: tag)
         end
-        version.store_files!(owner, service_account:, **files)
+        version.store_files!(owner, uploaded_by: service_account.name, **files)
         version
       end
     end

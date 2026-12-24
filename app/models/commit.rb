@@ -50,7 +50,7 @@ class Commit < ApplicationRecord
         branch = repo.find_or_create_branch!(branch).tap { it.touch(:last_uploaded_at) }
         commit = repo.commits.find_or_initialize_by(sha:)
         commit.land_on(branch) unless commit.branch == branch
-        commit.store_files!(owner, service_account:, **files)
+        commit.store_files!(owner, uploaded_by: service_account.name, **files)
         commit
       end
     end

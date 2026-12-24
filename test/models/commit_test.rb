@@ -9,7 +9,7 @@ class CommitTest < ActiveSupport::TestCase
 
     assert_equal owners(:team_a), commit.repo.product.owner
     assert_equal [ "tools", "web", "main" ], [ commit.repo.product.name, commit.repo.name, commit.branch.name ]
-    assert_equal service_accounts(:shop_ci), commit.service_account
+    assert_equal "shop-ci", commit.uploaded_by
     assert_equal products(:alice_tools).updated_at, products(:alice_tools).reload.updated_at
     assert_empty products(:alice_tools).repos
   end

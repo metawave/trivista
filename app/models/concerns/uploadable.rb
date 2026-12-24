@@ -4,8 +4,6 @@ module Uploadable
   extend ActiveSupport::Concern
 
   included do
-    # The service account of the latest upload (ADR 0020).
-    belongs_to :service_account, optional: true
     belongs_to :evaluation, optional: true
     belongs_to :scan, optional: true
 
@@ -21,11 +19,11 @@ module Uploadable
 
   # Each file replaces the one of an earlier upload. Commits and image versions of the owner with the same contents
   # share one inventory and one scan; the evaluation of the SBOM and the predecessor's are enqueued in the same
-  # transaction (ADR 0013, ADR 0018).
-  def store_files!(owner, service_account:, sbom:, ignore:, scan:)
+  # transaction (ADR 0013, ADR 0018). Who sent the upload is kept as text (ADR 0020).
+  def store_files!(owner, uploaded_by:, sbom:, ignore:, scan:)
     self.evaluation = Evaluation.store!(Inventory.store!(owner, sbom), ignore) if sbom
     self.scan = Scan.store!(owner, scan) if scan
-    update!(service_account:)
+    update!(uploaded_by:)
     evaluate_later if sbom
   end
 

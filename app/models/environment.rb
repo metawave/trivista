@@ -1,5 +1,5 @@
 # A named part of a system in which image versions run, such as a namespace or a Compose project (CONTEXT.md:
-# Environment). It keeps only its latest environment report (ADR 0015): its time, service account, the product it
+# Environment). It keeps only its latest environment report (ADR 0015): its time, who sent it, the product it
 # named and the image versions it lists. An assignment in Trivista, to a product or to the system alone, overrides every
 # report; without one, the environment belongs to the existing product of the owner its latest report named, else only
 # to its system (ADR 0014).
@@ -8,7 +8,6 @@ class Environment < ApplicationRecord
   STALE_AFTER = 2.days
 
   belongs_to :system
-  belongs_to :service_account, optional: true
   belongs_to :reported_product, class_name: "Product", optional: true
   belongs_to :assigned_product, class_name: "Product", optional: true
   has_many :reported_image_versions
@@ -56,7 +55,7 @@ class Environment < ApplicationRecord
       system = owner.find_or_create_system!(system)
       system.with_lock do
         environment = system.environments.find_or_initialize_by(name: environment)
-        environment.update!(reported_at: Time.current, service_account:, reported_product_name: product,
+        environment.update!(reported_at: Time.current, reported_by: service_account.name, reported_product_name: product,
           reported_product: (owner.products.find_by(name: product) if product))
         ReportedImageVersion.where(environment:).delete_all
         images.map { |image_name, digest| ReportedImageVersion.new(environment:, image_name:, digest:) }.uniq(&:digest).each(&:save!)

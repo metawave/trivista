@@ -9,7 +9,7 @@ class ImageVersionTest < ActiveSupport::TestCase
 
     assert_equal owners(:team_a), version.image.product.owner
     assert_equal [ "tools", "registry.example.com/shop/web" ], [ version.image.product.name, version.image.name ]
-    assert_equal service_accounts(:shop_ci), version.service_account
+    assert_equal "shop-ci", version.uploaded_by
     assert_empty products(:alice_tools).images
   end
 

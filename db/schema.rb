@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_24_170000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_24_180000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -29,7 +29,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_24_170000) do
     t.index ["entered_on"], name: "index_alarmed_findings_on_entered_on"
     t.index ["product_id", "system_id", "place_type", "place_id", "kind", "identifier", "target", "package_name", "reason"], name: "index_alarmed_findings_once", unique: true, nulls_not_distinct: true
     t.check_constraint "num_nonnulls(product_id, system_id) = 1", name: "alarmed_findings_of_product_or_system"
-    t.check_constraint "reason::text = ANY (ARRAY['critical'::character varying, 'kev'::character varying]::text[])", name: "alarmed_findings_reason_known"
+    t.check_constraint "reason::text = ANY (ARRAY['critical'::character varying::text, 'kev'::character varying::text])", name: "alarmed_findings_reason_known"
   end
 
   create_table "branches", force: :cascade do |t|
@@ -45,19 +45,18 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_24_170000) do
     t.bigint "repo_id", null: false
     t.bigint "branch_id"
     t.bigint "predecessor_id"
-    t.bigint "service_account_id"
     t.bigint "evaluation_id"
     t.bigint "scan_id"
     t.string "sha", null: false
     t.datetime "uploaded_at"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.string "uploaded_by"
     t.index ["branch_id"], name: "index_commits_on_branch_id"
     t.index ["evaluation_id"], name: "index_commits_on_evaluation_id"
     t.index ["predecessor_id"], name: "index_commits_on_predecessor_id"
     t.index ["repo_id", "sha"], name: "index_commits_on_repo_id_and_sha", unique: true
     t.index ["scan_id"], name: "index_commits_on_scan_id"
-    t.index ["service_account_id"], name: "index_commits_on_service_account_id"
   end
 
   create_table "daily_counts", force: :cascade do |t|
@@ -77,7 +76,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_24_170000) do
     t.bigint "system_id", null: false
     t.string "name", null: false
     t.datetime "reported_at", null: false
-    t.bigint "service_account_id"
     t.string "reported_product_name"
     t.bigint "reported_product_id"
     t.bigint "assigned_product_id"
@@ -85,10 +83,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_24_170000) do
     t.virtual "product_id", type: :bigint, as: "\nCASE\n    WHEN assigned_to_system THEN NULL::bigint\n    ELSE COALESCE(assigned_product_id, reported_product_id)\nEND", stored: true
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.string "reported_by"
     t.index ["assigned_product_id"], name: "index_environments_on_assigned_product_id"
     t.index ["product_id"], name: "index_environments_on_product_id"
     t.index ["reported_product_id"], name: "index_environments_on_reported_product_id"
-    t.index ["service_account_id"], name: "index_environments_on_service_account_id"
     t.index ["system_id", "name"], name: "index_environments_on_system_id_and_name", unique: true
     t.check_constraint "NOT (assigned_to_system AND assigned_product_id IS NOT NULL)", name: "environments_assigned_to_product_or_system"
   end
@@ -133,7 +131,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_24_170000) do
     t.bigint "image_id", null: false
     t.bigint "commit_id"
     t.bigint "predecessor_id"
-    t.bigint "service_account_id"
     t.bigint "evaluation_id"
     t.bigint "scan_id"
     t.string "digest", null: false
@@ -143,13 +140,13 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_24_170000) do
     t.string "branch_name"
     t.string "git_tag"
     t.datetime "last_seen_running_at"
+    t.string "uploaded_by"
     t.index ["commit_id"], name: "index_image_versions_on_commit_id"
     t.index ["digest"], name: "index_image_versions_on_digest"
     t.index ["evaluation_id"], name: "index_image_versions_on_evaluation_id"
     t.index ["image_id", "digest"], name: "index_image_versions_on_image_id_and_digest", unique: true
     t.index ["predecessor_id"], name: "index_image_versions_on_predecessor_id"
     t.index ["scan_id"], name: "index_image_versions_on_scan_id"
-    t.index ["service_account_id"], name: "index_image_versions_on_service_account_id"
     t.check_constraint "commit_id IS NULL AND branch_name IS NULL AND git_tag IS NULL OR commit_id IS NOT NULL AND (branch_name IS NULL) <> (git_tag IS NULL)", name: "image_versions_built_from_branch_or_git_tag"
   end
 
@@ -463,13 +460,11 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_24_170000) do
   add_foreign_key "commits", "evaluations"
   add_foreign_key "commits", "repos", on_delete: :cascade
   add_foreign_key "commits", "scans"
-  add_foreign_key "commits", "service_accounts", on_delete: :nullify
   add_foreign_key "daily_counts", "environments", on_delete: :cascade
   add_foreign_key "daily_counts", "products", on_delete: :cascade
   add_foreign_key "daily_counts", "systems", on_delete: :cascade
   add_foreign_key "environments", "products", column: "assigned_product_id", on_delete: :nullify
   add_foreign_key "environments", "products", column: "reported_product_id", on_delete: :nullify
-  add_foreign_key "environments", "service_accounts", on_delete: :nullify
   add_foreign_key "environments", "systems", on_delete: :cascade
   add_foreign_key "evaluations", "inventories", on_delete: :cascade
   add_foreign_key "findings", "evaluations", on_delete: :cascade
@@ -479,7 +474,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_24_170000) do
   add_foreign_key "image_versions", "image_versions", column: "predecessor_id", on_delete: :nullify
   add_foreign_key "image_versions", "images", on_delete: :cascade
   add_foreign_key "image_versions", "scans"
-  add_foreign_key "image_versions", "service_accounts", on_delete: :nullify
   add_foreign_key "images", "owners"
   add_foreign_key "images", "products", on_delete: :cascade
   add_foreign_key "inventories", "owners"
