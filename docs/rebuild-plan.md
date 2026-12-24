@@ -2,6 +2,8 @@
 
 Trivista is rebuilt from scratch (ADR 0012). The old instance, its database and its code were removed first; the previous version is in the history up to commit `ab41534` and serves as reference for behaviour worth carrying over, not for structure.
 
+All slices are done; slice 7 was the last.
+
 ## Approach
 
 - Build on `main` with short-lived branches and PRs, starting from a fresh `rails new` (Postgres, Hotwire, Solid Queue, Solid Cache), so the generator defaults of ADR 0016 replace the old config.
@@ -31,7 +33,7 @@ Trivista is rebuilt from scratch (ADR 0012). The old instance, its database and 
 5b. Daily counts and trend for products, systems and environments without a product, KEV, alarms for products and systems, after the nightly run's evaluations (`NightlyRun#finish!`). For Ledger: the date a CRITICAL or KEV finding entered a risk, recorded by the alarm de-duplication also without an alarm address ("New since yesterday" on the Overview); daily counts of both the running and the next state per product, for the dashed next-state line (updates ADR 0014, which stored one state per day); the date of the KEV catalog beside that of the vulnerability database in the header; the Overview's verdict, trend and "Next deploy" column; running against next computed once per change of what a risk is computed from, as after every evaluation, and cached. The KEV catalog comes from NVD in the nightly run before the evaluations; the evaluation of an upload lets the products and systems of its owner alarm, the nightly run all of them once its evaluations are through; production sends alarms over SMTP with required STARTTLS (`SMTP_*`, `MAIL_FROM`).
 5c. Upload tokens belong to an owner themselves, with a description that uploads and environment reports keep as text; one page lists, creates and revokes them (ADR 0020).
 6. CI and cluster, by a parallel agent once the contracts of slices 2–4 stand: `ci/actions` sends product, digest, commit and the ignore file, for an image version with the branch or Git Tag it was built from; the `trivy-scan` CronJob in `metawave/server` becomes the nightly reporter (namespace label → product).
-7. README and screenshots.
+7. README and screenshots: `bin/screenshots` renders them from demo data, uploaded through the upload API from old public images under invented names.
 8. Hardening review (ADR 0016), `docs/security.md`.
 
 ## Defaults

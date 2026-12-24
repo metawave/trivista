@@ -2,12 +2,13 @@
 
 Rails 8 / PostgreSQL app that shows the risk of each product across its source, images and environments, and how it moves over time. Vocabulary lives in `CONTEXT.md`, decisions in `docs/adr/`: read the ADR of an area before changing it, and record a decision that departs from an ADR as a new or updated ADR.
 
-Trivista is being rebuilt slice by slice along `docs/rebuild-plan.md` (ADR 0012). The previous version is in the history up to commit `ab41534` (`git show ab41534:<path>`): carry over behaviour from it, not structure.
+Trivista was rebuilt slice by slice along `docs/rebuild-plan.md` (ADR 0012). The previous version is in the history up to commit `ab41534` (`git show ab41534:<path>`): carry over behaviour from it, not structure.
 
 ## Commands
 
 - Setup: `mise install`, then `mise exec -- pre-commit install`, then start Postgres with `docker run -d --name trivista-postgres -e POSTGRES_PASSWORD=postgres -p 127.0.0.1:55432:5432 postgres:18` and load Trivy's vulnerability database once with `mise exec -- trivy image --download-db-only`. Development env vars come from `[env]` in `mise.toml`; run commands through `mise exec --` unless mise is activated in the shell. Signing in locally needs `OIDC_CLIENT_ID` and `OIDC_CLIENT_SECRET` of the development client in `mise.local.toml`; `mise exec -- bin/dev` starts the app.
 - Done means `mise exec -- bin/ci` (setup, RuboCop, audits, Brakeman, tests, seeds) and `mise exec -- pre-commit run --all-files` are green.
+- Screenshots: `mise exec -- bin/screenshots` renders the README screenshots in `docs/screenshots` from demo data, outside `bin/ci`; it needs Chrome and network, and its first run scans the demo images into `tmp/screenshots`. Run it after changing a page they show.
 
 ## Conventions
 
