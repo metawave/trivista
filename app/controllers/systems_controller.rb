@@ -24,7 +24,7 @@ class SystemsController < ApplicationController
 
   def update
     @system = manageable_system
-    if @system.update(params.expect(system: %i[ visibility visibility_group inactive_after_days alarm_address ]))
+    if @system.update(params.expect(system: %i[ visible_to inactive_after_days alarm_address ]))
       redirect_to edit_system_path(@system), notice: "Settings saved."
     else
       render :edit, status: :unprocessable_content

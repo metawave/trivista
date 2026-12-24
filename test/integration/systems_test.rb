@@ -137,7 +137,7 @@ class SystemsTest < ActionDispatch::IntegrationTest
 
     get edit_system_path(system)
     assert_response :not_found
-    patch system_path(system), params: { system: { visibility: "public" } }
+    patch system_path(system), params: { system: { visible_to: "public" } }
     assert_response :not_found
     delete system_path(system), params: { confirmation: "alice-host" }
     assert_response :not_found
@@ -150,7 +150,7 @@ class SystemsTest < ActionDispatch::IntegrationTest
 
     get edit_system_path(system)
     assert_response :success
-    patch system_path(system), params: { system: { visibility: "public" } }
+    patch system_path(system), params: { system: { visible_to: "public" } }
     assert_redirected_to edit_system_path(system)
     assert system.reload.visible_to_public?
 

@@ -130,7 +130,8 @@ module ApplicationHelper
     tag.span(safe_join([ lead, (tag.span("\u00A0· #{dates.join(" · ")}", class: "fresh__long") if dates.any?), (gap(kev || "No KEV catalog") unless run.kev_current?) ].compact), class: "fresh")
   end
 
-  def error_messages(record)
-    safe_join(record.errors.full_messages.map { tag.p(icon(:alert) + it, class: "flash flash--alert", role: "alert") })
+  def error_messages(record, *attributes)
+    messages = attributes.any? ? attributes.flat_map { record.errors.full_messages_for(it) } : record.errors.full_messages
+    safe_join(messages.map { tag.p(icon(:alert) + it, class: "flash flash--alert", role: "alert") })
   end
 end

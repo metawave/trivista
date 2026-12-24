@@ -74,11 +74,11 @@
   <% if @manageable %>
     <section class="panel" aria-labelledby="assignment-h">
       <header class="panel__head"><h2 id="assignment-h">Product</h2><p>An assignment here overrides the Product of every Environment Report, the later ones too</p></header>
-      <%= form_with model: @environment, class: "panel__body form-row" do |form| %>
+      <%= form_with model: @environment, class: "panel__body form" do |form| %>
         <div class="field">
           <%= form.label :assignment, "Product" %>
           <%= form.select :assignment, [ [ "No Product, System only", "system" ], *system.owner.products.order(:name).map { [ it.name, it.id ] } ],
-            { include_blank: "As reported: #{@environment.reported_product&.name || "none"}" }, class: "mono" %>
+            { include_blank: "As reported: #{@environment.reported_product&.name || "none"}" } %>
           <span class="field__hint">A Product of the System's Owner <%= system.owner.name %>, or the System alone, such as for a shared service.</span>
         </div>
         <%= form.submit "Save", class: "btn" %>

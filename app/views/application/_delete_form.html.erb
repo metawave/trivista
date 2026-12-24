@@ -2,10 +2,10 @@
 <% noun = record.model_name.human %>
 <section class="panel panel--danger" aria-labelledby="delete-h">
   <header class="panel__head"><h2 id="delete-h" class="title-danger">Delete <%= noun %></h2><p><%= consequence %></p></header>
-  <%= form_with url: polymorphic_path(record), method: :delete, class: "panel__body form-row" do %>
+  <%= form_with url: polymorphic_path(record), method: :delete, class: "panel__body form" do %>
     <div class="field">
       <%= label_tag :confirmation, "Type #{record.name} to confirm" %>
-      <%= text_field_tag :confirmation, nil, class: "mono", autocomplete: "off" %>
+      <%= text_field_tag :confirmation, nil, autocomplete: "off" %>
     </div>
     <%= submit_tag "Delete #{noun}", class: "btn btn--danger" %>
   <% end %>
