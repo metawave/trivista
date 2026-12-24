@@ -19,6 +19,7 @@ class DesignTest < ActionDispatch::IntegrationTest
     assert_select ".chip svg.icon", count: ApplicationHelper::ICONS.size
     assert_select ".counts .sc", text: /C1\+\? or more CRITICAL/
     assert_select "table[role=table] tr[role=row] td[role=cell][data-label=Fixable]"
+    assert_select "section[aria-labelledby=grouped-h] > details.disclosure > summary", text: "1 ignored Finding with its Ignore Rule"
   end
 
   test "every text pair of the tokens meets WCAG AA in light and dark mode" do

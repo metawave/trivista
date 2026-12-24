@@ -31,6 +31,32 @@ class RiskTest < ActiveSupport::TestCase
     assert risk.partial?("vulnerability")
     assert_not risk.partial?("secret")
   end
+
+  # docs/design-system.md, Tables: the CRITICAL and HIGH panel groups what counts per location.
+  test "heavy findings group per CVE, license and path, known exploited first, then CRITICAL, then fixable, ignored last" do
+    KnownExploitedVulnerability.create!(cve_id: "CVE-2021-44228")
+    commit = upload(sha("a"), scan: "scan.json")
+    plain = upload_image(digest("a"), commit: sha("b"), sbom: "sbom.cdx.json", scan: "scan.json")
+    ignoring = upload_image(digest("b"), image: "registry.example.com/shop/worker", commit: sha("b"), sbom: "sbom.cdx.json", ignore: "trivyignore.yaml")
+    Evaluation.find_each(&:evaluate!)
+    risk = Risk.new([ commit ], [ plain, ignoring ])
+
+    groups = risk.heavy_findings
+
+    places = ->(group) { group.map { [ it.commit_id, it.image_version_id ] }.sort_by(&:to_s) }
+    named = ->(identifier) { groups.select { it.first.identifier == identifier } }
+    assert_equal [ "CVE-2021-44228" ], groups.first.map(&:identifier).uniq
+    assert_equal [ [ commit.id, nil ], [ nil, plain.id ], [ nil, ignoring.id ] ].sort_by(&:to_s), places[groups.first]
+    assert_equal [ [ false, 2, 2 ], [ true, 1, 2 ] ], named["CVE-2021-23337"].map { [ it.first.ignored, places[it].uniq.size, it.map(&:package_version).uniq.size ] },
+      "two versions of lodash, ignored in one location only"
+    assert_equal [ [ [ "restricted" ], 2 ], [ [ "restricted" ], 1 ] ], named["GPL-3.0-only"].map { [ it.map(&:title).uniq, it.size ] }
+    assert_equal [ [ "Dockerfile" ] ], named["DS-0002"].map { it.map(&:target).uniq }
+    assert_equal [ [ commit.id, nil ], [ nil, plain.id ] ].sort_by(&:to_s), places[named["DS-0002"].first]
+
+    order = groups.map { |group| [ group.first.ignored ? 1 : 0, group.any?(&:kev) ? 0 : 1, Finding::SEVERITIES.index(group.first.severity), group.any?(&:fixed_version) ? 0 : 1 ] }
+    assert_equal order.sort, order
+    assert_equal risk.counts.values_at("CRITICAL", "HIGH").sum, groups.flatten.count { !it.ignored }, "every location stays"
+  end
 end
 
 class NextStateRiskTest < ActiveSupport::TestCase
@@ -96,7 +122,7 @@ class NextStateRiskTest < ActiveSupport::TestCase
     assert_equal expected, risk.by_kind
     assert_equal source.fixable + 2 * image.fixable, risk.fixable
     assert_equal source.ignored, risk.ignored
-    assert_equal [ commit.id ], risk.heavy_findings.where(identifier: "CVE-2021-44228").map(&:commit_id)
+    assert_equal [ commit.id ], risk.heavy_findings.flatten.select { it.identifier == "CVE-2021-44228" }.map(&:commit_id)
   end
 
   # CONTEXT.md: Ignore Rule. Ignored findings do not count, so a package ignored in the source but not in the image
@@ -114,7 +140,7 @@ class NextStateRiskTest < ActiveSupport::TestCase
     assert_equal Risk.new([], [ image ]).by_kind, risk.by_kind
     assert_equal Risk.new([ commit ]).ignored, risk.ignored
     assert_equal [ [ commit.id, nil, true ], [ nil, image.id, false ] ],
-      risk.heavy_findings.where(identifier: "CVE-2021-23337").map { [ it.commit_id, it.image_version_id, it.ignored ] }.uniq.sort_by { it.first.to_i }.reverse
+      risk.heavy_findings.flatten.select { it.identifier == "CVE-2021-23337" }.map { [ it.commit_id, it.image_version_id, it.ignored ] }.uniq.sort_by { it.first.to_i }.reverse
   end
 end
 
@@ -138,7 +164,7 @@ class RunningStateRiskTest < ActiveSupport::TestCase
     assert_equal [ [ running_commit ], [ running ] ], [ risk.commits, risk.image_versions ]
     assert_equal Risk.new([ running_commit ], [ running ]).by_kind, risk.by_kind
     assert_equal products(:shop).environments.map(&:risk).first.by_kind, risk.by_kind, "test and production run the same image version"
-    assert_equal [ running_commit.id ], risk.heavy_findings.where(identifier: "CVE-2021-44228").map(&:commit_id)
+    assert_equal [ running_commit.id ], risk.heavy_findings.flatten.select { it.identifier == "CVE-2021-44228" }.map(&:commit_id)
   end
 
   # ADR 0014: third-party image versions count for the product of their environment, those in environments without a

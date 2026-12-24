@@ -14,6 +14,23 @@ module CommitsHelper
     end
   end
 
+  # Where findings of a Risk occur, each Commit and Image Version linked once, by name (Risk#heavy_findings): "Image Version
+  # web@4f2a91c8e0b1", "2 Image Versions: web@4f2a91c8e0b1, worker@51b6726f9e30; Commit c7d1e05a9b21 in web".
+  def finding_places(findings, commits:, image_versions:)
+    versions = findings.filter_map { image_versions.fetch(it.image_version_id) if it.image_version_id }.uniq.sort_by { [ it.image.name, it.digest ] }
+    sources = findings.filter_map { commits.fetch(it.commit_id) if it.commit_id }.uniq.sort_by { [ it.repo.name, it.sha ] }
+    places = [
+      [ versions, "Image Version", ->(version) { link_to image_version_label(version), version } ],
+      [ sources, "Commit", ->(commit) { link_to(short_sha(commit), commit, class: "mono") + " in " + tag.span(commit.repo.name, class: "mono") } ]
+    ]
+    safe_join(places.filter_map do |records, name, label|
+      next if records.empty?
+
+      links = safe_join(records.map(&label), ", ")
+      records.one? ? safe_join([ name, links ], " ") : safe_join([ "#{records.size} #{name.pluralize}: ", links ])
+    end, "; ")
+  end
+
   # What a commit or an image version is missing, and an evaluation that has not run yet (ADR 0013).
   def upload_gaps(record)
     safe_join([ *record.gaps.map { gap(gap_label(it)) }, (pending if record.evaluation_pending?) ].compact, " ")

@@ -65,10 +65,22 @@ class Risk
     @ignored ||= located.where(ignored: true).count
   end
 
-  # The CRITICAL and HIGH findings, ignored ones included and last, each with the id of its commit (commit_id) or
-  # image version (image_version_id).
+  # The CRITICAL and HIGH findings, ignored ones included, in groups for the product and environment pages: a
+  # vulnerability per identifier, a license per name and category, a misconfiguration or secret per path and line, each
+  # group of one severity and one ignore rule, with a finding per location (commit_id or image_version_id). Known
+  # exploited first, then CRITICAL, then fixable, ignored groups last; counts stay per location (ADR 0014).
   def heavy_findings
-    located.where(severity: %w[CRITICAL HIGH]).ordered
+    groups = located.where(severity: %w[CRITICAL HIGH]).ordered.group_by do |finding|
+      place = case finding.kind
+      when "vulnerability" then nil
+      when "license" then finding.title
+      else [ finding.target, finding.start_line ]
+      end
+      [ finding.kind, finding.identifier, finding.severity, finding.ignored, finding.ignore_statement, place ]
+    end
+    groups.values.sort_by.with_index do |group, index|
+      [ group.first.ignored ? 1 : 0, group.any?(&:kev) ? 0 : 1, Finding::SEVERITIES.index(group.first.severity), group.any?(&:fixed_version) ? 0 : 1, index ]
+    end
   end
 
   def gaps

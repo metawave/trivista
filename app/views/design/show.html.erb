@@ -165,6 +165,40 @@
     <% end %>
   </section>
 
+  <section class="panel" aria-labelledby="grouped-h">
+    <header class="panel__head"><h2 id="grouped-h">CRITICAL and HIGH, grouped</h2><p>One row per CVE, license or path with its Locations: known exploited first, then CRITICAL, then fixable; ignored ones collapsed at the end</p></header>
+    <% versions = '<a href="#"><span class="mono">moviedb@e41b07c5a3d2</span></a>, <a href="#"><span class="mono">moviedb-worker@51b6726f9e30</span></a>'.html_safe %>
+    <% commit = '<a href="#" class="mono">a3f9c12e0b44</a> in <span class="mono">moviedb</span>'.html_safe %>
+    <% [ [ nil, [
+           [ "HIGH", "CVE-2026-11873", true, "vulnerability", [ [ "libssl3 3.0.11-1~deb12u2", "debian" ], [ "openssl 3.0.11-1~deb12u2", "debian" ] ], "3.0.13-1~deb12u1", safe_join([ "2 Image Versions: ", versions ]), nil ],
+           [ "CRITICAL", "CVE-2026-0412", false, "vulnerability", [ [ "actionpack 8.0.2", "Gemfile.lock" ] ], "8.0.2.1", safe_join([ "Commit ", commit ]), nil ],
+           [ "HIGH", "CVE-2026-21402", false, "vulnerability", [ [ "rack 2.2.3", "Gemfile.lock" ] ], "2.2.14", safe_join([ "2 Image Versions: ", versions, "; Commit ", commit ]), nil ],
+           [ "HIGH", "GPL-3.0-only", false, "license", %w[gpl-lib readline-wrapper ghostscript-js], nil, safe_join([ "Commit ", commit ]), nil ],
+           [ "HIGH", "DS-0002", false, "misconfiguration", [ [ "Dockerfile", nil ] ], nil, safe_join([ "Commit ", commit ]), nil ] ] ],
+         [ "1 ignored Finding with its Ignore Rule", [
+           [ "HIGH", "CVE-2026-26044", false, "vulnerability", [ [ "libldap-2.5-0 2.5.13+dfsg-5", "debian" ] ], nil, safe_join([ "2 Image Versions: ", versions ]), "LDAP is not used; the library comes with the base image" ] ] ] ].each do |summary, groups| %>
+      <% if summary %><details class="disclosure"><summary><%= summary %></summary><% end %>
+      <%= stacked_table "Finding", "Type", "Package or path", "Location" do %>
+        <% groups.each do |severity, identifier, kev, kind, packages, fixed, places, ignore_rule| %>
+          <%= table_row class: ("is-ignored" if ignore_rule) do %>
+            <%= table_cell tag.div(severity_pill(severity) + link_to(identifier, "#", class: "mono") + (kev ? kev_mark : ""), class: "line") %>
+            <%= table_cell kind, class: "small" %>
+            <%= table_cell class: "wrap" do %>
+              <% if kind == "license" %>
+                <details class="disclosure"><summary>restricted · <%= packages.size %> Packages</summary><ul><% packages.each do |package| %><li><span class="mono"><%= package %></span> <span class="small muted">package-lock.json</span> · Commit <%= commit %></li><% end %></ul></details>
+              <% else %>
+                <% packages.each do |package, target| %><div><span class="mono"><%= package %></span> <span class="small muted"><%= target %></span></div><% end %>
+              <% end %>
+              <% if ignore_rule %><div class="small">Ignore Rule: <%= ignore_rule %></div><% elsif fixed %><div class="small muted">fixed in <span class="mono"><%= fixed %></span></div><% end %>
+            <% end %>
+            <%= table_cell places, label: "Location", class: "small wrap" %>
+          <% end %>
+        <% end %>
+      <% end %>
+      <% if summary %></details><% end %>
+    <% end %>
+  </section>
+
   <section class="panel" aria-labelledby="images-h">
     <header class="panel__head"><h2 id="images-h">Images</h2><p>Image Version as name and digest start, the full reference in its title; the base OS with its change</p></header>
     <% severities = severities_shown %>

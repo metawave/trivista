@@ -243,6 +243,33 @@ class ProductsTest < ActionDispatch::IntegrationTest
     assert_select "td[data-label=Location]", text: /Commit aaaaaaaaaaaa in web/
   end
 
+  # docs/design-system.md, Tables: one row per CVE, license or path with every Location linked, known exploited first;
+  # ignored ones collapsed at the end. The counts stay per Location.
+  test "the CRITICAL and HIGH panel groups per CVE, license and path, with its locations" do
+    KnownExploitedVulnerability.create!(cve_id: "CVE-2021-44228")
+    commit = upload(sha("a"), scan: "scan.json")
+    web = upload_image(digest("a"), commit: sha("b"), sbom: "sbom.cdx.json")
+    worker = upload_image(digest("b"), image: "registry.example.com/shop/worker", commit: sha("b"), sbom: "sbom.cdx.json", ignore: "trivyignore.yaml")
+    Evaluation.find_each(&:evaluate!)
+    sign_in_as users(:dave)
+
+    get product_path(products(:shop))
+
+    panel = "section[aria-labelledby=findings-h]"
+    assert_select "#{panel} > .scroll tbody tr", products(:shop).risk.heavy_findings.count { !it.first.ignored }
+    assert_select "#{panel} > .scroll tbody tr:first-child", text: /CVE-2021-44228\s*KEV.*log4j-core 2.14.1.*2 Image Versions: web@aaaaaaaaaaaa, worker@bbbbbbbbbbbb; Commit aaaaaaaaaaaa in web/m do
+      [ image_version_path(web), image_version_path(worker), commit_path(commit) ].each { assert_select "a[href=?]", it }
+    end
+    assert_select "#{panel} > .scroll tr", text: /CVE-2021-23337/, count: 1
+    assert_select "#{panel} > .scroll tr", text: /GPL-3.0-only/ do
+      assert_select "details.disclosure summary", text: "restricted · 1 Package"
+      assert_select "details.disclosure li", text: /gpl-lib package-lock.json · Image Version web@aaaaaaaaaaaa; Commit aaaaaaaaaaaa in web/
+    end
+    assert_select "#{panel} > details.disclosure > summary", text: "3 ignored Findings with their Ignore Rule"
+    assert_select "#{panel} > details.disclosure tr.is-ignored", text: /CVE-2021-23337.*Ignore Rule: lodash templates are not used.*Image Version worker@bbbbbbbbbbbb/m
+    assert_select "#{panel} > details.disclosure tr.is-ignored", text: /GPL-3.0-only/
+  end
+
   test "the product page lists its images with the image version in the next state and its base OS" do
     upload(sha("a"), scan: "scan.json")
     upload_image(digest("a"), commit: sha("a"), scan: "scan-image.json")
