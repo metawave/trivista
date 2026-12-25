@@ -118,6 +118,24 @@ class ProductsTest < ActionDispatch::IntegrationTest
     assert_select "section[aria-labelledby=entered-h]", 0
   end
 
+  test "the overview renders after an image that alarmed yesterday is deleted tonight" do
+    travel_to(30.days.ago) { upload_image(digest("a"), image: "docker.io/library/redis") }
+    gone = Image.find_by!(name: "docker.io/library/redis")
+    travel_to(1.day.ago) do
+      products(:shop).alarmed_findings.create!(place: gone, kind: "vulnerability", identifier: "CVE-2021-44228", target: "app", severity: "CRITICAL", reason: "critical", entered_on: Date.current)
+    end
+    sign_in_as users(:dave)
+    get root_path
+    assert_select "section[aria-labelledby=entered-h] tr", text: /CVE-2021-44228.*Image docker.io\/library\/redis/m
+
+    ImageVersion.delete_expired
+
+    assert_not Image.exists?(gone.id)
+    get root_path
+    assert_response :success
+    assert_select "section[aria-labelledby=entered-h]", 0
+  end
+
   test "a hidden product answers not found" do
     sign_in_as(users(:bob))
 

@@ -21,4 +21,12 @@ class Image < ApplicationRecord
   def self.name_of(reference)
     REFERENCE.match(reference)&.[](:name)
   end
+
+  # Deletes those of these images that have no image version left, with the records of what alarmed for them: a
+  # deleted image never comes back under its id (ADR 0015).
+  def self.delete_without_versions(images)
+    ids = images.where.missing(:versions).ids
+    AlarmedFinding.where(place_type: "Image", place_id: ids).delete_all
+    where(id: ids).delete_all
+  end
 end

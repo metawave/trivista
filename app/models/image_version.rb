@@ -88,11 +88,11 @@ class ImageVersion < ApplicationRecord
         end
         break if deleted.zero?
       end
-      product.with_lock { product.images.where.missing(:versions).delete_all }
+      product.with_lock { Image.delete_without_versions(product.images) }
     end
     Owner.find_each do |owner|
       loop { break if owner.with_lock { owner.expired_image_versions.limit(BATCH_SIZE).delete_all }.zero? }
-      owner.with_lock { owner.images_without_product.where.missing(:versions).delete_all }
+      owner.with_lock { Image.delete_without_versions(owner.images_without_product) }
     end
   end
 
