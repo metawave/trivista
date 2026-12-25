@@ -536,4 +536,19 @@ class ProductRunningStateTest < ActionDispatch::IntegrationTest
     assert_select ".fact a[href='#gaps']", text: "1 gap"
     assert_select ".verdict__sub", text: /gap/, count: 0, message: "the running state itself is complete"
   end
+
+  # An image upload can name a commit before CI uploads it; that commit has no branch and no upload time yet.
+  test "the overview renders when a running image's commit has not been uploaded by CI yet" do
+    version = upload_image(digest("a"), commit: sha("b"))
+    report("shop-prod", [ [ "registry.example.com/shop/web", digest("a") ] ], product: "shop")
+    sign_in_as users(:dave)
+
+    assert_nil version.commit.branch
+    assert_nil version.commit.uploaded_at
+
+    get root_path
+
+    assert_response :success
+    assert_equal version.uploaded_at, products(:shop).overview.uploaded_at
+  end
 end
