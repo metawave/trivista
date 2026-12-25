@@ -227,6 +227,39 @@ class DataLifetimeTest < ActiveSupport::TestCase
     assert_equal 1, System.find_by!(name: "k3s").daily_counts.count
   end
 
+  # A rule that guards data: the records of what alarmed for an image go with it, so the Overview and alarm mails
+  # never meet one whose image is gone (#96).
+  test "an image that alarmed yesterday and is deleted tonight takes its alarmed findings with it" do
+    travel_to(30.days.ago) do
+      upload_image(digest("a"), image: "docker.io/library/nginx")
+      upload_image(digest("b"), image: "docker.io/library/redis", product: nil)
+    end
+    kept = upload_image(digest("c"), image: "docker.io/library/nginx")
+    gone = Image.where(name: "docker.io/library/redis").sole
+    travel_to(1.day.ago) do
+      [ gone, kept.image ].each do |image|
+        products(:shop).alarmed_findings.create!(place: image, kind: "vulnerability", identifier: "CVE-2021-44228", target: "app", severity: "CRITICAL", reason: "critical", entered_on: Date.current)
+      end
+    end
+
+    ImageVersion.delete_expired
+
+    assert_not Image.exists?(gone.id)
+    assert_equal [ kept.image ], AlarmedFinding.all.map(&:place)
+  end
+
+  test "a third-party image without a product that is deleted takes its alarmed findings with it" do
+    travel_to(30.days.ago) { upload_image(digest("a"), image: "docker.io/library/redis", product: nil) }
+    gone = Image.sole
+    report("shared")
+    System.find_by!(name: "k3s").alarmed_findings.create!(place: gone, kind: "vulnerability", identifier: "CVE-2021-44228", target: "app", severity: "CRITICAL", reason: "critical", entered_on: Date.yesterday)
+
+    ImageVersion.delete_expired
+
+    assert_not Image.exists?(gone.id)
+    assert_empty AlarmedFinding.all
+  end
+
   test "evaluations, inventories and scans that nothing uses go" do
     upload(sha("a"))
     upload(sha("b"), branch: "feature", ignore: "trivyignore.yaml")

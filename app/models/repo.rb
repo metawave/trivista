@@ -10,7 +10,8 @@ class Repo < ApplicationRecord
   # the images left without one, which the product page could not show.
   before_destroy do
     ImageVersion.where(commit: commits).delete_all
-    product.images.where.missing(:versions).delete_all
+    AlarmedFinding.where(place: self).delete_all
+    Image.delete_without_versions(product.images)
   end
 
   validates :name, presence: true
