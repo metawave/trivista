@@ -5,6 +5,11 @@
       "description": "One pull request for trivy in the image and mise, so tests and production evaluate with the same version",
       "matchDepNames": ["docker.io/aquasec/trivy", "aquasec/trivy", "trivy"],
       "groupName": "trivy"
+    },
+    {
+      "description": "One pull request for ruby in the image and mise, so the image and the local and CI toolchain stay on the same version",
+      "matchDepNames": ["ruby"],
+      "groupName": "ruby"
     }
   ]
 }

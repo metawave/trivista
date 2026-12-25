@@ -1,7 +1,7 @@
 # A container image of a product, identified by its name including the registry, without tag and digest; built from
 # a repo of the product or a third-party image (CONTEXT.md: Image). `app` and `registry.example.com/app` are two
-# images (ADR 0012). A third-party image that a reporter uploads without a product belongs to the owner of its service
-# account instead (ADR 0014).
+# images (ADR 0012). A third-party image that a reporter uploads without a product belongs to the owner of its upload
+# token instead (ADR 0014).
 class Image < ApplicationRecord
   # The name part of an image reference, as in Docker's distribution/reference grammar: an optional registry with
   # port, then path components of lower-case letters and digits with separators.
