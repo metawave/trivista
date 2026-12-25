@@ -3,7 +3,7 @@
 class SystemsController < ApplicationController
   def index
     @systems = System.visible_to(Current.user).includes(:environments, owner: :user).order(:name, :id)
-    # ponytail: a few queries per system; cache per evaluation with the daily counts (slice 5b).
+    # ponytail: a few queries per system; cache per evaluation with the daily counts.
     @risks = @systems.to_h { [ it, it.risk ] }
   end
 
