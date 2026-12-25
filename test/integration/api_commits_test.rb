@@ -79,6 +79,23 @@ class ApiCommitsTest < ActionDispatch::IntegrationTest
     assert_equal 0, Commit.count
   end
 
+  test "files that are a list or an object are bad requests" do
+    [ { sbom: [ "{}" ] }, { scan: { a: 1 } }, { sbom: file("sbom.cdx.json"), ignore: [ "x" ] } ].each do |files|
+      assert_no_difference "Commit.count" do
+        post api_commits_path, params: fields(**files), headers: token
+      end
+      assert_response :bad_request
+      assert response.parsed_body["error"]
+    end
+
+    post api_commits_path, params: fields(sbom: { a: 1 }).to_json, headers: token.merge("Content-Type" => "application/json")
+    assert_response :bad_request
+    assert response.parsed_body["error"]
+
+    post api_commits_path, params: fields(sbom: file_fixture("trivy/sbom.cdx.json").read, scan: file_fixture("trivy/scan.json").read), headers: token
+    assert_response :created, "files sent as text parts still work"
+  end
+
   # ADR 0021: no copy of the files in the log, also when curl sends them as text parts.
   test "the files stay out of the request log" do
     filter = ActiveSupport::ParameterFilter.new(Rails.application.config.filter_parameters)

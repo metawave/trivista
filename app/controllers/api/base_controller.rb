@@ -35,6 +35,11 @@ class Api::BaseController < ActionController::API
 
     # Files come as file parts (`-F sbom=@sbom.cdx.json`); a text part is read as the file's content.
     def file_param(name)
-      params[name].then { it.respond_to?(:read) ? it.read : it.presence }
+      value = params[name]
+      return value.read if value.respond_to?(:read)
+      # A list or an object is no file content and fails instead of reaching the parser (AGENTS.md: failures surface).
+      raise ActionController::BadRequest, "#{name} must be a file or text" unless value.nil? || value.is_a?(String)
+
+      value.presence
     end
 end
