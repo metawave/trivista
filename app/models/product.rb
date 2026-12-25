@@ -43,7 +43,7 @@ class Product < ApplicationRecord
     upcoming = environments.any? ? next_state_risk : running
     Overview.new(counts: running.counts, partial: running.partial?, vulnerabilities_partial: running.partial?("vulnerability"), kev: running.kev,
       fixable: running.fixable, gaps: (running.gaps | upcoming.gaps).size, pending: running.pending.any?,
-      uploaded_at: (running.commits + running.image_versions).map(&:uploaded_at).max, next_deploy: (running.changes_to(upcoming) if environments.any?),
+      uploaded_at: (running.commits + running.image_versions).filter_map(&:uploaded_at).max, next_deploy: (running.changes_to(upcoming) if environments.any?),
       next_partial: running.partial? || upcoming.partial?)
   end
 
