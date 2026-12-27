@@ -22,4 +22,4 @@ done
 trivy image --quiet --download-db-only
 
 cd "$root"
-SE_AVOID_STATS=true exec bin/rails test test/system/readme_screenshots_test.rb "$@"
+SE_AVOID_STATS=true bin/rails test test/system/readme_screenshots_test.rb "$@"
