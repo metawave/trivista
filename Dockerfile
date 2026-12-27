@@ -9,7 +9,7 @@
 
 # Keep in sync with mise.toml: Renovate bumps both in one PR
 # renovate: datasource=ruby-version depName=ruby
-ARG RUBY_VERSION=4.0.10
+ARG RUBY_VERSION=4.1.0
 
 # Trivy for the evaluation (ADR 0013); keep in sync with mise.toml, Renovate bumps both in one PR
 FROM docker.io/aquasec/trivy:0.77.0@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36 AS trivy
