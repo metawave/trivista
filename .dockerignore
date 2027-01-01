@@ -36,8 +36,9 @@
 
 # Ignore development files
 /.devcontainer
-# Scripts, tests and documentation are not needed at runtime
+# Scripts, tests and documentation are not needed at runtime, the reporter has its own image (ADR 0022)
 /script/
+/reporter/
 /test/
 /docs/
 

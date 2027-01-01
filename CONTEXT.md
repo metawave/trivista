@@ -37,7 +37,7 @@ _Avoid_: Tag, Release
 ### Images and runtime
 
 **Image**:
-A container image, identified by its name including the registry, without tag and digest; either built from a **Repo** of the **Product** or a **Third-party Image**.
+A container image, identified by its name including the registry, without tag and digest, or by its local name if it was built on a Docker host and never pushed; either built from a **Repo** of the **Product** or a **Third-party Image**.
 _Avoid_: Container, Artifact
 
 **Inactive Image**:
@@ -65,7 +65,7 @@ The list of **Image Versions** running in an **Environment** at one point in tim
 _Avoid_: Runtime report, Snapshot, Deployment report, Inventory
 
 **Reporter**:
-Whatever sends **Environment Reports** with an **Upload Token**: a job in the **System**, a script on the host or a deploy step in CI. The **Systems** it reports belong to the **Owner** of the token.
+Whatever sends **Environment Reports** with an **Upload Token**: a job in the **System**, a script on the host or a deploy step in CI; Trivista ships one for Kubernetes clusters and Docker hosts. The **Systems** it reports belong to the **Owner** of the token.
 _Avoid_: Agent, Collector
 
 **Running State**:

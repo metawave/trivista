@@ -1,0 +1,39 @@
+{
+  "kind": "PodList",
+  "apiVersion": "v1",
+  "items": [
+    {
+      "metadata": { "name": "shop-web-5d8f7c9b6-x2x4q", "namespace": "shop" },
+      "status": {
+        "phase": "Running",
+        "initContainerStatuses": [
+          { "name": "wait-for-redis", "image": "docker.io/library/redis:7", "imageID": "docker.io/library/redis@sha256:1111111111111111111111111111111111111111111111111111111111111111" }
+        ],
+        "containerStatuses": [
+          { "name": "web", "image": "registry.example/acme/shop:1.4", "imageID": "registry.example/acme/shop@sha256:2222222222222222222222222222222222222222222222222222222222222222" },
+          { "name": "cache", "image": "docker.io/library/redis:7", "imageID": "docker.io/library/redis@sha256:1111111111111111111111111111111111111111111111111111111111111111" }
+        ]
+      }
+    },
+    {
+      "metadata": { "name": "redis-0", "namespace": "redis" },
+      "status": {
+        "phase": "Running",
+        "containerStatuses": [
+          { "name": "redis", "image": "docker.io/library/redis:7", "imageID": "docker.io/library/redis@sha256:1111111111111111111111111111111111111111111111111111111111111111" },
+          { "name": "exporter", "image": "exporter:local", "imageID": "sha256:3333333333333333333333333333333333333333333333333333333333333333" }
+        ]
+      }
+    },
+    {
+      "metadata": { "name": "shop-web-7c6b5d4f8-k9p2z", "namespace": "shop-test" },
+      "status": {
+        "phase": "Running",
+        "containerStatuses": [
+          { "name": "cache", "image": "mirror.example/library/redis:7", "imageID": "mirror.example/library/redis@sha256:1111111111111111111111111111111111111111111111111111111111111111" },
+          { "name": "cache-upstream", "image": "docker.io/library/redis:7", "imageID": "docker.io/library/redis@sha256:1111111111111111111111111111111111111111111111111111111111111111" }
+        ]
+      }
+    }
+  ]
+}

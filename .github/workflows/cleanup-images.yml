@@ -1,5 +1,5 @@
-# Deletes old ghcr.io/metawave/trivista images: main-* tags older than 30 days beyond the newest 3, and untagged
-# versions that no kept image index references (script/cleanup_ghcr_images)
+# Deletes old ghcr.io/metawave/trivista and trivista-reporter images: main-* tags older than 30 days beyond the newest
+# 3, and untagged versions that no kept image index references (script/cleanup_ghcr_images)
 name: Cleanup images
 on:
   schedule:
@@ -18,6 +18,9 @@ permissions:
 jobs:
   cleanup:
     runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        package: [trivista, trivista-reporter]
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -27,5 +30,6 @@ jobs:
       - name: Clean up GHCR images
         env:
           GITHUB_TOKEN: ${{ github.token }}
+          PACKAGE: ${{ matrix.package }}
           DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run || 'false' }}
         run: script/cleanup_ghcr_images

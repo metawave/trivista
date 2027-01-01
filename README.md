@@ -43,7 +43,7 @@ docker run -p 8080:80 -v trivy-cache:/var/cache/trivy \
   ghcr.io/metawave/trivista:latest
 ```
 
-Then create an upload token in the account menu, add the uploads to CI and a reporter to each system (*Upload API*).
+Then create an upload token in the account menu, add the uploads to CI (*Upload API*) and run the reporter on each system (*Reporter*).
 
 ## Development
 
@@ -77,6 +77,171 @@ Trivista ships as one Docker image (`Dockerfile`, pushed by CI as `ghcr.io/metaw
 Every night at 2:00 UTC the nightly run deletes what nothing needs anymore, such as branches without a commit upload for the product's period ([ADR 0015](docs/adr/0015-data-lifetime.md)), downloads CISA's KEV catalog of known exploited CVEs from NIST's NVD API (`services.nvd.nist.gov`), then evaluates every remaining inventory again, so that a new CVE shows up without a new commit; the evaluations of uploads go first. A KEV download that fails keeps the last catalog; the log names the cause and the header its date. A deletion that fails is logged, the other deletions and the evaluations still run, and Solid Queue keeps the nightly job as failed. The evaluation runs `trivy sbom` from the image, one evaluation at a time. Trivy keeps its vulnerability database up to date itself: an evaluation downloads a new one when the cached one is due for an update, so the first evaluation after a start without a cached database and the first one after each update take longer ([ADR 0013](docs/adr/0013-inventory-and-evaluation.md)). A deployment therefore needs a writable volume at `TRIVY_CACHE_DIR`, without which every restart downloads the database again, and egress over HTTPS to the database registry and to `services.nvd.nist.gov`, through the proxy in `https_proxy` if there is one. An evaluation whose due download fails fails as a whole: the inventory keeps its previous result but shows as not evaluated until an evaluation succeeds again, and one that fails in two nightly runs in a row shows as a gap; the log names the cause.
 
 Products and Systems alarm by mail: whoever manages one sets its Alarm Address in its settings. After every evaluation, a Product or System whose Risk gains a CRITICAL Finding that is not ignored, or one in the KEV catalog, sends one mail to it, naming identifiers, severities, packages and where they occur, with a link to its page on the host of `OIDC_REDIRECT_URI`; each Finding alarms once. Environments without a Product alarm through their System. A deployment that sets Alarm Addresses needs the `SMTP_*` variables and egress to the mail server.
+
+## Reporter
+
+The reporter, the image `ghcr.io/metawave/trivista-reporter` built from [`reporter/`](reporter) ([ADR 0022](docs/adr/0022-reporter-in-the-repo.md)), sends the environment reports of one system and uploads the SBOMs and scans that Trivista's answers ask for (*Upload API*). It holds Ruby and Trivy, nothing else, and has two sources of what runs:
+
+- `kubernetes`: each namespace that runs a pod or names a product by the product label is an environment, with the images of its running pods, init and sidecar containers included. The reporter lists namespaces and pods with its service account and pulls what Trivista asks for from the registries, with the pull secrets it is given. A container whose image has no registry digest, such as one imported into containerd by hand, is skipped.
+- `docker`: each Compose project that runs a container or names a product by the product label on one of its containers is an environment; containers outside a Compose project are skipped. The reporter reads the Docker socket and scans the images on the host, without pulls. A pulled image goes by its registry digest under its full name (`redis:7` runs as `docker.io/library/redis`); one built on the host by its local name and image ID, so that its findings count too, and every build is a new image version. Either goes by the name its container was created with, among the image's names.
+
+A run sends every report first, then uploads each digest asked for once, without a product, so that it belongs to the token's owner as a third-party image; CI's images are never asked for. A volume at `TRIVY_CACHE_DIR` keeps Trivy's databases and, per running digest, the SBOM and the scan, so that a failed upload or a digest asked for again costs no scan. It also records the ignore rules each upload went with: when the ignore file changes, or one of its `expired_at` dates passes, the next run uploads again everything the reporter uploaded. The ignore file goes with every SBOM, and `trivy convert` applies it to the scan. Requests that get `429` or `5xx` are sent again up to three times; without a connection to Trivista the run stops at the first request. Each line of the log starts with `OK`, `SKIP` or `ERROR`, the last one sums the run up; the `OK` line of an environment names its product label and, where Trivista answers with another product, that one too: an assignment in Trivista overrides the label, and a label that names no product of the token's owner answers none, which Trivista shows as a gap; a run with an error exits with `1`, after the other reports and uploads.
+
+Report before Trivista's nightly run at 2:00 UTC, so that it evaluates what the reports brought, and at least daily: a report older than two days is a gap.
+
+| Variable | Default | Purpose |
+|---|---|---|
+| `TRIVISTA_URL` | required | Trivista's address, such as `https://trivista.example.com` |
+| `TRIVISTA_TOKEN` | required | An upload token; the system and the third-party images belong to its owner, and the product label finds only that owner's products |
+| `TRIVISTA_SYSTEM` | required | Name of the system |
+| `TRIVISTA_SOURCE` | required | `kubernetes` or `docker` |
+| `TRIVISTA_PRODUCT_LABEL` | `trivista.metawave.ch/product` | The label naming the product of an environment: on the namespace, or on a container of the Compose project |
+| `TRIVISTA_IGNORE_FILE` | none | A `.trivyignore.yaml` for the third-party images |
+| `TRIVISTA_DAILY_AT` | none: one run, then exit | `HH:MM` in UTC: the reporter keeps running and reports every day at that time |
+| `TRIVISTA_PULL_SECRETS` | `/etc/pull-secrets` | `kubernetes`: a directory of Docker configs (`*.json`, the `.dockerconfigjson` of a pull secret) with registry credentials |
+| `TRIVY_CACHE_DIR` | `/cache` in the image | Trivy's cache and the reporter's; mount a writable volume (uid 65534) |
+| `DOCKER_HOST` | `unix:///var/run/docker.sock` | `docker`: the Docker socket |
+
+Trivy reads its own variables, such as `TRIVY_PLATFORM` for the platform of multi-platform images in a registry, or `TRIVY_TIMEOUT`.
+
+### Kubernetes
+
+A CronJob, with a service account that may list namespaces and pods:
+
+```yaml
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: trivista-reporter
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: trivista-reporter
+rules:
+  - apiGroups: [""]
+    resources: [namespaces, pods]
+    verbs: [list]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: trivista-reporter
+subjects:
+  - kind: ServiceAccount
+    name: trivista-reporter
+    namespace: trivista-reporter
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: trivista-reporter
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: trivista-reporter-cache
+spec:
+  accessModes: [ReadWriteOnce]
+  resources:
+    requests:
+      storage: 8Gi
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: trivista-reporter
+spec:
+  schedule: "0 1 * * *"
+  timeZone: Etc/UTC
+  concurrencyPolicy: Forbid
+  jobTemplate:
+    spec:
+      # A request already tries three times, and the next night reports again
+      backoffLimit: 0
+      template:
+        spec:
+          serviceAccountName: trivista-reporter
+          restartPolicy: Never
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 65534
+            runAsGroup: 65534
+            fsGroup: 65534
+            seccompProfile:
+              type: RuntimeDefault
+          containers:
+            - name: reporter
+              image: ghcr.io/metawave/trivista-reporter:latest
+              env:
+                - { name: TRIVISTA_URL, value: https://trivista.example.com }
+                - { name: TRIVISTA_SYSTEM, value: k3s }
+                - { name: TRIVISTA_SOURCE, value: kubernetes }
+                - { name: TRIVISTA_IGNORE_FILE, value: /etc/trivista-reporter/trivyignore.yaml }
+                - { name: TRIVY_PLATFORM, value: linux/arm64 }
+                - name: TRIVISTA_TOKEN
+                  valueFrom:
+                    secretKeyRef: { name: trivista-upload, key: token }
+              # Trivy peaks at about 350 MiB for the secret scan of a large image
+              resources:
+                requests: { memory: 384Mi, cpu: 100m }
+                limits: { memory: 1Gi }
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities: { drop: [ALL] }
+              volumeMounts:
+                - { name: cache, mountPath: /cache }
+                - { name: tmp, mountPath: /tmp }
+                - { name: ignore, mountPath: /etc/trivista-reporter }
+                - { name: pull-secrets, mountPath: /etc/pull-secrets }
+          volumes:
+            - name: cache
+              persistentVolumeClaim: { claimName: trivista-reporter-cache }
+            - name: tmp
+              emptyDir: { sizeLimit: 2Gi }
+            - name: ignore
+              configMap: { name: trivista-reporter }
+            - name: pull-secrets
+              projected:
+                sources:
+                  - secret:
+                      name: registry-example
+                      items: [{ key: .dockerconfigjson, path: registry-example.json }]
+```
+
+### Docker Compose
+
+A service that keeps running and reports every night; `DOCKER_GID` is the group of the socket (`stat -c %g /var/run/docker.sock`). The socket gives root on the host, read-only or not:
+
+```yaml
+services:
+  trivista-reporter:
+    image: ghcr.io/metawave/trivista-reporter:latest
+    restart: unless-stopped
+    group_add: ["${DOCKER_GID}"]
+    environment:
+      TRIVISTA_URL: https://trivista.example.com
+      TRIVISTA_TOKEN: ${TRIVISTA_TOKEN}
+      TRIVISTA_SYSTEM: docker-host
+      TRIVISTA_SOURCE: docker
+      TRIVISTA_DAILY_AT: "01:00"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - cache:/cache
+
+volumes:
+  cache:
+```
+
+`docker compose run --rm -e TRIVISTA_DAILY_AT= trivista-reporter` runs it once at once. A Compose project names its product with the label on any of its services:
+
+```yaml
+services:
+  web:
+    image: ghcr.io/acme/shop-web:1.4
+    labels:
+      trivista.metawave.ch/product: shop
+```
 
 ## Upload API
 
@@ -138,7 +303,7 @@ A build of a Git tag sends `--form-string tag="$TAG"` instead of `branch`.
 |---|---|---|
 | `product` | with `repo` and `commit` | Name; one not known yet is created as for commits. A third-party image without it belongs to the owner of the token: so reporters upload them ([ADR 0014](docs/adr/0014-running-state-and-daily-counts.md)) |
 | `image` | yes | The image name with its registry, such as `ghcr.io/acme/shop-web`; a tag or digest in it is dropped. `redis` and `docker.io/library/redis` are two images ([ADR 0012](docs/adr/0012-rebuild-risk-per-product.md)). One not known yet is created in the product, or without one for the owner of the token |
-| `digest` | yes | `sha256:` and 64 hex digits: the digest the registry knows the pushed image by, as `docker buildx build --metadata-file` writes it (`containerimage.digest`). For a multi-platform image that is the digest of its index, which Kubernetes also reports as the `imageID` of a container |
+| `digest` | yes | `sha256:` and 64 hex digits: the digest the registry knows the pushed image by, as `docker buildx build --metadata-file` writes it (`containerimage.digest`). For a multi-platform image that is the digest of its index, which Kubernetes also reports as the `imageID` of a container. For an image built on a Docker host, which no registry knows, the reporter sends its local name as `image` and its image ID |
 | `repo`, `commit` | both or neither | The repo and the full commit hash the image was built from. Without them the image is a third-party image, such as Postgres or Redis |
 | `branch` or `tag` | one of them with `repo` and `commit`, else neither | The branch or the Git tag CI built the image from, as the name of the Git ref (`main`, `v1.4.0`) |
 | `sbom`, `scan`, `ignore` | as for commits | Written by `trivy image`; the `ignore` file is the one of the repo the image is built from |
@@ -154,6 +319,8 @@ What an image upload does:
 - Of each image, the image version uploaded last of those built from a default branch or a Git tag belongs to the product's next state, also when the default branch has moved on without a new image. One built from another branch shows on its commit's page only. Third-party images count once an environment runs them.
 
 ### Environment reports
+
+The reporter (*Reporter*) does this for Kubernetes clusters and Docker hosts; by hand, for one namespace:
 
 ```sh
 kubectl get pods --namespace shop-prod --field-selector status.phase=Running --output json \
@@ -181,7 +348,7 @@ done
 | `system` | yes | Name of the system, such as a cluster or a Docker host; one not known yet is created in the namespace of the token's owner, at first visible to the owner user or group as a new product is ([ADR 0019](docs/adr/0019-owner-and-visibility.md)) |
 | `environment` | yes | Name of the environment within the system, such as a namespace or a Compose project; one not known yet is created in the system |
 | `product` | no | The product the environment belongs to; only an existing product of the token's owner counts, and an assignment in Trivista, to a product or to the system alone, overrides it, also in all later reports ([ADR 0014](docs/adr/0014-running-state-and-daily-counts.md)) |
-| `images` | yes, can be empty | The image versions running in the environment, init and sidecar containers included, each as `{"image": …, "digest": …}`: the image name with its registry, a tag or digest in it dropped, and the `sha256:` digest Kubernetes reports as the `imageID` of a container, for a multi-platform image the digest of its index. The same digest twice counts once |
+| `images` | yes, can be empty | The image versions running in the environment, init and sidecar containers included, each as `{"image": …, "digest": …}`: the image name with its registry, a tag or digest in it dropped, and the `sha256:` digest Kubernetes reports as the `imageID` of a container, for a multi-platform image the digest of its index. An image built on a Docker host, which no registry knows, goes by its local name and image ID. The same digest twice counts once |
 
 The answer is `201` for a new environment and `200` for one reported before:
 

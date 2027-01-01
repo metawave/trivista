@@ -1,0 +1,11 @@
+{
+  "kind": "NamespaceList",
+  "apiVersion": "v1",
+  "items": [
+    { "metadata": { "name": "idle", "labels": { "kubernetes.io/metadata.name": "idle", "trivista.example/product": "idle" } } },
+    { "metadata": { "name": "kube-public", "labels": { "kubernetes.io/metadata.name": "kube-public" } } },
+    { "metadata": { "name": "redis", "labels": { "kubernetes.io/metadata.name": "redis" } } },
+    { "metadata": { "name": "shop", "labels": { "kubernetes.io/metadata.name": "shop", "trivista.example/product": "shop" } } },
+    { "metadata": { "name": "shop-test", "labels": { "kubernetes.io/metadata.name": "shop-test", "trivista.example/product": "shop" } } }
+  ]
+}

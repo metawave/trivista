@@ -47,6 +47,7 @@ Status: **Rails** (a default or generator output, unchanged), **App** (code of T
 | Cryptography | V11.3.1, V11.3.2, V11.4.1, V11.5.1 | Rails, Accepted | Keys derived from `SECRET_KEY_BASE` with PBKDF2-SHA256; the Rails session cookie encrypted with AES-256-GCM; random values from `SecureRandom`. Signed cookies use HMAC-SHA1, Rails' default: accepted |
 | Container | V13.4.1, V13.4.2, V13.4.5 | App, Deployment | `.dockerignore` keeps `.git` and local secrets out of the image; the app runs as uid 1000 on a read-only root filesystem without capabilities, with seccomp `RuntimeDefault` and no service account token. Only `/up` is open without sign-in |
 | TLS and network | V4.1.2, V12.1.1, V12.2.1, V12.2.2 | Deployment, Accepted | Traefik terminates TLS with a Let's Encrypt certificate and routes Trivista only on `websecure`; Rails assumes TLS behind it (`assume_ssl`). The cluster's HTTP entrypoint redirects every host to HTTPS, the upload API included: accepted |
+| Reporter | V13.3.2, V13.4.5, V15.1.3 | App, Deployment | ADR 0022: Ruby's standard library and a pinned Trivy, no gems. The token goes only in the `Authorization` header; Trivy runs with an argument list, no shell, in an empty temporary directory that holds the pull secrets only while it runs. In Kubernetes it lists namespaces and pods, nothing else, as uid 65534 on a read-only root filesystem; on a Docker host it reads the socket, see [Accepted risks](#accepted-risks) |
 | Logging | V16 | Out of target | Rails logs each request with its id, path, client IP and filtered parameters to stdout; the cluster keeps logs 21 days |
 
 ## Sessions
@@ -99,6 +100,7 @@ An SBOM takes about 1.3 to 2 KB per component, so 20 MB holds some 10,000 compon
 | V16.2.5 | The authorization code of a sign-in appears in the request log | It is used once, at once, and is bound to PKCE and the client secret |
 | V13.3.2 | `trivy` runs with the app's environment, database URL and secrets included | A process of the same user could read them anyway; `trivy` is pinned by digest and reads only the projection |
 | V15.3.2 | OIDC discovery follows redirects | The issuer is fixed by configuration and served over verified TLS |
+| V13.3.2 | The reporter on a Docker host holds the Docker socket, which gives root on the host, read-only or not | It lists containers and images and lets Trivy read the images there, without pulls or registry credentials; the host runs Traefik with the same socket, and its operator runs Trivista too |
 | V9.2.1 | The ID token's `nbf` is not checked | `openid_connect` checks expiry but not `nbf`; Pocket ID does not set it, and the token is redeemed seconds after it was issued |
 
 ## Keys and secrets
@@ -106,7 +108,7 @@ An SBOM takes about 1.3 to 2 KB per component, so 20 MB holds some 10,000 compon
 | Secret | Used for | Kept as | Rotation |
 |---|---|---|---|
 | `SECRET_KEY_BASE` | Signing the session id cookie, encrypting the Rails session cookie (OmniAuth `state` and `nonce`, flash) | Deployment secret | On suspicion; rotating signs everyone out, upload tokens keep working (ADR 0020) |
-| Upload tokens (`trv_…`) | Uploads and environment reports | SHA-256 digest in the database, plain text in the uploader's CI | Mandatory expiry at most `UPLOAD_TOKEN_MAX_LIFETIME_DAYS`; create a new one, swap it, revoke the old one |
+| Upload tokens (`trv_…`) | Uploads and environment reports | SHA-256 digest in the database, plain text in the uploader's CI or the reporter's deployment secret | Mandatory expiry at most `UPLOAD_TOKEN_MAX_LIFETIME_DAYS`; create a new one, swap it, revoke the old one |
 | `OIDC_CLIENT_SECRET` | Redeeming the authorization code at the identity provider | Deployment secret, identity provider | In Pocket ID, then in the deployment |
 | Database password | PostgreSQL | In `DATABASE_URL`, deployment secret | With the database role |
 | `SMTP_PASSWORD` | SMTP AUTH after STARTTLS | Deployment secret, mail server | At the mail server, then in the deployment |
