@@ -180,8 +180,10 @@ module TrivistaReporter
       run "convert", "--format", "json", "--show-suppressed", "--ignorefile", ignore_file, "--output", output, report
     end
 
+    # Under TMPDIR, named: Dir.tmpdir passes over a directory that is world-writable without the sticky bit, as a disk
+    # emptyDir in Kubernetes is, and only the reporter writes there.
     def run(*arguments)
-      Dir.mktmpdir("trivista-reporter") do |directory|
+      Dir.mktmpdir("trivista-reporter", ENV.fetch("TMPDIR", "/tmp")) do |directory|
         environment = {}
         if @auths.any?
           environment["DOCKER_CONFIG"] = File.join(directory, "docker")
