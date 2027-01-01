@@ -7,11 +7,11 @@ require "set"
 require "time"
 require "uri"
 
-# Deletes old ghcr.io/metawave/trivista versions: main-* tags older than 30 days beyond the newest 3,
-# and untagged versions that no kept image index references. See .github/workflows/cleanup-images.yml.
+# Deletes old versions of ghcr.io/metawave/$PACKAGE (trivista or trivista-reporter): main-* tags older than 30 days
+# beyond the newest 3, and untagged versions that no kept image index references. See .github/workflows/cleanup-images.yml.
 class GhcrImageCleanup
   OWNER = "metawave"
-  PACKAGE = "trivista"
+  PACKAGE = ENV.fetch("PACKAGE", "trivista")
   KEEP_RECENT = 3
   MAX_AGE = 30 * 24 * 60 * 60
   UNTAGGED_GRACE = 24 * 60 * 60
