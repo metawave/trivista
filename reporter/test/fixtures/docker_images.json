@@ -2,7 +2,8 @@
   { "Id": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "RepoTags": ["registry.example/acme/shop:1.4"], "RepoDigests": ["registry.example/acme/shop@sha256:2222222222222222222222222222222222222222222222222222222222222222"] },
   { "Id": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "RepoTags": ["redis:7", "mirror.example/library/redis:7"],
     "RepoDigests": ["redis@sha256:1111111111111111111111111111111111111111111111111111111111111111", "mirror.example/library/redis@sha256:1111111111111111111111111111111111111111111111111111111111111111"] },
-  { "Id": "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc", "RepoTags": ["tools-builder:latest"], "RepoDigests": [] },
+  { "Id": "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc", "RepoTags": ["zeta/tools:dev", "tools-builder:latest", "acme/tools:dev"], "RepoDigests": [] },
+  { "Id": "sha256:ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff", "RepoTags": ["zeta/pinned:1", "acme/pinned:1"], "RepoDigests": [] },
   { "Id": "sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd", "RepoTags": ["<none>:<none>"], "RepoDigests": [] },
   { "Id": "sha256:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee", "RepoTags": ["registry.example/acme/idle:2.0"], "RepoDigests": ["registry.example/acme/idle@sha256:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"] }
 ]

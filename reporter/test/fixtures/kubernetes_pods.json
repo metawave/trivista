@@ -30,7 +30,8 @@
       "status": {
         "phase": "Running",
         "containerStatuses": [
-          { "name": "cache", "image": "mirror.example/library/redis:7", "imageID": "mirror.example/library/redis@sha256:1111111111111111111111111111111111111111111111111111111111111111" }
+          { "name": "cache", "image": "mirror.example/library/redis:7", "imageID": "mirror.example/library/redis@sha256:1111111111111111111111111111111111111111111111111111111111111111" },
+          { "name": "cache-upstream", "image": "docker.io/library/redis:7", "imageID": "docker.io/library/redis@sha256:1111111111111111111111111111111111111111111111111111111111111111" }
         ]
       }
     }

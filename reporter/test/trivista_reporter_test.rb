@@ -29,11 +29,12 @@ class KubernetesTest < Minitest::Test
 
     assert_equal %w[idle redis shop shop-test], environments.keys
     assert_equal TrivistaReporter::Environment.new("idle", []), environments["idle"]
-    # Init containers count, a digest counts once.
+    # Init containers count, a name and digest count once.
     assert_equal TrivistaReporter::Environment.new("shop", [ image("docker.io/library/redis", REDIS), image("registry.example/acme/shop", SHOP) ]),
       environments["shop"]
     assert_equal TrivistaReporter::Environment.new(nil, [ image("docker.io/library/redis", REDIS) ]), environments["redis"]
-    assert_equal [ image("mirror.example/library/redis", REDIS) ], environments["shop-test"].images
+    # The same digest under another name is another image: the reporter pulls it under either.
+    assert_equal [ image("mirror.example/library/redis", REDIS), image("docker.io/library/redis", REDIS) ], environments["shop-test"].images
     assert_match "SKIP  redis/redis-0: exporter:local runs without a registry digest", log.string
   end
 end
@@ -61,11 +62,14 @@ class DockerTest < Minitest::Test
   end
 
   def test_pulled_images_go_by_their_registry_digest_under_the_name_they_run_as
-    assert_equal [ image("mirror.example/library/redis", REDIS) ], @environments["mirror"].images
+    # Both names of the digest, each as a container runs it.
+    assert_equal [ image("mirror.example/library/redis", REDIS), image("docker.io/library/redis", REDIS) ], @environments["mirror"].images
   end
 
   def test_images_built_on_the_host_go_by_their_local_name_and_image_id
-    assert_equal [ TrivistaReporter::Image.new("tools-builder", "sha256:#{"c" * 64}", "tools-builder:latest") ], @environments["tools"].images
+    # Under the tag the container runs, else the first tag in order, whichever order Docker lists them in.
+    assert_equal [ TrivistaReporter::Image.new("tools-builder", "sha256:#{"c" * 64}", "tools-builder:latest"),
+      TrivistaReporter::Image.new("acme/pinned", "sha256:#{"f" * 64}", "acme/pinned:1") ], @environments["tools"].images
     assert_match "SKIP  tools-old-1: sha256:#{"d" * 64} has neither a registry digest nor a tag", @log.string
   end
 
@@ -273,11 +277,14 @@ class ReporterTest < Minitest::Test
     assert_match "ERROR mixed: its containers name different products: a, b", @log.string
   end
 
-  def test_a_product_trivista_does_not_have_is_a_gap
+  # Trivista answers with the product after an assignment there, which the reporter cannot tell from a label that names
+  # no product of the owner: it logs both, Trivista shows the gap.
+  def test_the_log_names_the_product_trivista_answers_with_beside_the_label
     @world.environments = { "shop" => TrivistaReporter::Environment.new("other", []) }
 
     assert run_reporter
-    assert_match "GAP   shop: Trivista has no product \"other\"", @log.string
+    assert_match "OK    shop (other, in Trivista none): 0 images", @log.string
+    refute_match "GAP", @log.string
   end
 
   def test_without_an_ignore_file_the_scan_goes_up_as_it_is

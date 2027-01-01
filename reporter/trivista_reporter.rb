@@ -59,20 +59,21 @@ module TrivistaReporter
       running = {}
       get("/api/v1/pods?fieldSelector=status.phase%3DRunning").each do |pod|
         namespace, pod_name = pod["metadata"].values_at("namespace", "name")
-        images = running[namespace] ||= {}
+        images = running[namespace] ||= Set.new
         pod["status"].values_at("initContainerStatuses", "containerStatuses").compact.flatten.each do |container|
           # docker.io/library/redis@sha256:…, for a multi-platform image the digest of its index. An image without a
-          # registry digest, such as one imported into containerd by hand, cannot be reported.
+          # registry digest, such as one imported into containerd by hand, cannot be reported. A digest under two names
+          # stays under both, so that either registry can supply it.
           name, digest = container["imageID"].to_s.split("@", 2)
           if digest&.start_with?("sha256:")
-            images[digest] ||= Image.new(name, digest, "#{name}@#{digest}")
+            images << Image.new(name, digest, "#{name}@#{digest}")
           else
             @log.puts "SKIP  #{namespace}/#{pod_name}: #{container["image"]} runs without a registry digest, Trivista cannot match it"
           end
         end
       end
       products.sort.filter_map do |namespace, product|
-        [ namespace, Environment.new(product, running.fetch(namespace, {}).values) ] if product || running.key?(namespace)
+        [ namespace, Environment.new(product, running.fetch(namespace, []).to_a) ] if product || running.key?(namespace)
       end.to_h
     end
 
@@ -120,7 +121,7 @@ module TrivistaReporter
         next unless products.any? || running.any?
         next [ project, RuntimeError.new("its containers name different products: #{products.join(", ")}") ] if products.size > 1
 
-        [ project, Environment.new(products.first, running.filter_map { image(it, images[it["ImageID"]]) }.uniq(&:digest)) ]
+        [ project, Environment.new(products.first, running.filter_map { image(it, images[it["ImageID"]]) }.uniq) ]
       end.to_h
     end
 
@@ -138,21 +139,21 @@ module TrivistaReporter
     end
 
     private
-      # A pulled image goes by its registry digest, under the name the container was created with if the image has
-      # several. One built on the host has none: it goes by its local name and image ID, so that its findings count
-      # too (ADR 0022), and Trivy scans it by its tag.
+      # A pulled image goes by its registry digest, one built on the host by its local name and image ID, so that its
+      # findings count too (ADR 0022), and Trivy scans it by its tag. Either under the name the container was created
+      # with, else the first in order: Docker's order changes, and a build under another name is another image.
       def image(container, image)
-        name = container["Names"].first.delete_prefix("/")
-        repo_digests = image.to_h["RepoDigests"].to_a.map { [ self.class.name_of(it), it.split("@").last ] }
-        tags = image.to_h["RepoTags"].to_a - [ "<none>:<none>" ]
-        if (name_and_digest = repo_digests.find { it.first == self.class.name_of(container["Image"]) } || repo_digests.first)
-          Image.new(*name_and_digest, name_and_digest.join("@"))
-        elsif tags.any?
+        runs_as = self.class.name_of(container["Image"])
+        choose = ->(references) { references.find { self.class.name_of(it) == runs_as } || references.min }
+        if (repo_digest = choose.(image.to_h["RepoDigests"].to_a))
+          name, digest = self.class.name_of(repo_digest), repo_digest.split("@").last
+          Image.new(name, digest, "#{name}@#{digest}")
+        elsif (tag = choose.(image.to_h["RepoTags"].to_a - [ "<none>:<none>" ]))
           # ponytail: a rebuild that moves the tag while the run scans it sends the new build's SBOM for the old image
           # ID; compare the SBOM's aquasecurity:trivy:ImageID with the digest if that ever matters.
-          Image.new(tags.first.sub(%r{:[^/]*\z}, ""), image["Id"], tags.first)
+          Image.new(tag.sub(%r{:[^/]*\z}, ""), image["Id"], tag)
         else
-          @log.puts "SKIP  #{name}: #{container["Image"]} has neither a registry digest nor a tag"
+          @log.puts "SKIP  #{container["Names"].first.delete_prefix("/")}: #{container["Image"]} has neither a registry digest nor a tag"
           nil
         end
       end
@@ -268,10 +269,15 @@ module TrivistaReporter
         raise environment if environment.is_a?(StandardError)
 
         environment.images.each { running[it.digest] << it }
-        answer = report(name, environment)
+        answer = @trivista.report(system: @system, environment: name, product: environment.product,
+          images: environment.images.map { { image: it.name, digest: it.digest } })
         reported += 1
         answer.fetch("images").each { wanted[it.fetch("digest")].merge(it.fetch("missing")) }
-        @log.puts "OK    #{name}#{" (#{environment.product})" if environment.product}: #{environment.images.size} images, " \
+        # Trivista answers with the product after an assignment there, which overrides the label; a label that names no
+        # product of the owner answers none as well, and only Trivista can tell the two apart (README: Reporter).
+        product = environment.product
+        product = "#{product || "no label"}, in Trivista #{answer["product"] || "none"}" if answer["product"] != product
+        @log.puts "OK    #{name}#{" (#{product})" if product}: #{environment.images.size} images, " \
           "#{answer["images"].count { it["missing"].any? }} asked for"
       rescue Unreachable
         raise
@@ -333,16 +339,6 @@ module TrivistaReporter
     def today = Time.now.utc.strftime("%F")
 
     private
-      def report(name, environment)
-        answer = @trivista.report(system: @system, environment: name, product: environment.product,
-          images: environment.images.map { { image: it.name, digest: it.digest } })
-        if environment.product && answer["product"] != environment.product
-          @log.puts "GAP   #{name}: Trivista has no product #{environment.product.inspect} of this token's owner (yet: CI " \
-            "creates it with its first upload), the environment stays with the system"
-        end
-        answer
-      end
-
       # The ignore file and which of its rules have expired by today: Trivy drops a rule from its expired_at on (00:00
       # UTC) when `trivy convert` runs, so an expiry changes the scan an upload carries as an edit does.
       def ignore_fingerprint
