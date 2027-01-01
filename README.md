@@ -1,10 +1,53 @@
-# Trivista
+# <img src="public/icon.svg" width="32" height="32" alt=""> Trivista
 
-Trivista shows for each product (an app, service or library) which risks sit in its source, its images and the environments it runs in, and whether they rise or fall over time: vulnerabilities, misconfigurations, secrets and licenses. CI uploads [Trivy](https://trivy.dev) SBOMs and scans, systems report which image versions run where, and Trivista evaluates the SBOMs itself after every upload and every night.
+Trivista shows for each product (an app, service or library) which risks sit in its source, its images and the environments it runs in, and whether they rise or fall over time: vulnerabilities, misconfigurations, secrets and licenses. CI uploads [Trivy](https://trivy.dev) SBOMs and scans, systems report which image versions run where, and Trivista evaluates the SBOMs itself after every upload and every night, marks the vulnerabilities in CISA's catalog of known exploited ones (KEV) and mails an alarm when a CRITICAL or known exploited finding enters the risk of a product or system. Sign-in is via OIDC, uploads need an upload token.
 
-**Status:** being rebuilt from scratch ([ADR 0012](docs/adr/0012-rebuild-risk-per-product.md)), slice by slice along [`docs/rebuild-plan.md`](docs/rebuild-plan.md). The previous version lives in the history up to commit `ab41534`.
+## Screenshots
 
-The vocabulary is in [`CONTEXT.md`](CONTEXT.md), the decisions in [`docs/adr/`](docs/adr), the security target and what meets it in [`docs/security.md`](docs/security.md).
+From demo data under invented names, uploaded through the upload API: the commits with the Trivy fixtures of the tests (`test/fixtures/files/trivy`), the images with scans of old public images (`node:16`, `python:3.8`, `nginx:1.21`, `httpd:2.4.49`, `redis:6.0`, `postgres:13.4`); `bin/screenshots` renders them again.
+
+**Overview**: the risk of every product you see, what entered a risk since yesterday, the trend over 90 days, what the next deploy would bring and fix, and gaps in the data.
+
+![Overview](docs/screenshots/overview.png)
+
+**Product**: its risk is what runs in its environments, the running state; the next state, what the next deploy brings, shows beside it and as the dashed line of the trend.
+
+![Product](docs/screenshots/product.png)
+
+**CRITICAL and HIGH findings** of a product, one row per CVE, license or path with its locations: known exploited first, then CRITICAL, then fixable.
+
+![CRITICAL and HIGH findings of a product](docs/screenshots/findings.png)
+
+**Images and repos** of a product: of each image the image version in the next state with its base OS and its upgrade, third-party images as they run, and each branch at its tip commit with its findings and inventory diff.
+
+![Images and repos of a product](docs/screenshots/product-source.png)
+
+**Commit** compared with its predecessor: the findings its upload fixed or brought, and the packages that changed.
+
+![Commit](docs/screenshots/commit.png)
+
+**System**, in dark mode: its environments, of products and of shared services without one, and its gaps, here an image version whose SBOM and scan the reporter has not uploaded yet.
+
+![System in dark mode](docs/screenshots/system-dark.png)
+
+## Running
+
+Trivista runs from the image `ghcr.io/metawave/trivista` behind a proxy that terminates TLS, with a PostgreSQL database, a volume for Trivy's cache and an OIDC client; *Configuration* lists all variables:
+
+```sh
+docker run -p 8080:80 -v trivy-cache:/var/cache/trivy \
+  -e DATABASE_URL=postgres://trivista:…@db:5432/trivista -e SECRET_KEY_BASE=… \
+  -e OIDC_ISSUER=https://auth.example.com -e OIDC_CLIENT_ID=… -e OIDC_CLIENT_SECRET=… \
+  -e OIDC_REDIRECT_URI=https://trivista.example.com/auth/openid_connect/callback \
+  -e OIDC_GROUP_PREFIX=trivista- -e OIDC_LOGIN_GROUP=trivista-users \
+  ghcr.io/metawave/trivista:latest
+```
+
+Then create an upload token in the account menu, add the uploads to CI and a reporter to each system (*Upload API*).
+
+## Development
+
+[`AGENTS.md`](AGENTS.md) has the setup, the commands and the conventions. The vocabulary is in [`CONTEXT.md`](CONTEXT.md), the decisions in [`docs/adr/`](docs/adr), the design system in [`docs/design-system.md`](docs/design-system.md), the security target and what meets it in [`docs/security.md`](docs/security.md). The version before the rebuild of [ADR 0012](docs/adr/0012-rebuild-risk-per-product.md) lives in the history up to commit `ab41534`.
 
 ## Configuration
 
