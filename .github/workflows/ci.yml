@@ -34,7 +34,7 @@ jobs:
           bundler-cache: true
       # Only pre-commit comes from mise.toml; its [env] holds development settings, so the action exports none
       - name: Install pre-commit
-        uses: jdx/mise-action@52c224d3fd1306f28093070a2459b5ad26d3fcf7 # v5.8.0
+        uses: jdx/mise-action@186c1e6956aee58542de6e7351b962c1cfdb5f59 # v5.9.0
         with:
           install_args: pre-commit
           env: false
@@ -44,7 +44,7 @@ jobs:
       # The tests run `trivy sbom` (the evaluation and its compatibility test). Only Trivy comes from mise.toml; its [env]
       # holds development settings, so the action exports none
       - name: Install Trivy
-        uses: jdx/mise-action@52c224d3fd1306f28093070a2459b5ad26d3fcf7 # v5.8.0
+        uses: jdx/mise-action@186c1e6956aee58542de6e7351b962c1cfdb5f59 # v5.9.0
         with:
           install_args: trivy
           env: false
