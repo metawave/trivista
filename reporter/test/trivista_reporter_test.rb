@@ -5,6 +5,7 @@
 require "minitest/autorun"
 require "socket"
 require "stringio"
+require "tempfile"
 require_relative "../trivista_reporter"
 
 REDIS = "sha256:#{"1" * 64}"
@@ -414,22 +415,25 @@ class TrivyTest < Minitest::Test
       ENV["PATH"] = path
     end
   end
+end
 
-  # A disk emptyDir in Kubernetes is world-writable without the sticky bit, which Ruby's Dir.tmpdir passes over.
-  def test_runs_under_a_temporary_directory_without_the_sticky_bit
+class TmpdirTest < Minitest::Test
+  # A disk emptyDir in Kubernetes is world-writable without the sticky bit, which Dir.tmpdir passes over, and with it
+  # Tempfile, in which Net::HTTP builds the multipart body of an upload.
+  def test_works_in_a_directory_of_its_own_below_a_temporary_directory_without_the_sticky_bit
     Dir.mktmpdir do |directory|
-      File.write(File.join(directory, "trivy"), "#!/bin/sh\npwd -P > #{directory}/call\n")
-      File.chmod(0o755, File.join(directory, "trivy"))
       tmp = File.join(directory, "tmp")
       Dir.mkdir(tmp)
       File.chmod(0o777, tmp)
-      path, tmpdir = ENV["PATH"], ENV["TMPDIR"]
-      ENV["PATH"], ENV["TMPDIR"] = "#{directory}:#{path}", tmp
+      tmpdir = ENV["TMPDIR"]
+      ENV["TMPDIR"] = tmp
 
-      TrivistaReporter::Trivy.new(image_source: "remote").scan(image("registry.example/acme/shop", SHOP), "sbom.cdx.json", "scan.json")
-      assert_equal File.realpath(tmp), File.dirname(File.read(File.join(directory, "call")).chomp)
+      own = TrivistaReporter.use_own_tmpdir
+      assert_equal File.realpath(tmp), File.dirname(File.realpath(own))
+      assert_equal own, Dir.tmpdir
+      Tempfile.create("multipart") { assert_equal own, File.dirname(it.path) }
     ensure
-      ENV["PATH"], ENV["TMPDIR"] = path, tmpdir
+      ENV["TMPDIR"] = tmpdir
     end
   end
 end

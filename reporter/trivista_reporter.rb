@@ -180,10 +180,8 @@ module TrivistaReporter
       run "convert", "--format", "json", "--show-suppressed", "--ignorefile", ignore_file, "--output", output, report
     end
 
-    # Under TMPDIR, named: Dir.tmpdir passes over a directory that is world-writable without the sticky bit, as a disk
-    # emptyDir in Kubernetes is, and only the reporter writes there.
     def run(*arguments)
-      Dir.mktmpdir("trivista-reporter", ENV.fetch("TMPDIR", "/tmp")) do |directory|
+      Dir.mktmpdir("trivista-reporter") do |directory|
         environment = {}
         if @auths.any?
           environment["DOCKER_CONFIG"] = File.join(directory, "docker")
@@ -439,8 +437,16 @@ module TrivistaReporter
     abort "#{missing.key} is not set"
   end
 
+  # Kubernetes mounts a disk emptyDir world-writable without the sticky bit, which Dir.tmpdir passes over, and with it
+  # Dir.mktmpdir, Tempfile and Net::HTTP's multipart bodies. The reporter works in a directory of its own below TMPDIR,
+  # which it names once, so that Ruby skips the check there; only the reporter writes in it.
+  def self.use_own_tmpdir
+    ENV["TMPDIR"] = Dir.mktmpdir("trivista-reporter", ENV.fetch("TMPDIR", "/tmp"))
+  end
+
   def self.main(log: $stdout)
     log.sync = true
+    use_own_tmpdir
     reporter = configured(log)
     daily_at = ENV["TRIVISTA_DAILY_AT"].to_s
     exit(reporter.run) if daily_at.empty?
